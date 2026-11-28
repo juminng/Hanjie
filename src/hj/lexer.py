@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from . import lexicon
 from .errors import HJError
 
-_ASCII2 = ("==", "!=", ">=", "<=")
-_SINGLE = set("()[]:,=+-*/%<>")
+_ASCII2 = ("==", "!=", ">=", "<=", "<<", ">>")
+_SINGLE = set("()[]:,=+-*/%<>&|^~")
 
 
 @dataclass

@@ -33,6 +33,8 @@ def audit() -> dict:
     for e in lex.entries:
         for ch in e.form:
             used[ch] += 1
+            if ch.isascii():
+                continue  # ASCII 字符走 0xF2 转义，由 audit_code_table 的表外往返负责
             if idx.by_char(ch) is None:
                 outside.append({"entry": e.id, "form": e.form, "char": ch})
 
@@ -43,10 +45,12 @@ def audit() -> dict:
         if hit is not None:
             per_level[hit.level] += 1
 
+    ascii_chars = {ch for ch in used if ch.isascii()}
     return {
         "lexicon_entries": len(lex.entries),
         "lexicon_chars": len(used),
-        "chars_in_table": len(used) - len({o["char"] for o in outside}),
+        "ascii_chars": len(ascii_chars),
+        "chars_in_table": len(used) - len(ascii_chars) - len({o["char"] for o in outside}),
         "chars_outside_table": len({o["char"] for o in outside}),
         "outside": outside,
         "per_level": dict(sorted(per_level.items())),

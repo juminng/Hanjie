@@ -328,8 +328,9 @@ class TestLexiconJoin(unittest.TestCase):
         r = json.loads(proc.stdout)
         self.assertEqual(r["outside"], [], f"词典有表外字：{r['outside'][:5]}")
         self.assertEqual(r["chars_outside_table"], 0)
-        self.assertEqual(r["chars_in_table"], r["lexicon_chars"])
-        self.assertEqual(sum(r["per_level"].values()), r["lexicon_chars"])
+        # ASCII 运算符（& | ^ ~ < >）走 0xF2 转义，不算表外字
+        self.assertEqual(r["chars_in_table"], r["lexicon_chars"] - r["ascii_chars"])
+        self.assertEqual(sum(r["per_level"].values()), r["chars_in_table"])
 
     def test_glyph_lex_join_cli(self):
         proc = subprocess.run(

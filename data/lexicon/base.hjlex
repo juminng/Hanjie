@@ -63,3 +63,9 @@
 {"id": "I.存字", "form": "存字", "cls": "I", "slot": "asm.op", "code": "0x2A", "sense": "HVM 指令 存字（写 1 字节，截低 8 位）", "status": "active"}
 {"id": "I.载半", "form": "载半", "cls": "I", "slot": "asm.op", "code": "0x2B", "sense": "HVM 指令 载半（2 字节小端零扩展）", "status": "active"}
 {"id": "I.存半", "form": "存半", "cls": "I", "slot": "asm.op", "code": "0x2C", "sense": "HVM 指令 存半（写 2 字节小端）", "status": "active"}
+{"id": "Q.&", "form": "&", "cls": "Q", "slot": "src.op", "code": "&", "sense": "按位与", "status": "active"}
+{"id": "Q.|", "form": "|", "cls": "Q", "slot": "src.op", "code": "|", "sense": "按位或", "status": "active"}
+{"id": "Q.^", "form": "^", "cls": "Q", "slot": "src.op", "code": "^", "sense": "按位异或", "status": "active"}
+{"id": "Q.~", "form": "~", "cls": "Q", "slot": "src.op", "code": "~", "sense": "按位取反", "status": "active"}
+{"id": "Q.<<", "form": "<<", "cls": "Q", "slot": "src.op", "code": "<<", "sense": "左移", "status": "active"}
+{"id": "Q.>>", "form": ">>", "cls": "Q", "slot": "src.op", "code": ">>", "sense": "右移", "status": "active"}

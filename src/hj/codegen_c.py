@@ -17,7 +17,8 @@ from . import ast_nodes as A
 from .errors import HJError
 
 CMP = {"==": "==", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
-BIN = {"+": "+", "-": "-", "*": "*", "/": "/", "%": "%"}
+BIN = {"+": "+", "-": "-", "*": "*", "/": "/", "%": "%",
+       "&": "&", "|": "|", "^": "^", "<<": "<<", ">>": ">>"}
 TYPE = "int32_t"
 
 _C_ESC = {'\\': '\\\\', '"': '\\"', "\n": '\\n', "\r": '\\r', "\t": '\\t'}
@@ -205,8 +206,8 @@ class CodeGenC:
             return m[node.id]
         if isinstance(node, A.BinOp):
             return f"({self.expr(node.left, m)} {BIN[node.op]} {self.expr(node.right, m)})"
-        if isinstance(node, A.UnaryOp) and node.op == "-":
-            return f"(-{self.expr(node.operand, m)})"
+        if isinstance(node, A.UnaryOp) and node.op in ("-", "~"):
+            return f"({node.op}{self.expr(node.operand, m)})"
         if isinstance(node, A.Call):
             args = ", ".join(self.expr(a, m) for a in node.args)
             return f"{self.cname[node.name]}({args})" if args else f"{self.cname[node.name]}()"

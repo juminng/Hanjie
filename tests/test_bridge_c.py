@@ -102,6 +102,46 @@ class TestRoundtripC(unittest.TestCase):
         self.assertRegex(c_src, r"int32_t v\d+_\d+ = 0")
 
 
+class TestBitwiseBridge(unittest.TestCase):
+    """v1.47：位运算走通 汉界 → C → 汉界 与 汉界 → HVM 两条链。"""
+
+    SRC = """定义 主():
+    甲 = 12 & 10
+    乙 = 12 | 10
+    丙 = 12 ^ 10
+    丁 = ~12
+    戊 = 1 << 4
+    己 = -12 >> 1
+    庚 = (5 & 3) | (1 << 2)
+    印(甲)
+    印(乙)
+    印(丙)
+    印(丁)
+    印(戊)
+    印(己)
+    印(庚)
+"""
+
+    def test_execute(self):
+        out = api.run_text(self.SRC).strip().split()
+        self.assertEqual(out, ["8", "14", "6", "-13", "16", "-6", "5"])
+
+    def test_roundtrip_via_c(self):
+        program = api.parse_source(self.SRC)
+        analyze(program)
+        c_src = to_c(program)
+        self.assertIn("(12&10)", c_src.replace(" ", ""))
+        back = parse_c(c_src)
+        self.assertEqual(canonical(back), canonical(program))
+
+    def test_precedence_matches_c(self):
+        # C 优先级：<< 高于 &，& 高于 ^，^ 高于 |；生成的 C 必须带括号，parse 回来等价
+        program = api.parse_source(self.SRC)
+        analyze(program)
+        back = parse_c(to_c(program))
+        self.assertEqual(canonical(back), canonical(program))
+
+
 class TestRejectionsC(unittest.TestCase):
     def test_bare_return_rejected(self):
         program = api.parse_source(

@@ -183,13 +183,45 @@ class Parser:
         return self.parse_comparison()
 
     def parse_comparison(self):
-        left = self.parse_additive()
+        left = self.parse_bitor()
         tok = self.peek()
         if tok.kind == "OP" and tok.value in COMPARE_OPS:
             self.advance()
-            right = self.parse_additive()
+            right = self.parse_bitor()
             return A.Compare(op=tok.value, left=left, right=right, line=tok.line)
         return left
+
+    def parse_bitor(self):
+        node = self.parse_bitxor()
+        while self.peek().kind == "OP" and self.peek().value == "|":
+            tok = self.advance()
+            right = self.parse_bitxor()
+            node = A.BinOp(op="|", left=node, right=right, line=tok.line)
+        return node
+
+    def parse_bitxor(self):
+        node = self.parse_bitand()
+        while self.peek().kind == "OP" and self.peek().value == "^":
+            tok = self.advance()
+            right = self.parse_bitand()
+            node = A.BinOp(op="^", left=node, right=right, line=tok.line)
+        return node
+
+    def parse_bitand(self):
+        node = self.parse_shift()
+        while self.peek().kind == "OP" and self.peek().value == "&":
+            tok = self.advance()
+            right = self.parse_shift()
+            node = A.BinOp(op="&", left=node, right=right, line=tok.line)
+        return node
+
+    def parse_shift(self):
+        node = self.parse_additive()
+        while self.peek().kind == "OP" and self.peek().value in ("<<", ">>"):
+            tok = self.advance()
+            right = self.parse_additive()
+            node = A.BinOp(op=tok.value, left=node, right=right, line=tok.line)
+        return node
 
     def parse_additive(self):
         node = self.parse_term()
@@ -209,10 +241,10 @@ class Parser:
 
     def parse_factor(self):
         tok = self.peek()
-        if tok.kind == "OP" and tok.value == "-":
+        if tok.kind == "OP" and tok.value in ("-", "~"):
             self.advance()
             operand = self.parse_factor()
-            return A.UnaryOp(op="-", operand=operand, line=tok.line)
+            return A.UnaryOp(op=tok.value, operand=operand, line=tok.line)
         return self.parse_primary()
 
     def parse_primary(self):

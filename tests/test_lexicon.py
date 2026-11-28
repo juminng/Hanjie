@@ -81,7 +81,8 @@ class TestBase(LexiconCase):
         self.assertEqual(
             set(table), {"定义", "返", "若", "否", "当", "印", "断", "续"}
         )
-        self.assertEqual(len(lex.table("src.op")), 12)
+        # v1.47 起源运算符含位运算 6 个：& | ^ ~ << >>
+        self.assertEqual(len(lex.table("src.op")), 18)
 
 
 class TestUniqueness(LexiconCase):

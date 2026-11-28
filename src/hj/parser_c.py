@@ -21,7 +21,7 @@ TOKEN_RE = re.compile(
   | (?P<str>"(?:\\.|[^"\\])*")
   | (?P<int>\d+)
   | (?P<ident>[A-Za-z_][A-Za-z0-9_]*)
-  | (?P<punct><=|>=|==|!=|[(){},;=+\-*/%<>!])
+  | (?P<punct><=|>=|==|!=|<<|>>|[(){},;=+\-*/%<>&|^~!])
 """,
     re.S | re.X,
 )
@@ -332,12 +332,45 @@ class Parser:
         return node
 
     def relational(self):
-        node = self.additive()
+        node = self.bitor()
         while self.peek().value in ("<", ">", "<=", ">=") and self.peek().kind == "punct":
             tok = self.peek()
             self.i += 1
-            right = self.additive()
+            right = self.bitor()
             node = A.Compare(op=CMP_OPS[tok.value], left=node, right=right, line=tok.line)
+        return node
+
+    def bitor(self):
+        node = self.bitxor()
+        while self.peek().kind == "punct" and self.peek().value == "|":
+            self.i += 1
+            right = self.bitxor()
+            node = A.BinOp(op="|", left=node, right=right, line=self.peek().line)
+        return node
+
+    def bitxor(self):
+        node = self.bitand()
+        while self.peek().kind == "punct" and self.peek().value == "^":
+            self.i += 1
+            right = self.bitand()
+            node = A.BinOp(op="^", left=node, right=right, line=self.peek().line)
+        return node
+
+    def bitand(self):
+        node = self.shift()
+        while self.peek().kind == "punct" and self.peek().value == "&":
+            self.i += 1
+            right = self.shift()
+            node = A.BinOp(op="&", left=node, right=right, line=self.peek().line)
+        return node
+
+    def shift(self):
+        node = self.additive()
+        while self.peek().kind == "punct" and self.peek().value in ("<<", ">>"):
+            tok = self.peek()
+            self.i += 1
+            right = self.additive()
+            node = A.BinOp(op=tok.value, left=node, right=right, line=tok.line)
         return node
 
     def additive(self):
@@ -361,6 +394,8 @@ class Parser:
     def unary(self):
         if self.eat("-"):
             return A.UnaryOp(op="-", operand=self.unary(), line=self.peek().line)
+        if self.eat("~"):
+            return A.UnaryOp(op="~", operand=self.unary(), line=self.peek().line)
         return self.primary()
 
     def primary(self):

@@ -1,4 +1,4 @@
-﻿"""汉界 → HVM 汇编代码生成（P2a：栈帧）。
+"""汉界 → HVM 汇编代码生成（P2a：栈帧）。
 
 寄存器约定：
 - 太极（r30）栈指针 SP，无极（r31）帧指针 FP；
@@ -21,7 +21,9 @@ SP = R[isa.STACK_PTR]       # 太极
 FP = R[isa.FRAME_PTR]       # 无极
 MAX_SLOTS = 256             # 单帧上限：256 槽 = 1 KiB
 
-BIN = {"+": "加", "-": "减", "*": "乘", "/": "除", "%": "余"}
+BIN = {"+": "加", "-": "减", "*": "乘", "/": "除", "%": "余",
+       "&": "位与", "|": "位或", "^": "位异", "<<": "左移", ">>": "右移"}
+UNARY = {"-": "减", "~": "位反"}
 INVERT = {"==": "不等", "!=": "等", ">": "小等", "<": "大等", ">=": "小", "<=": "大"}
 
 
@@ -288,12 +290,15 @@ class CodeGen:
             if right != left:
                 self.free_if_temp(right)
             return left
-        if isinstance(node, A.UnaryOp) and node.op == "-":
+        if isinstance(node, A.UnaryOp) and node.op in UNARY:
             val = self.expr(node.operand)
-            zero = self.ra.alloc(node.line)
-            self.emit(f"载 {R[zero]}, #0")
-            self.emit(f"减 {R[val]}, {R[zero]}, {R[val]}")
-            self.ra.free(zero)
+            if node.op == "-":
+                zero = self.ra.alloc(node.line)
+                self.emit(f"载 {R[zero]}, #0")
+                self.emit(f"减 {R[val]}, {R[zero]}, {R[val]}")
+                self.ra.free(zero)
+            else:  # ~
+                self.emit(f"位反 {R[val]}, {R[val]}")
             return val
         if isinstance(node, A.Compare):
             raise HJError("比较表达式只能出现在条件里（不产生布尔值）", node.line)
