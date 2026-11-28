@@ -457,5 +457,58 @@ class TestPoolU16S1_5(unittest.TestCase):
         self.assertEqual(mid[4:4 + 400], b"c" * 400)
 
 
+
+class TestAsmValidationS1_8(unittest.TestCase):
+    """S1-8：asm2 全字段校验 + 错误哨兵字 0x7F000000。"""
+
+    SENTINEL = 0x7F000000
+
+    @staticmethod
+    def rec(op, rd=0, rs1=0, rs2=0, imm=0, keep=(0, 0, 0), nl=10):
+        return bytes([op, rd, rs1, rs2]) + imm.to_bytes(4, "little") + bytes(list(keep)) + bytes([nl])
+
+    def asm_words(self, records: bytes):
+        raw = asm(bytes([len(records) & 255, len(records) >> 8]) + records)
+        return words_of(raw)
+
+    def test_valid_records_encode(self):
+        cases = [
+            (self.rec(ord("0")), [0x01000000]),
+            (self.rec(ord("1"), imm=5), [0x02000005]),
+            (self.rec(ord("2"), rs2=1), [0x09000200]),
+            (self.rec(ord("9"), rs1=2), [0x20008000]),
+        ]
+        for rec, want in cases:
+            with self.subTest(op=chr(rec[0])):
+                self.assertEqual(self.asm_words(rec), want)
+
+    def test_rejects_bad_records(self):
+        bad = {
+            "rd>31": self.rec(ord("1"), rd=32, imm=5),
+            "rs1>31": self.rec(ord("9"), rs1=40),
+            "保留非0": self.rec(ord("0"), keep=(1, 0, 0)),
+            "尾字节非换行": self.rec(ord("0"), nl=0x20),
+            "op过低": self.rec(32),
+            "op过高": self.rec(200),
+            "字节数不整除12": self.rec(ord("0")) + b"\x00",
+        }
+        for name, blob in bad.items():
+            with self.subTest(case=name):
+                words = self.asm_words(blob)
+                self.assertTrue(words, f"{name}: 应有输出")
+                self.assertEqual(words[0], self.SENTINEL, f"{name}: 应发错误哨兵")
+
+    def test_sentinel_is_rejected_by_isa(self):
+        words = self.asm_words(self.rec(ord("1"), rd=32, imm=5))
+        with self.assertRaises(Exception):
+            for i in range(len(words)):
+                isa.decode(words, i)
+
+    def test_pipeline_still_green(self):
+        for src, want in [("12", "12"), ("a=3; b=a+4", "7"), ('"hi"', "hi")]:
+            with self.subTest(src=src):
+                self.assertEqual(support.selfhost(src).strip(), want)
+
+
 if __name__ == "__main__":
     unittest.main()
