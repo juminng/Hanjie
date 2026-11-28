@@ -1,0 +1,197 @@
+"""自举链逐段字节流断言（v1.76）：lex / parse / codegen / asm 各段独立 golden 断言。
+
+设计原则：**每段都断言自己的字节流**，而不是只看最终输出。
+- lex  段：token 流逐字节；
+- parse 段：元数据段（池表）+ AST 三字节节点；
+- codegen：池表透传 + 字节数前缀 + 记录字节流；
+- asm   段：32 位字（并与 hj 自己的 isa.encode 交叉验证）。
+"""
+import unittest
+from pathlib import Path
+
+import support  # noqa: F401
+
+from hj import api, isa
+
+ROOT = Path(__file__).resolve().parent.parent
+
+IMGS = support._selfhost_images()
+
+
+def lex(src: str) -> bytes:
+    return api.run_assembly(IMGS["boot-lex2.hj"],
+                            input_bytes=bytes([len(src)]) + src.encode()).encode("latin-1")
+
+
+def parse(src: str) -> bytes:
+    lx = lex(src)
+    return api.run_assembly(IMGS["boot-parse2.hj"],
+                            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1")
+
+
+def codegen(mid: bytes) -> bytes:
+    return api.run_assembly(IMGS["boot-codegen2.hj"], input_bytes=mid).encode("latin-1")
+
+
+def asm(rest: bytes) -> bytes:
+    return api.run_assembly(IMGS["boot-asm2.hj"], input_bytes=rest).encode("latin-1")
+
+
+def words_of(raw: bytes) -> list[int]:
+    return [int.from_bytes(raw[i:i + 4], "little") for i in range(0, len(raw), 4)]
+
+
+class TestLexStage(unittest.TestCase):
+    """词法段：token 流逐字节 golden。"""
+
+    GOLDEN = {
+        "12": bytes([1, 12, 0, 0]),
+        "7": bytes([1, 7, 0, 0]),
+        "1.5": bytes([5, 15, 0, 10, 0, 0]),
+        "2.25": bytes([5, 225, 0, 100, 0, 0]),
+        '"hi"': bytes([4, 2, 104, 105, 0]),
+        "a": bytes([2, 1, 97, 0]),
+        "ab": bytes([2, 2, 97, 98, 0]),
+        "a = 3": bytes([2, 1, 97, 3, 61, 1, 3, 0, 0]),
+        "7 / 2": bytes([1, 7, 0, 3, 47, 1, 2, 0, 0]),
+        "12&10": bytes([1, 12, 0, 3, 38, 1, 10, 0, 0]),
+        "": bytes([0]),
+    }
+
+    def test_golden(self):
+        for src, want in self.GOLDEN.items():
+            with self.subTest(src=src):
+                self.assertEqual(lex(src), want, f"lex({src!r}) 字节流不符")
+
+    def test_float_ratio(self):
+        # 浮点按「分子/分母」编码：1.5 → 15/10
+        got = lex("1.5")
+        self.assertEqual(got[0], 5)
+        self.assertEqual(got[1] | got[2] << 8, 15)
+        self.assertEqual(got[3] | got[4] << 8, 10)
+
+    def test_string_bytes_verbatim(self):
+        got = lex('"hi"')
+        self.assertEqual(got[0], 4)
+        self.assertEqual(got[1], 2)
+        self.assertEqual(got[2:4], b"hi")
+
+
+class TestParseStage(unittest.TestCase):
+    """语法段：元数据段 + AST 节点三字节 golden。"""
+
+    GOLDEN = {
+        "12": bytes([0, 2, 30, 12, 0, 60, 1, 0]),
+        "1.5": bytes([0, 6, 30, 15, 0, 98, 1, 0, 30, 10, 0, 98, 3, 0, 99, 2, 4, 60, 5, 0]),
+        '"hi"': bytes([1, 2, 104, 105, 2, 96, 0, 0, 60, 1, 0]),
+        "a = 3": bytes([0, 3, 30, 3, 0, 20, 0, 1, 60, 2, 0]),
+        "7 / 2": bytes([0, 4, 30, 7, 0, 30, 2, 0, 13, 1, 2, 60, 3, 0]),
+    }
+
+    def test_golden(self):
+        for src, want in self.GOLDEN.items():
+            with self.subTest(src=src):
+                self.assertEqual(parse(src), want, f"parse({src!r}) 字节流不符")
+
+    def test_pool_prefix(self):
+        # 元数据段首字节 = 池条数；字符串字面量入池
+        ast = parse('"hi"')
+        self.assertEqual(ast[0], 1)          # 1 条池
+        self.assertEqual(ast[1], 2)          # 长度 2
+        self.assertEqual(ast[2:4], b"hi")
+
+    def test_float_lowers_to_pairs(self):
+        # 1.5 → 化浮(15) 除浮 化浮(10)
+        ast = parse("1.5")
+        self.assertEqual(ast[0], 0)                     # 无池
+        root = ast[1]
+        nodes = {i // 3 + 1: (ast[i], ast[i + 1], ast[i + 2])
+                 for i in range(2, len(ast), 3)}
+        chain = nodes[root]
+        self.assertEqual(chain[0], 60)                  # 顶层是链节点
+        op, lhs, rhs = nodes[chain[1]]
+        self.assertEqual(op, 99)                        # 浮点除
+        self.assertEqual(nodes[lhs][0], 98)             # 化浮(15)
+        self.assertEqual(nodes[lhs][2], 0)
+        self.assertEqual(nodes[rhs][0], 98)             # 化浮(10)
+
+
+class TestCodegenStage(unittest.TestCase):
+    """代码生成段：池表透传 + 字节数前缀 + 记录流 golden。"""
+
+    def test_literal_program_records(self):
+        out = codegen(parse("12"))
+        self.assertEqual(out[0], 0)                     # 池 0 条
+        nbytes = out[1] | out[2] << 8
+        self.assertEqual(nbytes, 32)                    # 4 条记录 × 8
+        self.assertEqual(len(out), 3 + nbytes)
+        # 记录 0：跳（占位后回填到主入口 = 1）
+        self.assertEqual(out[3], ord("G"))
+        self.assertEqual(out[7:10], bytes([48, 48, 49]))  # imm = 001
+
+    def test_pool_passthrough(self):
+        out = codegen(parse('"hi"'))
+        self.assertEqual(out[0], 1)                     # 池 1 条
+        self.assertEqual(out[1], 2)
+        self.assertEqual(out[2:4], b"hi")
+        nbytes = out[4] | out[5] << 8
+        self.assertEqual(len(out), 6 + nbytes)
+
+    def test_records_count_matches(self):
+        for src in ["12", "1.5", '"hi"', "a = 3"]:
+            with self.subTest(src=src):
+                out = codegen(parse(src))
+                pool_end = 1
+                for _ in range(out[0]):
+                    pool_end += 1 + out[pool_end]
+                nbytes = out[pool_end] | out[pool_end + 1] << 8
+                self.assertEqual(nbytes % 8, 0, f"{src}: 记录区不是 8 的倍数")
+                self.assertEqual(len(out), pool_end + 2 + nbytes)
+
+
+class TestAsmStage(unittest.TestCase):
+    """汇编段：32 位字 + 与 hj 的 isa.encode 交叉验证。"""
+
+    def asm_single(self, record: bytes) -> int:
+        self.assertEqual(len(record), 8)
+        raw = asm(bytes([len(record) & 255, len(record) >> 8]) + record)
+        return words_of(raw)[0]
+
+    def test_encodings_match_isa(self):
+        cases = [
+            (bytes([ord("0"), 48, 48, 48, 48, 48, 48, 10]), isa.encode("停")[0]),
+            (bytes([ord("1"), 48, 48, 48, 48, 48, 53, 10]), isa.encode("载", rd=0, imm=5)[0]),
+            (bytes([ord("2"), 48, 48, 49, 48, 48, 48, 10]), isa.encode("加", rd=0, rs1=0, rs2=1)[0]),
+            (bytes([ord("9"), 48, 50, 48, 48, 48, 48, 10]), isa.encode("印", rs1=2)[0]),
+            (bytes([ord("G"), 48, 48, 48, 48, 49, 50, 10]), isa.encode("跳", imm=12)[0]),
+            (bytes([ord("V"), 48, 48, 49, 48, 48, 48, 10]), isa.encode("除", rd=0, rs1=0, rs2=1)[0]),
+            (bytes([ord("P"), 48, 48, 49, 48, 48, 48, 10]), isa.encode("位与", rd=0, rs1=0, rs2=1)[0]),
+            (bytes([ord("S"), 48, 48, 48, 48, 48, 48, 10]), isa.encode("位反", rd=0, rs1=0)[0]),
+            (bytes([ord("H"), 48, 79, 48, 48, 48, 52, 10]), isa.encode("存", rd=0, rs1=31, imm=4)[0]),
+            (bytes([ord("I"), 48, 79, 48, 48, 48, 52, 10]), isa.encode("取", rd=0, rs1=31, imm=4)[0]),
+            (bytes([ord("m"), 48, 48, 48, 48, 48, 48, 10]), isa.encode("化浮", rd=0, rs1=0)[0]),
+            (bytes([ord("l"), 48, 48, 48, 48, 48, 48, 10]), isa.encode("化整", rd=0, rs1=0)[0]),
+            (bytes([ord("j"), 48, 48, 49, 48, 48, 48, 10]), isa.encode("除浮", rd=0, rs1=0, rs2=1)[0]),
+        ]
+        for record, want in cases:
+            with self.subTest(op=chr(record[0])):
+                self.assertEqual(self.asm_single(record), want)
+
+    def test_extended_record_is_float_bits(self):
+        # '#' 扩展记录：6 字节，携带 32 位位型 → 载浮
+        rec = bytes([35, 0, 0, 0xC0, 0x3F, 10])
+        raw = asm(bytes([len(rec) & 255, len(rec) >> 8]) + rec)
+        words = words_of(raw)
+        self.assertEqual(words[0], 0xB0000000)      # 载浮宽形式
+        self.assertEqual(words[1], 0x3FC00000)      # 位型载荷
+
+
+class TestEndToEnd(unittest.TestCase):
+    def test_selfhost_still_works(self):
+        self.assertEqual(support.selfhost("12").strip(), "12")
+        self.assertEqual(support.selfhost('"hi"').strip(), "hi")
+        self.assertEqual(support.selfhost("int(1.5)").strip(), "1")
+
+
+if __name__ == "__main__":
+    unittest.main()
