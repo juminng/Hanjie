@@ -380,5 +380,44 @@ class TestRecordBoundaryGoldenS1_7(unittest.TestCase):
                 self.assertEqual(words_of(raw), list(isa.encode("载", rd=0, imm=imm, wide=imm > 511)))
 
 
+
+class TestLiteral16BitS1_4(unittest.TestCase):
+    """S1-4：字面量/池索引 16 位（借节点 rhs 字段存高字节）。
+
+    旧实现解析器把 16 位 token 值写进 1 字节字段：300→44、65535→255、arr a,600→88 元素。
+    """
+
+    def test_literal_roundtrip(self):
+        for value in (0, 1, 255, 256, 300, 511, 512, 1000, 65535):
+            with self.subTest(value=value):
+                self.assertEqual(support.selfhost(str(value)).strip(), str(value))
+
+    def test_literal_node_layout(self):
+        # 节点 30：lhs = 低 8 位、rhs = 高 8 位
+        lx = api.run_assembly(
+            IMGS["boot-lex2.hj"],
+            input_bytes=bytes([len(b"300"), 0]) + b"300",
+        ).encode("latin-1")
+        mid = api.run_assembly(
+            IMGS["boot-parse2.hj"],
+            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
+        ).encode("latin-1")
+        # mid = [池条数, 根, op, lhs, rhs, 链…]
+        self.assertEqual(mid[0], 0)
+        root = mid[1]
+        nodes = {i + 1: (mid[2 + i * 3], mid[3 + i * 3], mid[4 + i * 3])
+                 for i in range((len(mid) - 2) // 3)}
+        chain = nodes[root]
+        self.assertEqual(chain[0], 60)                 # 链节点
+        op, lo, hi = nodes[chain[1]]
+        self.assertEqual(op, 30)
+        self.assertEqual(lo | hi << 8, 300)            # 16 位重建
+
+    def test_array_size_16bit(self):
+        # 数组大小 600 曾被截成 88；600 元素可寻址
+        self.assertEqual(
+            support.selfhost("arr a, 600; a[599] = 7; a[599]").strip(), "7")
+
+
 if __name__ == "__main__":
     unittest.main()
