@@ -47,6 +47,12 @@ KEYWORDS = {
     "malloc",
     "free",
     "putchar",
+    "getchar",
+    "static",
+    "char",
+    "hj_read",
+    "hj_concat",
+    "hj_byte",
 }
 
 
@@ -61,6 +67,34 @@ def strip_comments_and_strings(src: str) -> str:
     src = re.sub(r"//[^\n]*", "", src)
     src = re.sub(r'"(?:\\.|[^"\\])*"', '""', src)
     return src
+
+
+def strip_helpers(src: str) -> str:
+    """去掉 static 辅助函数块（与 parser_c 的 skip_static 同口径）。"""
+    out = []
+    i = 0
+    n = len(src)
+    while True:
+        j = src.find("static", i)
+        if j < 0:
+            out.append(src[i:])
+            return "".join(out)
+        out.append(src[i:j])
+        k = src.find("{", j)
+        if k < 0:
+            return "".join(out)
+        depth = 0
+        m = k
+        while m < n:
+            if src[m] == "{":
+                depth += 1
+            elif src[m] == "}":
+                depth -= 1
+                if depth == 0:
+                    m += 1
+                    break
+            m += 1
+        i = m
 
 
 class TestRoundtripC(unittest.TestCase):
@@ -82,7 +116,7 @@ class TestRoundtripC(unittest.TestCase):
     def test_map_covers_every_identifier(self):
         for name in CASES:
             with self.subTest(case=name):
-                c_src = to_c(hj_ast(name))
+                c_src = strip_helpers(to_c(hj_ast(name)))
                 names = read_map(c_src)
                 for tok in tokenize(c_src):
                     if tok.kind != "ident" or tok.value in KEYWORDS:

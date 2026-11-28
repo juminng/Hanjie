@@ -68,13 +68,42 @@ def strip_comments_and_strings(source: str) -> str:
     return _STRING_RE.sub('""', text)
 
 
+def strip_static_helpers(source: str) -> str:
+    """去掉 static 辅助函数块（parser_c 会整体跳过，这里用同一口径）。"""
+    out = []
+    i = 0
+    n = len(source)
+    while True:
+        j = source.find("static", i)
+        if j < 0:
+            out.append(source[i:])
+            return "".join(out)
+        out.append(source[i:j])
+        k = source.find("{", j)
+        if k < 0:
+            return "".join(out)
+        depth = 0
+        m = k
+        while m < n:
+            if source[m] == "{":
+                depth += 1
+            elif source[m] == "}":
+                depth -= 1
+                if depth == 0:
+                    m += 1
+                    break
+            m += 1
+        i = m
+
+
 def _check_map_coverage(c_src: str) -> Result:
     try:
         names = read_map(c_src)
     except HJError as exc:
         return Result("map_coverage", False, str(exc))
+    body = strip_static_helpers(c_src)
     try:
-        tokens = tokenize(c_src)
+        tokens = tokenize(body)
     except HJError as exc:
         # 词法都过不去（比如出现非 ASCII 标识符）——这一条记失败，但不要中断整份报告
         return Result("map_coverage", False, f"无法词法分析：{exc}")

@@ -51,6 +51,8 @@ class CodeGenC:
         self.funcs = [n for n in program.body if isinstance(n, A.FuncDef)]
         self.cname: dict[str, str] = {}
         self.map_lines: list[tuple[str, str]] = []
+        self.folded: dict[str, str] = {}
+        self.strheap: set[str] = set()
         for idx, fd in enumerate(self.funcs, 1):
             c = "main" if fd.name == "主" else f"f{idx}"
             self.cname[fd.name] = c
@@ -138,6 +140,51 @@ class CodeGenC:
             return self._is_float(node.operand, floats)
         return False
 
+    # ------------------------------------------------------------ 字符串收集（v1.57）
+
+    def _fold_str(self, node, folded: dict[str, str]) -> str | None:
+        if isinstance(node, A.Literal) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, A.Name):
+            return folded.get(node.id)
+        if isinstance(node, A.Call) and node.name == "接" and len(node.args) == 2:
+            a = self._fold_str(node.args[0], folded)
+            b = self._fold_str(node.args[1], folded)
+            return a + b if a is not None and b is not None else None
+        return None
+
+    def _is_strheap(self, node, folded: dict[str, str], heap: set[str]) -> bool:
+        if isinstance(node, A.Name):
+            return node.id in heap
+        if isinstance(node, A.Call):
+            if node.name == "串读":
+                return True
+            if node.name == "接":
+                return self._fold_str(node, folded) is None
+        return False
+
+    def _collect_strings(self, stmts) -> tuple[dict[str, str], set[str]]:
+        """返回 (编译期字符串常量表, 堆串变量集合)。"""
+        folded: dict[str, str] = {}
+        heap: set[str] = set()
+        stack = list(stmts)
+        while stack:
+            node = stack.pop(0)
+            if isinstance(node, A.Assign):
+                text = self._fold_str(node.value, folded)
+                if text is not None:
+                    folded[node.name] = text
+                    heap.discard(node.name)
+                elif self._is_strheap(node.value, folded, heap):
+                    heap.add(node.name)
+                    folded.pop(node.name, None)
+            elif isinstance(node, A.If):
+                stack.extend(node.then)
+                stack.extend(node.orelse or [])
+            elif isinstance(node, A.While):
+                stack.extend(node.body)
+        return folded, heap
+
     # ------------------------------------------------------------ 生成
 
     def gen(self) -> str:
@@ -149,6 +196,26 @@ class CodeGenC:
             "#include <stdint.h>",
             "#include <stdio.h>",
             "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "/* 动态字符串运行时（v1.57；parser_c 遇到 static 函数整体跳过） */",
+            "static char *hj_read(int32_t n) {",
+            "    char *p = (char *)malloc((size_t)n + 1);",
+            "    size_t got = fread(p, 1, (size_t)n, stdin);",
+            "    p[got] = 0;",
+            "    return p;",
+            "}",
+            "static char *hj_concat(const char *a, const char *b) {",
+            "    size_t la = strlen(a), lb = strlen(b);",
+            "    char *p = (char *)malloc(la + lb + 1);",
+            "    memcpy(p, a, la);",
+            "    memcpy(p + la, b, lb);",
+            "    p[la + lb] = 0;",
+            "    return p;",
+            "}",
+            "static int32_t hj_byte(const char *p, int32_t i) {",
+            "    return (int32_t)(unsigned char)p[i];",
+            "}",
             "",
             "/* hj-map",
         ]
@@ -185,8 +252,11 @@ class CodeGenC:
         arrays_c = {mapping[n] for n in arrays}          # C 名集合
         floats = self._collect_floats(fd.body)
         floats_c = {mapping[n] for n in floats}
+        self.folded, self.strheap = self._collect_strings(fd.body)
+        strvars_c = {mapping[n] for n in self.strheap} | {mapping[n] for n in self.folded}
         out = [self._signature(fd, params), "{"]
-        scalars = [v for v in locals_ if v not in arrays_c and v not in floats_c]
+        scalars = [v for v in locals_
+                   if v not in arrays_c and v not in floats_c and v not in strvars_c]
         if scalars:
             decl = ", ".join(f"{v} = 0" for v in scalars)
             out.append(f"    {TYPE} {decl};")
@@ -195,6 +265,8 @@ class CodeGenC:
         for v in locals_:
             if v in arrays_c:
                 out.append(f"    {TYPE} *{v} = 0;")
+            elif v in strvars_c:
+                out.append(f"    char *{v} = 0;")
         for stmt in fd.body:
             out.extend(self.stmt(stmt, mapping, 1))
         if fd.name == "主":
@@ -214,9 +286,11 @@ class CodeGenC:
             return [f"{pad}{m[node.name]}[{self.expr(node.index, m)}] = {self.expr(node.value, m)};"]
         if isinstance(node, A.Print):
             arg = node.arg
-            if isinstance(arg, A.Literal) and isinstance(arg.value, str):
-                s = c_quote(arg.value)
-                return [f'{pad}printf("%s\\n", {s});']
+            text = self._fold_str(arg, self.folded)
+            if text is not None:
+                return [f'{pad}printf("%s\\n", {c_quote(text)});']
+            if isinstance(arg, A.Name) and arg.id in self.strheap:
+                return [f'{pad}printf("%s", {m[arg.id]});']
             return [f'{pad}printf("%d\\n", {self.expr(arg, m)});']
         if isinstance(node, A.Return):
             if node.value is None:
@@ -261,7 +335,7 @@ class CodeGenC:
     def expr(self, node, m) -> str:
         if isinstance(node, A.Literal):
             if isinstance(node.value, str):
-                raise HJError("子集外：字符串值未接入 C 桥接（v1 仅语言层常量折叠）", node.line)
+                return c_quote(node.value)
             if isinstance(node.value, float):
                 return str(node.value)
             return str(node.value)
@@ -280,14 +354,21 @@ class CodeGenC:
                 return f"((int32_t){self.expr(node.args[0], m)})"
             if node.name == "化浮":
                 return f"((float){self.expr(node.args[0], m)})"
-            if node.name == "接":
-                raise HJError("子集外：接 未接入 C 桥接（v1 仅语言层常量折叠）", node.line)
             if node.name == "写":
                 return f"putchar({self.expr(node.args[0], m)})"
-            if node.name == "取字":
-                raise HJError("子集外：取字（动态字符串）未接入 C 桥接", node.line)
             if node.name == "读":
-                raise HJError("子集外：读（I/O）未接入 C 桥接", node.line)
+                return "getchar()"
+            if node.name == "串读":
+                return f"hj_read({self.expr(node.args[0], m)})"
+            if node.name == "取字":
+                return (f"hj_byte({self.expr(node.args[0], m)}, "
+                        f"{self.expr(node.args[1], m)})")
+            if node.name == "接":
+                text = self._fold_str(node, self.folded)
+                if text is not None:
+                    return c_quote(text)
+                return (f"hj_concat({self.expr(node.args[0], m)}, "
+                        f"{self.expr(node.args[1], m)})")
             args = ", ".join(self.expr(a, m) for a in node.args)
             return f"{self.cname[node.name]}({args})" if args else f"{self.cname[node.name]}()"
         if isinstance(node, A.Index):

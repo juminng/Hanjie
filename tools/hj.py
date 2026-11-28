@@ -220,9 +220,11 @@ def cmd_vt(args) -> int:
                                        capture_output=True, text=True)
                     if r.returncode != 0:
                         raise HJError(f"C 编译器拒绝生成代码：{r.stderr[:200]}")
-                    out = subprocess.run([str(exe)], capture_output=True, text=True)
+                    stdin_bytes = _read_input(args) or b""
+                    out = subprocess.run([str(exe)], input=stdin_bytes, capture_output=True)
+                    got = out.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
                     print(f"[C] {len(c_text.splitlines())} 行，AST 往返一致，编译并执行一致（{cc}）")
-                    if out.stdout != output:
+                    if got != output:
                         raise HJError("C 产物执行输出与虚拟机不一致")
             else:
                 print(

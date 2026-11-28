@@ -28,7 +28,7 @@ TOKEN_RE = re.compile(
 )
 
 MAP_RE = re.compile(r"/\*\s*hj-map(?P<body>.*?)\*/", re.S)
-TYPE_WORDS = {"int32_t", "int", "float"}
+TYPE_WORDS = {"int32_t", "int", "float", "char"}
 CMP_OPS = {"==": "==", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
 ADD_OPS = {"+", "-"}
 MUL_OPS = {"*", "/", "%"}
@@ -149,10 +149,33 @@ class Parser:
     def program(self) -> A.Program:
         body = []
         while self.peek().kind != "eof":
+            # 运行时辅助函数（static char *hj_read…）整体跳过，它们不是汉界源码
+            if self.peek().kind == "ident" and self.peek().value == "static":
+                self.skip_static()
+                continue
             node = self.external()
             if node is not None:
                 body.append(node)
         return A.Program(body=body)
+
+    def skip_static(self):
+        self.i += 1  # static
+        depth = 0
+        started = False
+        while self.peek().kind != "eof":
+            tok = self.peek()
+            if tok.kind == "punct" and tok.value == "{":
+                depth += 1
+                started = True
+            elif tok.kind == "punct" and tok.value == "}":
+                depth -= 1
+                if started and depth == 0:
+                    self.i += 1
+                    return
+            elif tok.kind == "punct" and tok.value == ";" and not started:
+                self.i += 1
+                return
+            self.i += 1
 
     def external(self):
         tok = self.peek()
@@ -330,7 +353,9 @@ class Parser:
             return A.Print(arg=arg, line=tok.line)
         if fmt == "%s\n":
             return A.Print(arg=arg, line=tok.line)
-        raise HJError(f"子集外：printf 格式串 {fmt!r}（只支持 %d\\n 与 %s\\n）", tok.line)
+        if fmt == "%s":
+            return A.Print(arg=arg, line=tok.line)
+        raise HJError(f"子集外：printf 格式串 {fmt!r}（只支持 %d\\n、%s\\n 与 %s）", tok.line)
 
     def eat_int(self, value: int) -> bool:
         if self.peek().kind == "int" and int(self.peek().value) == value:
@@ -500,6 +525,15 @@ class Parser:
             return node
         if tok.kind == "ident":
             self.i += 1
+            if tok.value == "getchar":
+                self.expect("(")
+                self.expect(")")
+                return A.Call(name="读", args=[], line=tok.line)
+            for cfn, hjfn in (("hj_read", "串读"), ("hj_concat", "接"), ("hj_byte", "取字")):
+                if tok.value == cfn:
+                    self.expect("(")
+                    args = self.args()
+                    return A.Call(name=hjfn, args=args, line=tok.line)
             name = self.hj_name(tok.value, tok.line)
             if self.eat("("):
                 return A.Call(name=name, args=self.args(), line=tok.line)
