@@ -241,5 +241,65 @@ class TestProtocolS1(unittest.TestCase):
         self.assertEqual(support.selfhost("a=3; b=a+4").strip(), "7")
 
 
+
+class TestCodegenCapacityS1_6(unittest.TestCase):
+    """S1-6：codegen 状态区（出[4200..]）与记录区（出[1..4199]）物理分离。
+
+    旧实现在记录 ≥125 条时状态与记录互相覆盖，导致静默塌缩或 HJDecodeError。
+    """
+
+    def records_and_output(self, src: str):
+        lx = api.run_assembly(
+            IMGS["boot-lex2.hj"],
+            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
+        ).encode("latin-1")
+        mid = api.run_assembly(
+            IMGS["boot-parse2.hj"],
+            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
+        ).encode("latin-1")
+        out = codegen(mid)
+        pool, rest = support.split_pool(out)
+        nbytes = rest[0] | rest[1] << 8
+        self.assertEqual(nbytes % 8, 0, "记录区必须是 8 的倍数")
+        self.assertEqual(len(rest), 2 + nbytes)
+        # 记录区上限：状态区起点 4200（字节序号 4199）
+        self.assertLess(nbytes, 4200, "记录区越界进入状态区")
+        return nbytes // 8, support.selfhost(src).strip()
+
+    def test_crosses_old_124_limit(self):
+        # 30..40 次自增 → 记录 216..286 条，全部跨过旧 124 条墙
+        for n in (30, 31, 32, 40):
+            with self.subTest(n=n):
+                src = "a=0;" + "a=a+1;" * n + "a"
+                recs, out = self.records_and_output(src)
+                self.assertGreater(recs, 124, "本用例应超过旧上限以覆盖修复点")
+                self.assertEqual(out, str(n))
+
+    def test_record_tail_byte_is_newline(self):
+        # 每条记录第 8 字节必须是 0x0A（旧实现 >=125 条时被字节计数覆盖）
+        src = "a=0;" + "a=a+1;" * 40 + "a"
+        lx = api.run_assembly(
+            IMGS["boot-lex2.hj"],
+            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
+        ).encode("latin-1")
+        mid = api.run_assembly(
+            IMGS["boot-parse2.hj"],
+            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
+        ).encode("latin-1")
+        out = codegen(mid)
+        _pool, rest = support.split_pool(out)
+        nbytes = rest[0] | rest[1] << 8
+        payload = rest[2:2 + nbytes]
+        for i in range(0, len(payload), 8):
+            with self.subTest(record=i // 8):
+                self.assertEqual(payload[i + 7], 0x0A,
+                                 f"记录 #{i // 8} 尾字节被状态区污染")
+                self.assertGreaterEqual(payload[i + 1], 0x30)
+
+    def test_small_programs_unchanged(self):
+        self.assertEqual(support.selfhost("12").strip(), "12")
+        self.assertEqual(support.selfhost('"hi"').strip(), "hi")
+
+
 if __name__ == "__main__":
     unittest.main()
