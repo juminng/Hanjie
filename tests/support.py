@@ -71,7 +71,7 @@ def selfhost(src: str) -> str:
     from hj import api
     from hj.vm import VM
     imgs = _selfhost_images()
-    lx = api.run_assembly(imgs["boot-lex2.hj"], input_bytes=bytes([len(src)]) + src.encode()).encode("latin-1")
+    lx = api.run_assembly(imgs["boot-lex2.hj"], input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1")
     mid = api.run_assembly(imgs["boot-parse2.hj"], input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1")
     out = api.run_assembly(imgs["boot-codegen2.hj"], input_bytes=mid).encode("latin-1")
     pool, rest = split_pool(out)
@@ -87,7 +87,7 @@ def astof(src: str) -> bytes:
     """返回剥掉元数据段后的 AST 字节（供断言用）。"""
     from hj import api
     imgs = _selfhost_images()
-    lx = api.run_assembly(imgs["boot-lex2.hj"], input_bytes=bytes([len(src)]) + src.encode()).encode("latin-1")
+    lx = api.run_assembly(imgs["boot-lex2.hj"], input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1")
     mid = api.run_assembly(imgs["boot-parse2.hj"], input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1")
     _pool, rest = split_pool(mid)
     return rest

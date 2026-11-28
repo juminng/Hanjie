@@ -20,7 +20,7 @@ IMGS = support._selfhost_images()
 
 def lex(src: str) -> bytes:
     return api.run_assembly(IMGS["boot-lex2.hj"],
-                            input_bytes=bytes([len(src)]) + src.encode()).encode("latin-1")
+                            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1")
 
 
 def parse(src: str) -> bytes:
@@ -191,6 +191,54 @@ class TestEndToEnd(unittest.TestCase):
         self.assertEqual(support.selfhost("12").strip(), "12")
         self.assertEqual(support.selfhost('"hi"').strip(), "hi")
         self.assertEqual(support.selfhost("int(1.5)").strip(), "1")
+
+
+
+class TestProtocolS1(unittest.TestCase):
+    """S1 协议骨架（v3 规格 §1.1 S1-1/S1-3）：长度前缀 2 字节 + 游标 16 位。"""
+
+    def test_lex_accepts_2byte_length_prefix(self):
+        # 源码 >= 256 字节：之前 lex 只读 1 字节长度前缀会截断
+        src = '"' + "a" * 255 + '"'          # 257 字节源码
+        raw = api.run_assembly(
+            IMGS["boot-lex2.hj"],
+            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
+        ).encode("latin-1")
+        # 当前 token 协议：04 <len8> bytes 00（长度字段 1 字节，见规格 S1-4 待扩）
+        self.assertEqual(raw[0], 4)
+        self.assertEqual(raw[1], 255)
+        self.assertEqual(raw[2:2 + 255], b"a" * 255)
+        self.assertEqual(raw[2 + 255], 0)
+
+    def test_parse_accepts_token_stream_over_255(self):
+        # token 流 256/257 字节：之前 parse 只读 1 字节长度 → 静默少读
+        for n in (253, 254):                 # 字符串长 n → token 流 n+3 字节
+            src = '"' + "a" * n + '"'
+            lx = api.run_assembly(
+                IMGS["boot-lex2.hj"],
+                input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
+            ).encode("latin-1")
+            self.assertGreaterEqual(len(lx), 256)
+            mid = api.run_assembly(
+                IMGS["boot-parse2.hj"],
+                input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
+            ).encode("latin-1")
+            # 池 1 条、长 n（当前池长字段 1 字节，见规格 S1-5 待扩）
+            self.assertEqual(mid[0], 1, f"n={n}: 池条数")
+            self.assertEqual(mid[1], n, f"n={n}: 池长")
+            self.assertEqual(mid[2:2 + n], b"a" * n)
+
+    def test_end_to_end_long_string(self):
+        # 端到端：token 流 > 255 字节的长字符串必须完整打印（此前输出 0）
+        for n in (253, 254, 255):
+            with self.subTest(n=n):
+                got = support.selfhost('"' + "a" * n + '"').strip()
+                self.assertEqual(len(got), n)
+
+    def test_literal_two_byte_pack_still_consistent(self):
+        # 16 位打包未破坏常规字面量
+        self.assertEqual(support.selfhost("12").strip(), "12")
+        self.assertEqual(support.selfhost("a=3; b=a+4").strip(), "7")
 
 
 if __name__ == "__main__":
