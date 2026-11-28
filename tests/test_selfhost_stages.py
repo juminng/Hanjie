@@ -103,11 +103,11 @@ class TestParseStage(unittest.TestCase):
     """语法段：元数据段 + AST 节点三字节 golden。"""
 
     GOLDEN = {
-        "12": bytes([0, 0, 2, 30, 12, 0, 60, 1, 0]),
-        "1.5": bytes([0, 0, 6, 30, 15, 0, 98, 1, 0, 30, 10, 0, 98, 3, 0, 99, 2, 4, 60, 5, 0]),
-        '"hi"': bytes([1, 0, 2, 0, 104, 105, 2, 96, 0, 0, 60, 1, 0]),
-        "a = 3": bytes([0, 0, 3, 30, 3, 0, 20, 0, 1, 60, 2, 0]),
-        "7 / 2": bytes([0, 0, 4, 30, 7, 0, 30, 2, 0, 13, 1, 2, 60, 3, 0]),
+        "12": bytes([0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 2, 30, 12, 0, 60, 1, 0]),
+        "1.5": bytes([0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 6, 30, 15, 0, 98, 1, 0, 30, 10, 0, 98, 3, 0, 99, 2, 4, 60, 5, 0]),
+        '"hi"': bytes([1, 0, 2, 0, 104, 105, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 2, 96, 0, 0, 60, 1, 0]),
+        "a = 3": bytes([0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 3, 30, 3, 0, 20, 0, 1, 60, 2, 0]),
+        "7 / 2": bytes([0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 4, 30, 7, 0, 30, 2, 0, 13, 1, 2, 60, 3, 0]),
     }
 
     def test_golden(self):
@@ -126,9 +126,9 @@ class TestParseStage(unittest.TestCase):
         # 1.5 → 化浮(15) 除浮 化浮(10)
         ast = parse("1.5")
         self.assertEqual(ast[0] | ast[1] << 8, 0)       # 无池
-        root = ast[2]
-        nodes = {(i - 3) // 3 + 1: (ast[i], ast[i + 1], ast[i + 2])
-                 for i in range(3, len(ast), 3)}
+        root = ast[28]
+        nodes = {(i - 29) // 3 + 1: (ast[i], ast[i + 1], ast[i + 2])
+                 for i in range(29, len(ast), 3)}
         chain = nodes[root]
         self.assertEqual(chain[0], 60)                  # 顶层是链节点
         op, lhs, rhs = nodes[chain[1]]
@@ -144,20 +144,20 @@ class TestCodegenStage(unittest.TestCase):
     def test_literal_program_records(self):
         out = codegen(parse("12"))
         self.assertEqual(out[0] | out[1] << 8, 0)       # 池 0 条（u16）
-        nbytes = out[2] | out[3] << 8
+        nbytes = out[28] | out[29] << 8                 # 26B 形参槽表之后
         self.assertEqual(nbytes, 48)                    # 4 条记录 × 12
-        self.assertEqual(len(out), 4 + nbytes)
+        self.assertEqual(len(out), 30 + nbytes)
         # 记录 0：跳（占位后回填到主入口 = 1）
-        self.assertEqual(out[4], ord("G"))
-        self.assertEqual(out[4 + 4:4 + 8], bytes([1, 0, 0, 0]))  # imm u32le = 1
+        self.assertEqual(out[30], ord("G"))
+        self.assertEqual(out[30 + 4:30 + 8], bytes([1, 0, 0, 0]))  # imm u32le = 1
 
     def test_pool_passthrough(self):
         out = codegen(parse('"hi"'))
         self.assertEqual(out[0] | out[1] << 8, 1)       # 池 1 条（u16）
         self.assertEqual(out[2] | out[3] << 8, 2)       # 池长 u16
         self.assertEqual(out[4:6], b"hi")
-        nbytes = out[6] | out[7] << 8
-        self.assertEqual(len(out), 8 + nbytes)
+        nbytes = out[32] | out[33] << 8                 # 2+2+2+26
+        self.assertEqual(len(out), 34 + nbytes)
 
     def test_records_count_matches(self):
         for src in ["12", "1.5", '"hi"', "a = 3"]:
@@ -167,6 +167,7 @@ class TestCodegenStage(unittest.TestCase):
                 pool_end = 2
                 for _ in range(npool):
                     pool_end += 2 + (out[pool_end] | out[pool_end + 1] << 8)
+                pool_end += 26                               # S2-1 形参槽表
                 nbytes = out[pool_end] | out[pool_end + 1] << 8
                 self.assertEqual(nbytes % 12, 0, f"{src}: 记录区不是 12 的倍数")
                 self.assertEqual(len(out), pool_end + 2 + nbytes)
@@ -391,9 +392,9 @@ class TestLiteral16BitS1_4(unittest.TestCase):
         mid = parse_from(lx)
         # mid = [池条u16, 根, op, lhs, rhs, 链…]
         self.assertEqual(mid[0] | mid[1] << 8, 0)
-        root = mid[2]
-        nodes = {i + 1: (mid[3 + i * 3], mid[4 + i * 3], mid[5 + i * 3])
-                 for i in range((len(mid) - 3) // 3)}
+        root = mid[28]
+        nodes = {i + 1: (mid[29 + i * 3], mid[30 + i * 3], mid[31 + i * 3])
+                 for i in range((len(mid) - 29) // 3)}
         chain = nodes[root]
         self.assertEqual(chain[0], 60)                 # 链节点
         op, lo, hi = nodes[chain[1]]
