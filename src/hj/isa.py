@@ -103,6 +103,14 @@ OPS: dict[str, tuple[int, str]] = {
     # 堆（P1 2/2，v1.49）：堆顶从内存上端向下分配；尺寸在 Rs1（动态）
     "分配": (0x40, "rr"),
     "释放": (0x41, "r1"),
+    # 64 位整数（v1.50）：寄存器对约定（偶对齐，低半在前），32 位回绕
+    "加长": (0x42, "rrr"),
+    "减长": (0x43, "rrr"),
+    "乘长": (0x44, "rrr"),
+    "比长": (0x45, "cmp"),
+    # I/O（v1.50）：单字节流。读 到 EOF 返回 -1；写 输出低 8 位
+    "读": (0x50, "rd"),
+    "写": (0x51, "r1"),
 }
 
 # 可以放宽的助记符：宽码 = 基本码 | WIDE_FLAG
@@ -113,6 +121,8 @@ WIDE_OPS: frozenset[str] = frozenset(
 
 # 浮点运算助记符（寄存器按 IEEE 754 位型解释）
 FLOAT_OPS: frozenset[str] = frozenset({"载浮", "加浮", "减浮", "乘浮", "除浮", "比浮", "化整", "化浮"})
+# 64 位寄存器对助记符（偶对齐对：RdL/RdL+1 为低/高 32 位）
+LONG_OPS: frozenset[str] = frozenset({"加长", "减长", "乘长", "比长"})
 
 BY_CODE: dict[int, tuple[str, str]] = {code: (m, form) for m, (code, form) in OPS.items()}
 

@@ -21,7 +21,7 @@ TOKEN_RE = re.compile(
   | (?P<str>"(?:\\.|[^"\\])*")
   | (?P<int>\d+)
   | (?P<ident>[A-Za-z_][A-Za-z0-9_]*)
-  | (?P<punct><=|>=|==|!=|<<|>>|[(){},;=+\-*/%<>&|^~!])
+  | (?P<punct><=|>=|==|!=|<<|>>|[(){}\[\],;=+\-*/%<>&|^~!])
 """,
     re.S | re.X,
 )
@@ -231,6 +231,15 @@ class Parser:
                 return A.Continue(line=tok.line)
             if tok.value == "printf":
                 return self.printf()
+            if tok.value == "free":
+                self.i += 1
+                self.expect("(")
+                arg_tok = self.expect_ident()
+                name = self.hj_name(arg_tok.value, arg_tok.line)
+                self.expect(")")
+                self.expect(";")
+                return A.ExprStmt(expr=A.Call(name="释放", args=[A.Name(id=name, line=tok.line)],
+                                              line=tok.line), line=tok.line)
             return self.assign_or_call()
         if self.at("{"):
             self.i += 1
@@ -239,9 +248,30 @@ class Parser:
             f"C 语法错误：不支持的语句 {tok.value!r}", tok.line
         )
 
-    def declaration(self) -> None:
+    def declaration(self):
         self.i += 1  # 类型
         while True:
+            if self.eat("*"):
+                # 指针声明：int32_t *v = 0;（普通声明）或 = malloc((size) * 4);（数组）
+                name_tok = self.expect_ident()
+                name = self.hj_name(name_tok.value, name_tok.line)
+                self.expect("=")
+                if self.at("malloc"):
+                    self.i += 1
+                    self.expect("(")
+                    if self.eat("("):
+                        size = self.expr()
+                        self.expect(")")
+                    else:
+                        size = self.expr()
+                    self.expect("*")
+                    self.expect_int(4)
+                    self.expect(")")
+                    self.expect(";")
+                    return A.ArrayDecl(name=name, size=size, line=name_tok.line)
+                self.expr()
+                self.expect(";")
+                return None
             name_tok = self.expect_ident()
             self.hj_name(name_tok.value, name_tok.line)  # 校验映射存在
             if self.eat("="):
@@ -294,13 +324,48 @@ class Parser:
             return A.Print(arg=arg, line=tok.line)
         raise HJError(f"子集外：printf 格式串 {fmt!r}（只支持 %d\\n 与 %s\\n）", tok.line)
 
+    def eat_int(self, value: int) -> bool:
+        if self.peek().kind == "int" and int(self.peek().value) == value:
+            self.i += 1
+            return True
+        return False
+
+    def expect_int(self, value: int) -> Tok:
+        if not self.eat_int(value):
+            tok = self.peek()
+            raise HJError(f"C 语法错误：期望整数 {value}，实际是 {tok.value!r}", tok.line)
+        return self.toks[self.i - 1]
+
     def assign_or_call(self):
         tok = self.expect_ident()
         name = self.hj_name(tok.value, tok.line)
+        if self.at("=") and self.peek(1).kind == "ident" and self.peek(1).value == "malloc":
+            # v = malloc((size) * 4); → ArrayDecl
+            self.i += 1  # '='
+            self.i += 1  # 'malloc'
+            self.expect("(")
+            if self.eat("("):
+                size = self.expr()
+                self.expect(")")
+            else:
+                size = self.expr()
+            self.expect("*")
+            self.expect_int(4)
+            self.expect(")")
+            self.expect(";")
+            return A.ArrayDecl(name=name, size=size, line=tok.line)
         if self.eat("("):
             args = self.args()
             self.expect(";")
             return A.ExprStmt(expr=A.Call(name=name, args=args, line=tok.line), line=tok.line)
+        if self.eat("["):
+            # name[idx] = val
+            index = self.expr()
+            self.expect("]")
+            self.expect("=")
+            value = self.expr()
+            self.expect(";")
+            return A.IndexAssign(name=name, index=index, value=value, line=tok.line)
         self.expect("=")
         value = self.expr()
         self.expect(";")
@@ -411,6 +476,10 @@ class Parser:
             name = self.hj_name(tok.value, tok.line)
             if self.eat("("):
                 return A.Call(name=name, args=self.args(), line=tok.line)
+            if self.eat("["):
+                index = self.expr()
+                self.expect("]")
+                return A.Index(value=A.Name(id=name, line=tok.line), index=index, line=tok.line)
             return A.Name(id=name, line=tok.line)
         if self.eat("("):
             node = self.expr()

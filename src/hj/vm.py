@@ -50,6 +50,7 @@ class VM:
         mem_size: int = DEFAULT_MEM,
         step_limit: int = DEFAULT_STEP_LIMIT,
         trace: bool = False,
+        instream=None,
     ):
         self.asm = asm
         self.words = asm.words
@@ -68,6 +69,7 @@ class VM:
         self.regs = [0] * len(isa.REGS)
         self.stack: list[int] = []
         self.z = self.l = self.g = False
+        self.instream = instream or io.BytesIO()  # 读 的字节源（默认空 = EOF）
 
     # ------------------------------------------------------------ 内存
 
@@ -249,6 +251,42 @@ class VM:
             # v1 占位：无空闲链表，标记语义留 P2；地址合法性只做软校验
             if not 0 <= r[ins.rs1] < len(self.mem):
                 raise HJVMError(f"释放 的地址无效: {r[ins.rs1]}")
+            return nxt
+        if m in ("加长", "减长", "乘长"):
+            for x, name in ((ins.rd, "Rd"), (ins.rs1, "Rs1"), (ins.rs2, "Rs2")):
+                if x % 2 or x >= 31:
+                    raise HJVMError(f"{m} 的 {name} 必须是偶寄存器且 ≤ 30（寄存器对约定）")
+            a = r[ins.rs1] | (r[ins.rs1 + 1] << 32)
+            b = r[ins.rs2] | (r[ins.rs2 + 1] << 32)
+            if m == "加长":
+                v = (a + b) & 0xFFFFFFFFFFFFFFFF
+            elif m == "减长":
+                v = (a - b) & 0xFFFFFFFFFFFFFFFF
+            else:
+                v = (a * b) & 0xFFFFFFFFFFFFFFFF
+            r[ins.rd] = v & 0xFFFFFFFF
+            r[ins.rd + 1] = (v >> 32) & 0xFFFFFFFF
+            return nxt
+        if m == "比长":
+            for x, name in ((ins.rs1, "Rs1"), (ins.rs2, "Rs2")):
+                if x % 2 or x >= 31:
+                    raise HJVMError(f"比长 的 {name} 必须是偶寄存器且 ≤ 30（寄存器对约定）")
+            a = r[ins.rs1] | (r[ins.rs1 + 1] << 32)
+            b = r[ins.rs2] | (r[ins.rs2 + 1] << 32)
+            a = a - 0x10000000000000000 if a & 0x8000000000000000 else a
+            b = b - 0x10000000000000000 if b & 0x8000000000000000 else b
+            self.z = a == b
+            self.l = a < b
+            self.g = a > b
+            return nxt
+        if m == "读":
+            b = self.instream.read(1)
+            r[ins.rd] = b[0] if b else 0xFFFFFFFF  # EOF → -1
+            return nxt
+        if m == "写":
+            ch = chr(r[ins.rs1] & 0xFF)  # latin-1 直通输出
+            out.write(ch)
+            buf.append(ch)
             return nxt
         if m == "除":
             a, b = s32(r[ins.rs1]), s32(r[ins.rs2])

@@ -44,6 +44,8 @@ KEYWORDS = {
     "void",
     "int32_t",
     "int",
+    "malloc",
+    "free",
 }
 
 

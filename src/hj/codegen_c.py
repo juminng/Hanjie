@@ -82,9 +82,23 @@ class CodeGenC:
         stack = list(stmts)
         while stack:
             node = stack.pop(0)
-            if isinstance(node, A.Assign):
+            if isinstance(node, (A.Assign, A.ArrayDecl, A.IndexAssign)):
                 if node.name not in out:
                     out.append(node.name)
+            elif isinstance(node, A.If):
+                stack.extend(node.then)
+                stack.extend(node.orelse or [])
+            elif isinstance(node, A.While):
+                stack.extend(node.body)
+        return out
+
+    def _collect_arrays(self, stmts) -> set[str]:
+        out: set[str] = set()
+        stack = list(stmts)
+        while stack:
+            node = stack.pop(0)
+            if isinstance(node, A.ArrayDecl):
+                out.add(node.name)
             elif isinstance(node, A.If):
                 stack.extend(node.then)
                 stack.extend(node.orelse or [])
@@ -102,6 +116,7 @@ class CodeGenC:
             " * 原汉字名见下方 hj-map 块；parser_c 依赖它还原 AST。 */",
             "#include <stdint.h>",
             "#include <stdio.h>",
+            "#include <stdlib.h>",
             "",
             "/* hj-map",
         ]
@@ -134,10 +149,16 @@ class CodeGenC:
                 f"子集外：函数 {fd.name} 没有在所有路径上「返」（C 没有残留值语义）",
                 fd.line,
             )
+        arrays = self._collect_arrays(fd.body)          # 汉名集合
+        arrays_c = {mapping[n] for n in arrays}          # C 名集合
         out = [self._signature(fd, params), "{"]
-        if locals_:
-            decl = ", ".join(f"{v} = 0" for v in locals_)
+        scalars = [v for v in locals_ if v not in arrays_c]
+        if scalars:
+            decl = ", ".join(f"{v} = 0" for v in scalars)
             out.append(f"    {TYPE} {decl};")
+        for v in locals_:
+            if v in arrays_c:
+                out.append(f"    {TYPE} *{v} = 0;")
         for stmt in fd.body:
             out.extend(self.stmt(stmt, mapping, 1))
         if fd.name == "主":
@@ -151,6 +172,10 @@ class CodeGenC:
         pad = "    " * depth
         if isinstance(node, A.Assign):
             return [f"{pad}{m[node.name]} = {self.expr(node.value, m)};"]
+        if isinstance(node, A.ArrayDecl):
+            return [f"{pad}{m[node.name]} = malloc((({self.expr(node.size, m)})) * 4);"]
+        if isinstance(node, A.IndexAssign):
+            return [f"{pad}{m[node.name]}[{self.expr(node.index, m)}] = {self.expr(node.value, m)};"]
         if isinstance(node, A.Print):
             arg = node.arg
             if isinstance(arg, A.Literal) and isinstance(arg.value, str):
@@ -166,6 +191,8 @@ class CodeGenC:
         if isinstance(node, A.Continue):
             return [f"{pad}continue;"]
         if isinstance(node, A.ExprStmt):
+            if isinstance(node.expr, A.Call) and node.expr.name == "释放":
+                return [f"{pad}free({m[node.expr.args[0].id]});"]
             if not isinstance(node.expr, A.Call):
                 raise HJError("表达式语句只能是函数调用", node.line)
             return [f"{pad}{self.expr(node.expr, m)};"]
@@ -210,12 +237,15 @@ class CodeGenC:
             return f"({node.op}{self.expr(node.operand, m)})"
         if isinstance(node, A.Call):
             if node.name == "释放":
-                raise HJError("子集外：数组尚未接入 C 桥接", getattr(node, "line", 0))
+                return f"free({m[node.args[0].id]})"
             args = ", ".join(self.expr(a, m) for a in node.args)
             return f"{self.cname[node.name]}({args})" if args else f"{self.cname[node.name]}()"
-        if isinstance(node, (A.ArrayDecl, A.Index, A.IndexAssign)):
-            raise HJError("子集外：数组尚未接入 C 桥接（语言层已完成，桥接待接线）",
-                          getattr(node, "line", 0))
+        if isinstance(node, A.Index):
+            if not isinstance(node.value, A.Name):
+                raise HJError("子集外：下标基址只能是名字", node.line)
+            return f"({m[node.value.id]}[{self.expr(node.index, m)}])"
+        if isinstance(node, (A.ArrayDecl, A.IndexAssign)):
+            raise HJError(f"子集外：{type(node).__name__} 只出现在语句位置", getattr(node, "line", 0))
         raise HJError(f"子集外：表达式 {type(node).__name__}", getattr(node, "line", 0))
 
 

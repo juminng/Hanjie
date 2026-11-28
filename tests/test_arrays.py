@@ -67,15 +67,65 @@ class TestArrays(unittest.TestCase):
         with self.assertRaises(HJError):
             api.run_text("定义 主():\n    释放(1)\n")
 
-    def test_c_bridge_rejects_arrays(self):
+class TestArrayCBridge(unittest.TestCase):
+    """v1.50：数组走通 汉界 → C → 汉界，并实际编译运行（TCC）。"""
+
+    SRC = """定义 主():
+    数组 甲, 5
+    甲[0] = 10
+    甲[1] = 甲[0] + 32
+    序 = 0
+    当 序 < 5:
+        甲[序] = 甲[序] + 1
+        序 = 序 + 1
+    印(甲[0])
+    印(甲[1])
+    释放(甲)
+"""
+
+    def test_roundtrip_via_c(self):
         from hj.ast_nodes import canonical
+        from hj.codegen_c import to_c
+        from hj.parser_c import parse_c
+        from hj.sema import analyze
+
+        program = api.parse_source(self.SRC)
+        analyze(program)
+        c_src = to_c(program)
+        self.assertIn("malloc", c_src)
+        self.assertIn("free(", c_src.replace(" ", ""))
+        back = parse_c(c_src)
+        self.assertEqual(canonical(back), canonical(program))
+
+    def test_compiled_c_runs_same_output(self):
+        """有 TCC 时：编译生成的 C 并跑，输出与 HVM 一致。"""
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
         from hj.codegen_c import to_c
         from hj.sema import analyze
 
         program = api.parse_source(self.SRC)
         analyze(program)
-        with self.assertRaises(HJError):
-            to_c(program)
+        c_src = to_c(program)
+        hvm_out = api.run_text(self.SRC)
+
+        cc = None
+        for cand in (Path.home() / "AppData" / "Local" / "hj-toolchain" / "tcc" / "tcc.exe",):
+            if cand.exists():
+                cc = cand
+        if cc is None:
+            self.skipTest("本机没有 C 编译器（TCC）")
+        with tempfile.TemporaryDirectory() as td:
+            c_path = Path(td) / "gen.c"
+            exe = Path(td) / "gen.exe"
+            c_path.write_text(c_src, encoding="utf-8")
+            r = subprocess.run([str(cc), str(c_path), "-o", str(exe)],
+                               capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            out = subprocess.run([str(exe)], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(out.stdout, hvm_out)
 
 
 if __name__ == "__main__":

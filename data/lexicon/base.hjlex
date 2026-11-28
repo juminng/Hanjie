@@ -80,3 +80,9 @@
 {"id": "I.分配", "form": "分配", "cls": "I", "slot": "asm.op", "code": "0x40", "sense": "HVM 指令 分配（堆顶向下分配 n 字节，返回地址）", "status": "active"}
 {"id": "I.释放", "form": "释放", "cls": "I", "slot": "asm.op", "code": "0x41", "sense": "HVM 指令 释放（v1 占位，地址软校验）", "status": "active"}
 {"id": "S.数组", "form": "数组", "cls": "S", "slot": "src.stmt", "code": "数组", "sense": "数组声明：数组 名, 元素个数", "status": "active"}
+{"id": "I.加长", "form": "加长", "cls": "I", "slot": "asm.op", "code": "0x42", "sense": "HVM 指令 加长（64 位寄存器对相加）", "status": "active"}
+{"id": "I.减长", "form": "减长", "cls": "I", "slot": "asm.op", "code": "0x43", "sense": "HVM 指令 减长（64 位寄存器对相减）", "status": "active"}
+{"id": "I.乘长", "form": "乘长", "cls": "I", "slot": "asm.op", "code": "0x44", "sense": "HVM 指令 乘长（64 位寄存器对相乘取低 64 位）", "status": "active"}
+{"id": "I.比长", "form": "比长", "cls": "I", "slot": "asm.op", "code": "0x45", "sense": "HVM 指令 比长（64 位有符号比较，置 Z/L/G）", "status": "active"}
+{"id": "I.读", "form": "读", "cls": "I", "slot": "asm.op", "code": "0x50", "sense": "HVM 指令 读（从输入流读 1 字节，EOF 得 -1）", "status": "active"}
+{"id": "I.写", "form": "写", "cls": "I", "slot": "asm.op", "code": "0x51", "sense": "HVM 指令 写（输出低 8 位，latin-1 直通）", "status": "active"}
