@@ -47,7 +47,7 @@ def format_instr(ins: isa.Instr, names: dict[int, str], pool: list[str]) -> str:
         return f"{m} {r(ins.rd)}, #{ins.imm}"
     if form == "mem":
         mem = _mem(ins.rs1, ins.imm)
-        if m == "存":
+        if m in ("存", "存字", "存半"):
             return f"{m} {mem}, {r(ins.rd)}"
         return f"{m} {r(ins.rd)}, {mem}"
     if form == "imr":

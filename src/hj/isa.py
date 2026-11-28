@@ -79,12 +79,24 @@ OPS: dict[str, tuple[int, str]] = {
     "加即": (0x2D, "imr"),
     "减即": (0x2E, "imr"),
     "乘即": (0x2F, "imr"),
+    # 位运算（P0 补全 1/2，v1.47）
+    "位与": (0x23, "rrr"),
+    "位或": (0x24, "rrr"),
+    "位异": (0x25, "rrr"),
+    "位反": (0x26, "rr"),
+    "左移": (0x27, "rrr"),
+    "右移": (0x28, "rrr"),
+    # 字节/半字访问（P0 补全 2/2，v1.47）：载字/载半 零扩展
+    "载字": (0x29, "mem"),
+    "存字": (0x2A, "mem"),
+    "载半": (0x2B, "mem"),
+    "存半": (0x2C, "mem"),
 }
 
 # 可以放宽的助记符：宽码 = 基本码 | WIDE_FLAG
 WIDE_OPS: frozenset[str] = frozenset(
     {"载", "存", "取", "等", "不等", "大", "小", "大等", "小等", "跳", "压址",
-     "加即", "减即", "乘即"}
+     "加即", "减即", "乘即", "载字", "存字", "载半", "存半"}
 )
 
 BY_CODE: dict[int, tuple[str, str]] = {code: (m, form) for m, (code, form) in OPS.items()}
@@ -98,7 +110,11 @@ TARGET_OPS: frozenset[str] = frozenset(
 )
 
 # 接受内存操作数 [基址+偏移] 的助记符
-MEM_OPS: frozenset[str] = frozenset({"存", "取"})
+MEM_OPS: frozenset[str] = frozenset({"存", "取", "载字", "存字", "载半", "存半"})
+# 字节访问助记符（1 字节）；其余 MEM_OPS 是 32 位字
+BYTE_OPS: frozenset[str] = frozenset({"载字", "存字"})
+# 半字访问助记符（2 字节，小端）
+HALF_OPS: frozenset[str] = frozenset({"载半", "存半"})
 
 # 立即数按「有符号 9 位」解释的助记符（-256..255）
 SIGNED_IMM9: frozenset[str] = frozenset({"加即", "减即", "乘即"})

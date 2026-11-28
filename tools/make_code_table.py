@@ -64,7 +64,18 @@ def canonical(words):
 
 
 def main():
-    cmds = json.load(open(D / "cmds.json", encoding="utf-8"))
+    # 词条直接取自 Python 词法总表 v12（含 v1.43/v1.47 新增指令），不再依赖陈旧的 cmds.json
+    ws_v = openpyxl.load_workbook(V12)["总表"]
+    hdr = [ws_v.cell(1, c).value for c in range(1, ws_v.max_column + 1)]
+    idx = {h: i for i, h in enumerate(hdr)}
+    cmds = []
+    parent = ""
+    for r in range(2, ws_v.max_row + 1):
+        if ws_v.cell(r, idx["母集"] + 1).value:
+            parent = ws_v.cell(r, idx["母集"] + 1).value
+        cmd = str(ws_v.cell(r, idx["命令词"] + 1).value or "").strip()
+        if cmd:
+            cmds.append({"命令词": cmd, "母集": parent})
     table = hjcode.TABLE_MAP
 
     wb = openpyxl.Workbook()

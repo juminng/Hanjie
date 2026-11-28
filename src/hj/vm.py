@@ -73,6 +73,18 @@ class VM:
             raise HJVMError(f"内存写入越界: 地址 {addr}，内存大小 {size}")
         self.mem[addr : addr + 4] = (value & MASK32).to_bytes(4, "little")
 
+    def load_bytes(self, addr: int, n: int, what: str) -> int:
+        size = len(self.mem)
+        if not (0 <= addr and addr + n <= size):
+            raise HJVMError(f"内存访问越界: {what} 地址 {addr}（{n} 字节），内存大小 {size}")
+        return int.from_bytes(self.mem[addr : addr + n], "little")
+
+    def store_bytes(self, addr: int, n: int, value: int, what: str) -> None:
+        size = len(self.mem)
+        if not (0 <= addr and addr + n <= size):
+            raise HJVMError(f"内存写入越界: {what} 地址 {addr}（{n} 字节），内存大小 {size}")
+        self.mem[addr : addr + n] = (value & ((1 << (8 * n)) - 1)).to_bytes(n, "little")
+
     # ------------------------------------------------------------ 执行
 
     def run(self, out: io.TextIOBase | None = None) -> VMResult:
@@ -144,6 +156,37 @@ class VM:
             return nxt
         if m == "乘即":
             r[ins.rd] = (r[ins.rs1] * s32(ins.imm)) & MASK32
+            return nxt
+        if m == "位与":
+            r[ins.rd] = r[ins.rs1] & r[ins.rs2]
+            return nxt
+        if m == "位或":
+            r[ins.rd] = r[ins.rs1] | r[ins.rs2]
+            return nxt
+        if m == "位异":
+            r[ins.rd] = r[ins.rs1] ^ r[ins.rs2]
+            return nxt
+        if m == "位反":
+            r[ins.rd] = (~r[ins.rs1]) & MASK32
+            return nxt
+        if m == "左移":
+            r[ins.rd] = (r[ins.rs1] << (r[ins.rs2] & 31)) & MASK32
+            return nxt
+        if m == "右移":
+            # 算术右移：符号扩展
+            r[ins.rd] = (s32(r[ins.rs1]) >> (r[ins.rs2] & 31)) & MASK32
+            return nxt
+        if m == "载字":
+            r[ins.rd] = self.load_bytes(r[ins.rs1] + ins.imm, 1, "载字")
+            return nxt
+        if m == "存字":
+            self.store_bytes(r[ins.rs1] + ins.imm, 1, r[ins.rd], "存字")
+            return nxt
+        if m == "载半":
+            r[ins.rd] = self.load_bytes(r[ins.rs1] + ins.imm, 2, "载半")
+            return nxt
+        if m == "存半":
+            self.store_bytes(r[ins.rs1] + ins.imm, 2, r[ins.rd], "存半")
             return nxt
         if m == "除":
             a, b = s32(r[ins.rs1]), s32(r[ins.rs2])

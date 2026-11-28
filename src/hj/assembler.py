@@ -350,19 +350,19 @@ def _parse_data_op(
             raise HJError(f"「{mnem}」需要标签或指令索引", line)
         return p
 
-    # mem：存 的目标在前，取 的目标在后
+    # mem：存/存字/存半 的目标在前，取/载字/载半 的目标在后
     if len(ops) != 2:
         raise HJError(f"「{mnem}」需要 2 个操作数", line)
     first, second = ops
-    if mnem == "存":
+    if mnem in ("存", "存字", "存半"):
         if first[0] != "mem" or second[0] != "reg":
-            raise HJError("用法：存 [基址+偏移], 源寄存器", line)
+            raise HJError(f"用法：{mnem} [基址+偏移], 源寄存器", line)
         p.rd = second[1]
         p.rs1 = first[1]
         p.value = first[2]
-    else:  # 取
+    else:  # 取 / 载字 / 载半
         if first[0] != "reg" or second[0] != "mem":
-            raise HJError("用法：取 目标寄存器, [基址+偏移]", line)
+            raise HJError(f"用法：{mnem} 目标寄存器, [基址+偏移]", line)
         p.rd = first[1]
         p.rs1 = second[1]
         p.value = second[2]

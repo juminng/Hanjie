@@ -53,3 +53,13 @@
 {"id": "I.加即", "form": "加即", "cls": "I", "slot": "asm.op", "code": "0x2D", "sense": "HVM 指令 加即（Rd=Rs1+imm，有符号 9 位）", "status": "active"}
 {"id": "I.减即", "form": "减即", "cls": "I", "slot": "asm.op", "code": "0x2E", "sense": "HVM 指令 减即（Rd=Rs1-imm）", "status": "active"}
 {"id": "I.乘即", "form": "乘即", "cls": "I", "slot": "asm.op", "code": "0x2F", "sense": "HVM 指令 乘即（Rd=Rs1×imm）", "status": "active"}
+{"id": "I.位与", "form": "位与", "cls": "I", "slot": "asm.op", "code": "0x23", "sense": "HVM 指令 位与（逐位与）", "status": "active"}
+{"id": "I.位或", "form": "位或", "cls": "I", "slot": "asm.op", "code": "0x24", "sense": "HVM 指令 位或（逐位或）", "status": "active"}
+{"id": "I.位异", "form": "位异", "cls": "I", "slot": "asm.op", "code": "0x25", "sense": "HVM 指令 位异（逐位异或）", "status": "active"}
+{"id": "I.位反", "form": "位反", "cls": "I", "slot": "asm.op", "code": "0x26", "sense": "HVM 指令 位反（逐位取反）", "status": "active"}
+{"id": "I.左移", "form": "左移", "cls": "I", "slot": "asm.op", "code": "0x27", "sense": "HVM 指令 左移（低位补零）", "status": "active"}
+{"id": "I.右移", "form": "右移", "cls": "I", "slot": "asm.op", "code": "0x28", "sense": "HVM 指令 右移（算术右移，符号扩展）", "status": "active"}
+{"id": "I.载字", "form": "载字", "cls": "I", "slot": "asm.op", "code": "0x29", "sense": "HVM 指令 载字（按字节零扩展装入）", "status": "active"}
+{"id": "I.存字", "form": "存字", "cls": "I", "slot": "asm.op", "code": "0x2A", "sense": "HVM 指令 存字（写 1 字节，截低 8 位）", "status": "active"}
+{"id": "I.载半", "form": "载半", "cls": "I", "slot": "asm.op", "code": "0x2B", "sense": "HVM 指令 载半（2 字节小端零扩展）", "status": "active"}
+{"id": "I.存半", "form": "存半", "cls": "I", "slot": "asm.op", "code": "0x2C", "sense": "HVM 指令 存半（写 2 字节小端）", "status": "active"}
