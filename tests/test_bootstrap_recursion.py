@@ -33,7 +33,8 @@ def records(src: str) -> bytes:
 
 
 def run_src(src: str) -> str:
-    raw = api.run_text(ASM2, input_bytes=records(src)).encode("latin-1")
+    body = records(src)[1:]
+    raw = api.run_text(ASM2, input_bytes=bytes([len(body) & 255, len(body) >> 8]) + body).encode("latin-1")
     words = [int.from_bytes(raw[i:i + 4], "little") for i in range(0, len(raw), 4)]
     image = api.Assembly(words=words, pool=[], labels={}, entry=None)
     buf = io.StringIO()

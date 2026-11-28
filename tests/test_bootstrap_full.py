@@ -25,7 +25,8 @@ def selfhost(src: str) -> str:
     lx = api.run_text(LEX2, input_bytes=bytes([len(src)]) + src.encode("ascii")).encode("latin-1")
     ast = api.run_text(PARSE2, input_bytes=bytes([len(lx)]) + lx).encode("latin-1")
     rec = api.run_text(CODEGEN2, input_bytes=ast).encode("latin-1")
-    raw = api.run_text(ASM2, input_bytes=rec).encode("latin-1")
+    rec2 = rec[1:]
+    raw = api.run_text(ASM2, input_bytes=bytes([len(rec2) & 255, len(rec2) >> 8]) + rec2).encode("latin-1")
     words = [int.from_bytes(raw[i:i + 4], "little") for i in range(0, len(raw), 4)]
     image = api.Assembly(words=words, pool=[], labels={}, entry=None)
     buf = io.StringIO()
