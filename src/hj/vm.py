@@ -1,0 +1,224 @@
+"""HVM 模拟器：加载字节码并执行。
+
+语义与 spec/isa.md 一一对应；所有异常路径都抛 HJVMError，由 CLI 映射到退出码 3。
+"""
+
+from __future__ import annotations
+
+import io
+import sys
+from dataclasses import dataclass
+
+from . import isa
+from .assembler import Assembly, decode_all
+from .errors import HJVMError
+
+MASK32 = 0xFFFFFFFF
+STACK_LIMIT = 65536
+DEFAULT_MEM = 1 << 16
+DEFAULT_STEP_LIMIT = 10_000_000
+
+
+def s32(value: int) -> int:
+    """把 32 位无符号数解释为有符号数。"""
+    value &= MASK32
+    return value - 0x100000000 if value & 0x80000000 else value
+
+
+@dataclass
+class VMResult:
+    steps: int
+    pc: int
+    output: str
+
+
+class VM:
+    def __init__(
+        self,
+        asm: Assembly,
+        *,
+        entry: int | None = None,
+        mem_size: int = DEFAULT_MEM,
+        step_limit: int = DEFAULT_STEP_LIMIT,
+        trace: bool = False,
+    ):
+        self.asm = asm
+        self.words = asm.words
+        self.pool = asm.pool
+        self.insns = {ins.addr: ins for ins in decode_all(asm.words)}
+        isa.validate_flow(self.insns.values(), len(asm.pool))
+        if entry is None:
+            entry = asm.labels.get(asm.entry) if asm.entry else 0
+        if entry is None or entry not in self.insns:
+            raise HJVMError(f"入口地址无效: {entry}")
+        self.entry = entry
+        self.mem = bytearray(mem_size)
+        self.step_limit = step_limit
+        self.trace = trace
+        self.regs = [0] * len(isa.REGS)
+        self.stack: list[int] = []
+        self.z = self.l = self.g = False
+
+    # ------------------------------------------------------------ 内存
+
+    def load_word(self, addr: int) -> int:
+        size = len(self.mem)
+        if not (0 <= addr and addr + 4 <= size):
+            raise HJVMError(f"内存访问越界: 地址 {addr}，内存大小 {size}")
+        return int.from_bytes(self.mem[addr : addr + 4], "little")
+
+    def store_word(self, addr: int, value: int) -> None:
+        size = len(self.mem)
+        if not (0 <= addr and addr + 4 <= size):
+            raise HJVMError(f"内存写入越界: 地址 {addr}，内存大小 {size}")
+        self.mem[addr : addr + 4] = (value & MASK32).to_bytes(4, "little")
+
+    # ------------------------------------------------------------ 执行
+
+    def run(self, out: io.TextIOBase | None = None) -> VMResult:
+        out = out or sys.stdout
+        pc = self.entry
+        steps = 0
+        buf: list[str] = []
+        while True:
+            if pc >= len(self.words):
+                break
+            if steps >= self.step_limit:
+                raise HJVMError(f"步数超限（{self.step_limit} 步），疑似死循环")
+            ins = self.insns.get(pc)
+            if ins is None:
+                raise HJVMError(f"指令指针落在指令中间: {pc}")
+            steps += 1
+            if self.trace:
+                print(f"[{pc:04d}] {ins.mnem}", file=sys.stderr)
+            nxt = pc + ins.size
+            pc = self._exec(ins, pc, nxt, out, buf)
+            if pc is None:
+                break
+        return VMResult(steps=steps, pc=pc, output="".join(buf))
+
+    def _push(self, value: int) -> None:
+        if len(self.stack) >= STACK_LIMIT:
+            raise HJVMError("值栈溢出")
+        self.stack.append(value & MASK32)
+
+    def _pop(self) -> int:
+        if not self.stack:
+            raise HJVMError("值栈下溢（弹/返 无数据）")
+        return self.stack.pop()
+
+    def _exec(self, ins, pc, nxt, out, buf):
+        m = ins.mnem
+        r = self.regs
+
+        if m == "空":
+            return nxt
+        if m == "停":
+            return None
+        if m == "载":
+            r[ins.rd] = ins.imm & MASK32
+            return nxt
+        if m == "存":
+            self.store_word(r[ins.rs1] + ins.imm, r[ins.rd])
+            return nxt
+        if m == "取":
+            r[ins.rd] = self.load_word(r[ins.rs1] + ins.imm)
+            return nxt
+        if m == "移":
+            r[ins.rd] = r[ins.rs1]
+            return nxt
+        if m == "加":
+            r[ins.rd] = (r[ins.rs1] + r[ins.rs2]) & MASK32
+            return nxt
+        if m == "减":
+            r[ins.rd] = (r[ins.rs1] - r[ins.rs2]) & MASK32
+            return nxt
+        if m == "乘":
+            r[ins.rd] = (r[ins.rs1] * r[ins.rs2]) & MASK32
+            return nxt
+        if m == "除":
+            a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
+            if b == 0:
+                raise HJVMError("除零")
+            # 修复（S6/B3）：|被除数|=2^31 且除数为 -1 时商超出 32 位有符号范围，必须拒绝
+            if a == -0x80000000 and b == -1:
+                raise HJVMError("除溢出（-2^31 ÷ -1 超出 32 位有符号范围）")
+            q = abs(a) // abs(b)
+            if (a < 0) != (b < 0):
+                q = -q
+            r[ins.rd] = q & MASK32
+            return nxt
+        if m == "余":
+            a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
+            if b == 0:
+                raise HJVMError("除零")
+            if a == -0x80000000 and b == -1:
+                raise HJVMError("余溢出（-2^31 ÷ -1 超出 32 位有符号范围）")
+            q = abs(a) // abs(b)
+            if (a < 0) != (b < 0):
+                q = -q
+            r[ins.rd] = (a - q * b) & MASK32
+            return nxt
+        if m == "比":
+            a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
+            self.z = a == b
+            self.l = a < b
+            self.g = a > b
+            return nxt
+        if m == "等":
+            return ins.imm if self.z else nxt
+        if m == "不等":
+            return nxt if self.z else ins.imm
+        if m == "大":
+            return ins.imm if self.g else nxt
+        if m == "小":
+            return ins.imm if self.l else nxt
+        if m == "大等":
+            return ins.imm if (self.g or self.z) else nxt
+        if m == "小等":
+            return ins.imm if (self.l or self.z) else nxt
+        if m == "跳":
+            return ins.imm
+        if m == "跳寄":
+            # 修复（S2）：寄存器间接跳也要校验目标落在指令区内，不允许静默越界停机
+            target = r[ins.rs1]
+            if target not in self.insns:
+                raise HJVMError(f"跳寄 的目标地址无效: {target}（指令数 {len(self.insns)}）")
+            return target
+        if m == "压":
+            self._push(r[ins.rs1])
+            return nxt
+        if m == "压址":
+            self._push(ins.imm)
+            return nxt
+        if m == "弹":
+            r[ins.rd] = self._pop()
+            return nxt
+        if m == "返":
+            target = self._pop()
+            if target not in self.insns:
+                raise HJVMError(
+                    f"返 的目标地址无效: {target}（不在任何指令边界上）"
+                )
+            return target
+        if m == "印":
+            text = str(s32(r[ins.rs1]))
+            out.write(text + "\n")
+            buf.append(text + "\n")
+            return nxt
+        if m == "印串":
+            if not 0 <= ins.imm < len(self.pool):
+                raise HJVMError(f"常量池索引越界: {ins.imm}（池长 {len(self.pool)}）")
+            out.write(self.pool[ins.imm] + "\n")
+            buf.append(self.pool[ins.imm] + "\n")
+            return nxt
+        if m == "印符":
+            code = r[ins.rs1] & 0x10FFFF
+            # 修复（S3/D6）：拒绝 Unicode 代理区，避免输出层裸崩溃（UnicodeEncodeError）
+            if 0xD800 <= code <= 0xDFFF:
+                raise HJVMError(f"印符 非法码位 U+{code:04X}（代理区）")
+            ch = chr(code)
+            out.write(ch)
+            buf.append(ch)
+            return nxt
+        raise HJVMError(f"未实现的指令: {m}")

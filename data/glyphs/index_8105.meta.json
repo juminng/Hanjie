@@ -1,0 +1,134 @@
+{
+  "format": "hanjie-glyph-index/1",
+  "count": 8105,
+  "levels": {
+    "1": {
+      "name": "一级字表",
+      "count": 3500
+    },
+    "2": {
+      "name": "二级字表",
+      "count": 3000
+    },
+    "3": {
+      "name": "三级字表",
+      "count": 1605
+    }
+  },
+  "sources": {
+    "table": {
+      "path": "data/glyphs/table_8105.json",
+      "sha256": "1bd847f9789bafd0056558a16b13167a9ee1253e37535babd8722f374af07f17",
+      "status": "candidate",
+      "version": 2
+    },
+    "unihan": {
+      "path": "data/unihan/Unihan_IRGSources.txt",
+      "sha256": "e2c484cd22b54f7e0ce896ebb02f33e092b92325accf0fd55e0e14e3863869eb"
+    },
+    "verify_log": "data/glyphs/verify_pages.jsonl"
+  },
+  "fields": [
+    {
+      "name": "ord",
+      "source": "字表 n",
+      "note": "1..8105，不可变"
+    },
+    {
+      "name": "uid",
+      "source": "由 ord 派生",
+      "note": "HZ-000661"
+    },
+    {
+      "name": "code",
+      "source": "字",
+      "note": "U+8299"
+    },
+    {
+      "name": "char",
+      "source": "字表",
+      "note": "单字"
+    },
+    {
+      "name": "level",
+      "source": "字表分级",
+      "note": "1/2/3"
+    },
+    {
+      "name": "strokes",
+      "source": "字表（官方口径）",
+      "note": ""
+    },
+    {
+      "name": "strokes_unihan",
+      "source": "Unihan kTotalStrokes",
+      "note": "独立第二信号"
+    },
+    {
+      "name": "radical",
+      "source": "Unihan kRSUnicode",
+      "note": "1..214"
+    },
+    {
+      "name": "residual",
+      "source": "Unihan kRSUnicode",
+      "note": "剩余笔画"
+    },
+    {
+      "name": "radical_name",
+      "source": "康熙 214 部首",
+      "note": "传统形"
+    },
+    {
+      "name": "wubi",
+      "source": null,
+      "note": "仓库内无五笔权威数据源（Unihan 不含五笔）；不填、不猜，待接入可核对来源"
+    },
+    {
+      "name": "structure",
+      "source": null,
+      "note": "仓库内无汉字结构权威数据源；「左右/上下/独体」类判定不可由 Unihan 推出，故留空"
+    }
+  ],
+  "checks": {
+    "ord_continuous": true,
+    "unique_chars": true,
+    "radical_covered": 8105,
+    "unihan_strokes_covered": 8105,
+    "strokes_vs_unihan_differ": {
+      "count": 312,
+      "sample": [
+        "及",
+        "之",
+        "艺",
+        "巨",
+        "瓦",
+        "乏",
+        "队",
+        "以",
+        "邓",
+        "艾",
+        "节",
+        "印",
+        "务",
+        "礼",
+        "边",
+        "邦",
+        "芋",
+        "芒",
+        "过",
+        "达"
+      ],
+      "note": "官方笔画口径与 Unihan 不同的字；两值都保留，不互相覆盖"
+    },
+    "radical_residual_invariant": {
+      "violations": 3589,
+      "note": "Unihan kRSUnicode 的剩余笔画按简体部首字形计（手→扌、門→门、飛→飞），故 strokes_unihan == 部首笔画 + 剩余笔画 在 8105 中对 3589 字不成立；本索引原样收录，不做补齐。"
+    }
+  },
+  "index": {
+    "path": "data/glyphs/index_8105.jsonl",
+    "sha256": "1b4910acc82d0a523de4c6888f6ebdca3253dfc9fbfd7cf0a7977b42606a0fc9",
+    "bytes": 1635534
+  }
+}

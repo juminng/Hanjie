@@ -1,0 +1,345 @@
+﻿"""汉界 → HVM 汇编代码生成（P2a：栈帧）。
+
+寄存器约定：
+- 太极（r30）栈指针 SP，无极（r31）帧指针 FP；
+- 变量不再占寄存器，一律落在 `[FP+4i]` 帧槽，随帧隔离，递归不串值；
+- 表达式临时值在 午–亥（r16–r21），调用点压栈保存、返回后弹栈恢复；
+- 参数按位置在 甲/乙/丙/丁，函数入口立即落槽；返回值固定在 甲。
+
+帧布局与调用序列见 `spec/frames.md`。
+"""
+
+from __future__ import annotations
+
+from . import ast_nodes as A
+from . import isa
+from .errors import HJError
+from .textutil import quote
+
+R = isa.REGS
+SP = R[isa.STACK_PTR]       # 太极
+FP = R[isa.FRAME_PTR]       # 无极
+MAX_SLOTS = 256             # 单帧上限：256 槽 = 1 KiB
+
+BIN = {"+": "加", "-": "减", "*": "乘", "/": "除", "%": "余"}
+INVERT = {"==": "不等", "!=": "等", ">": "小等", "<": "大等", ">=": "小", "<=": "大"}
+
+
+def returns_on_all_paths(stmts: list) -> bool:
+    """最后一条语句是否在每条路径上都「返」。用于避免生成不可达的尾声。"""
+    if not stmts:
+        return False
+    last = stmts[-1]
+    if isinstance(last, A.Return):
+        return True
+    if isinstance(last, A.If) and last.orelse:
+        return returns_on_all_paths(last.then) and returns_on_all_paths(last.orelse)
+    return False
+
+
+class RegAlloc:
+    """P2a 起只管理临时寄存器；变量走帧槽。"""
+
+    def __init__(self):
+        self.temp_stack: list[int] = []
+        self.temp_free: list[int] = list(range(isa.TEMP_FIRST, isa.TEMP_LAST + 1))
+
+    def alloc(self, line: int = 0) -> int:
+        if not self.temp_free:
+            raise HJError("临时寄存器耗尽（表达式嵌套过深，上限 6 层）", line)
+        reg = self.temp_free.pop(0)
+        self.temp_stack.append(reg)
+        return reg
+
+    def free(self, reg: int) -> None:
+        if reg in self.temp_stack:
+            self.temp_stack.remove(reg)
+            self.temp_free.append(reg)
+            self.temp_free.sort()
+
+    def live_temps(self) -> list[int]:
+        return sorted(self.temp_stack)
+
+
+class Frame:
+    """把函数内的名字映射成帧内槽位；参数先占 0..n-1，其余按首次出现顺序。"""
+
+    def __init__(self, params: list[str]):
+        self.slots: dict[str, int] = {}
+        for name in params:
+            self.declare(name)
+
+    def declare(self, name: str, line: int = 0) -> None:
+        if name in self.slots:
+            return
+        if len(self.slots) >= MAX_SLOTS:
+            raise HJError(f"函数局部变量超过 {MAX_SLOTS} 个（单帧 1 KiB 上限）", line)
+        self.slots[name] = len(self.slots)
+
+    def offset(self, name: str, line: int = 0) -> int:
+        if name not in self.slots:
+            raise HJError(f"内部错误：变量 {name} 没有分配帧槽", line)
+        return 4 * self.slots[name]
+
+    @property
+    def size(self) -> int:
+        return 4 * len(self.slots)
+
+
+class CodeGen:
+    def __init__(self, program: A.Program):
+        self.program = program
+        self.lines: list[str] = []
+        self.seq = 0
+        self.ra = RegAlloc()
+        self.frame = Frame([])
+        self.loops: list[tuple[str, str]] = []   # (续 的目标, 断 的目标)
+        self.vars: dict[str, list[str]] = {}     # 函数名 → 帧槽变量名（供反编译恢复名字）
+
+    # ------------------------------------------------------------ 输出
+
+    def emit(self, text: str) -> None:
+        self.lines.append(f"    {text}")
+
+    def label(self, name: str) -> None:
+        self.lines.append(f"{name}:")
+
+    def new_label(self, tag: str) -> str:
+        self.seq += 1
+        return f"_L{self.seq}"
+
+    # ------------------------------------------------------------ 入口
+
+    def gen(self) -> str:
+        self.lines.append(".入口 主")
+        for fd in self.program.body:
+            if isinstance(fd, A.FuncDef):
+                self.gen_func(fd)
+        return "\n".join(self.lines) + "\n"
+
+    def collect(self, stmt) -> None:
+        """预扫描：先定槽位，才能在序言里写出帧大小。"""
+        if isinstance(stmt, A.Assign):
+            self.frame.declare(stmt.name, stmt.line)
+            return
+        if isinstance(stmt, A.If):
+            for s in stmt.then:
+                self.collect(s)
+            for s in stmt.orelse or []:
+                self.collect(s)
+            return
+        if isinstance(stmt, A.While):
+            for s in stmt.body:
+                self.collect(s)
+
+    def gen_func(self, fd: A.FuncDef) -> None:
+        self.ra = RegAlloc()
+        self.frame = Frame(fd.params)
+        self.loops = []
+        for stmt in fd.body:
+            self.collect(stmt)
+        self.vars[fd.name] = list(self.frame.slots.keys())
+
+        self.label(fd.name)
+        # 序言：保存调用方 FP → 开新帧 → 参数落槽
+        self.emit(f"压 {FP}")
+        self.emit(f"移 {FP}, {SP}")
+        if self.frame.size:
+            self.emit(f"载 {R[isa.TEMP_FIRST]}, #{self.frame.size}")
+            self.emit(f"加 {SP}, {SP}, {R[isa.TEMP_FIRST]}")
+        for i in range(len(fd.params)):
+            self.emit(f"存 [{FP}+{4 * i}], {R[isa.PARAM_REGS[i]]}")
+
+        for stmt in fd.body:
+            self.gen_stmt(stmt)
+        if fd.body and isinstance(fd.body[-1], A.Return):
+            return
+        if returns_on_all_paths(fd.body):
+            # 所有路径都返回了：再补尾声只会生成不可达代码，反编译时会多出一个「返」
+            return
+        self.epilogue()
+        self.emit("停" if fd.name == "主" else "返")
+
+    def epilogue(self) -> None:
+        self.emit(f"移 {SP}, {FP}")
+        self.emit(f"弹 {FP}")
+
+    # ------------------------------------------------------------ 变量
+
+    def load_var(self, name: str, line: int = 0) -> int:
+        reg = self.ra.alloc(line)
+        self.emit(f"取 {R[reg]}, [{FP}+{self.frame.offset(name, line)}]")
+        return reg
+
+    def store_var(self, name: str, reg: int, line: int = 0) -> None:
+        self.emit(f"存 [{FP}+{self.frame.offset(name, line)}], {R[reg]}")
+
+    # ------------------------------------------------------------ 语句
+
+    def gen_stmt(self, stmt) -> None:
+        if isinstance(stmt, A.Assign):
+            reg = self.expr(stmt.value)
+            self.frame.declare(stmt.name, stmt.line)
+            self.store_var(stmt.name, reg, stmt.line)
+            self.ra.free(reg)
+            return
+        if isinstance(stmt, A.Return):
+            if stmt.value is None:
+                self.epilogue()
+                self.emit("返")
+                return
+            reg = self.expr(stmt.value)
+            if reg != isa.RETURN_REG:
+                self.emit(f"移 {R[isa.RETURN_REG]}, {R[reg]}")
+            self.ra.free(reg)
+            self.epilogue()
+            self.emit("返")
+            return
+        if isinstance(stmt, A.Print):
+            arg = stmt.arg
+            if isinstance(arg, A.Literal) and isinstance(arg.value, str):
+                self.emit(f"印串 {quote(arg.value)}")
+                return
+            reg = self.expr(arg)
+            self.emit(f"印 {R[reg]}")
+            self.ra.free(reg)
+            return
+        if isinstance(stmt, A.ExprStmt):
+            if not isinstance(stmt.expr, A.Call):
+                raise HJError("表达式语句只能是函数调用", stmt.line)
+            ret_reg = self.emit_call(stmt.expr)
+            self.ra.free(ret_reg)
+            return
+        if isinstance(stmt, A.If):
+            self.gen_if(stmt)
+            return
+        if isinstance(stmt, A.While):
+            self.gen_while(stmt)
+            return
+        if isinstance(stmt, A.Break):
+            if not self.loops:
+                raise HJError("「断」不在任何循环内", stmt.line)
+            self.emit(f"跳 {self.loops[-1][1]}")
+            return
+        if isinstance(stmt, A.Continue):
+            if not self.loops:
+                raise HJError("「续」不在任何循环内", stmt.line)
+            self.emit(f"跳 {self.loops[-1][0]}")
+            return
+        raise HJError(f"未处理的语句类型: {type(stmt).__name__}", getattr(stmt, "line", 0))
+
+    def gen_if(self, node: A.If) -> None:
+        end = self.new_label("尾")
+        if node.orelse:
+            other = self.new_label("否")
+            self.gen_cond(node.cond, other)
+            for stmt in node.then:
+                self.gen_stmt(stmt)
+            self.emit(f"跳 {end}")
+            self.label(other)
+            for stmt in node.orelse:
+                self.gen_stmt(stmt)
+        else:
+            self.gen_cond(node.cond, end)
+            for stmt in node.then:
+                self.gen_stmt(stmt)
+        self.label(end)
+
+    def gen_while(self, node: A.While) -> None:
+        start = self.new_label("环")
+        end = self.new_label("出")
+        self.label(start)
+        self.gen_cond(node.cond, end)
+        self.loops.append((start, end))
+        for stmt in node.body:
+            self.gen_stmt(stmt)
+        self.loops.pop()
+        self.emit(f"跳 {start}")
+        self.label(end)
+
+    def gen_cond(self, node, false_label: str) -> None:
+        if not isinstance(node, A.Compare):
+            raise HJError("条件必须是比较表达式（不支持真值判断）", node.line)
+        left = self.operand(node.left)
+        right = self.operand(node.right)
+        self.emit(f"比 {R[left]}, {R[right]}")
+        self.emit(f"{INVERT[node.op]} {false_label}")
+        self.free_if_temp(left)
+        self.free_if_temp(right)
+
+    # ------------------------------------------------------------ 表达式
+
+    def expr(self, node) -> int:
+        """求值到一个临时寄存器并返回其编号。"""
+        if isinstance(node, A.Literal):
+            if isinstance(node.value, str):
+                raise HJError("字符串不能参与运算", node.line)
+            reg = self.ra.alloc(node.line)
+            self.emit(f"载 {R[reg]}, #{node.value}")
+            return reg
+        if isinstance(node, A.Name):
+            return self.load_var(node.id, node.line)
+        if isinstance(node, A.Call):
+            return self.emit_call(node)
+        if isinstance(node, A.BinOp):
+            left = self.expr(node.left)
+            right = self.operand(node.right)
+            self.emit(f"{BIN[node.op]} {R[left]}, {R[left]}, {R[right]}")
+            if right != left:
+                self.free_if_temp(right)
+            return left
+        if isinstance(node, A.UnaryOp) and node.op == "-":
+            val = self.expr(node.operand)
+            zero = self.ra.alloc(node.line)
+            self.emit(f"载 {R[zero]}, #0")
+            self.emit(f"减 {R[val]}, {R[zero]}, {R[val]}")
+            self.ra.free(zero)
+            return val
+        if isinstance(node, A.Compare):
+            raise HJError("比较表达式只能出现在条件里（不产生布尔值）", node.line)
+        raise HJError(f"未处理的表达式类型: {type(node).__name__}", getattr(node, "line", 0))
+
+    def operand(self, node) -> int:
+        if isinstance(node, A.Name):
+            return self.load_var(node.id, node.line)
+        return self.expr(node)
+
+    def free_if_temp(self, reg: int) -> None:
+        if reg in self.ra.temp_stack:
+            self.ra.free(reg)
+
+    # ------------------------------------------------------------ 函数调用
+
+    def emit_call(self, node: A.Call) -> int:
+        """生成调用，返回保存返回值的临时寄存器。
+
+        变量已在内存帧里，调用不会覆盖它们；需要保存的只有活跃临时寄存器
+        （被调方会复用 午–亥）。返回值先挪到新临时寄存器，再恢复被保存的临时值。
+        """
+        args = [self.expr(arg) for arg in node.args]
+
+        live_temps = self.ra.live_temps()
+        for reg in live_temps:
+            self.emit(f"压 {R[reg]}")
+
+        for i, reg in enumerate(args):
+            param = isa.PARAM_REGS[i]
+            if reg != param:
+                self.emit(f"移 {R[param]}, {R[reg]}")
+
+        back = self.new_label("回")
+        self.emit(f"压址 {back}")
+        self.emit(f"跳 {node.name}")
+        self.label(back)
+
+        ret_temp = self.ra.alloc(node.line)
+        if ret_temp != isa.RETURN_REG:
+            self.emit(f"移 {R[ret_temp]}, {R[isa.RETURN_REG]}")
+
+        for reg in reversed(live_temps):
+            self.emit(f"弹 {R[reg]}")
+
+        for reg in args:
+            self.ra.free(reg)
+
+        return ret_temp

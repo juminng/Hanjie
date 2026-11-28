@@ -1,0 +1,71 @@
+(* 汉界语言 v0.1 语法（P1 实现范围）
+   缩进即块结构，块内不写花括号。
+   运算符有两套拼写：ASCII 符号与汉字别名，词法层归一化，AST 只保留符号形式。
+*)
+
+program      = { funcdef } EOF ;
+funcdef      = '定义' NAME '(' [ params ] ')' ':' block ;
+params       = NAME { ',' NAME } ;
+
+block        = NEWLINE INDENT { statement } DEDENT ;
+
+statement    = assign
+             | if_stmt
+             | while_stmt
+             | return_stmt
+             | print_stmt
+             | break_stmt
+             | continue_stmt
+             | expr_stmt ;
+
+assign       = NAME '=' expression NEWLINE ;      (* 首次赋值即声明局部变量 *)
+if_stmt      = '若' expression ':' block [ '否' ':' block ] ;
+while_stmt   = '当' expression ':' block ;
+return_stmt  = '返' [ expression ] NEWLINE ;
+print_stmt   = '印' '(' expression ')' NEWLINE ;
+expr_stmt    = expression NEWLINE ;               (* 仅用于函数调用语句 *)
+
+(* 断/续（P2a 起已实现）：
+   断 = 跳到最近一层 当 的出口；续 = 跳到最近一层 当 的条件判断处。
+   二者只能出现在 当 循环内——语义分析阶段检查，不在循环内直接报错，
+   不允许“静默忽略”或“运行时才炸”两种走样。见 spec/frames.md §4。 *)
+break_stmt   = '断' NEWLINE ;
+continue_stmt= '续' NEWLINE ;
+
+expression   = comparison ;
+comparison   = additive [ compare_op additive ] ;
+additive     = term { add_op term } ;
+term         = factor { mul_op factor } ;
+factor       = [ '-' | '负' ] primary ;
+primary      = INT
+             | STRING
+             | NAME '(' [ args ] ')'
+             | NAME
+             | '(' expression ')' ;
+
+compare_op   = '==' | '!=' | '>' | '<' | '>=' | '<='
+             | '等' | '不等' | '大' | '小' | '大等' | '小等' ;
+add_op       = '+' | '-' | '加' | '减' ;
+mul_op       = '*' | '/' | '%' | '乘' | '除' | '余' ;
+
+(* 词法 *)
+NAME         = 汉字 | 字母 | '_' , { 汉字 | 字母 | 数字 | '_' } ;
+INT          = 十进制数字 , { 十进制数字 } ;
+STRING       = '"' , { 转义字符 | 非引号字符 } , '"' ;
+转义字符      = '\n' | '\t' | '\"' | '\\' ;
+COMMENT      = '#' , 至行尾 ;
+NEWLINE      = 换行 ;
+INDENT/DEDENT= 行首空格数的增减（制表符禁用；同一块内缩进必须一致） ;
+
+(* 词形运算符的分隔规则（K1，P1.4 起） *)
+(*
+   词法先把「汉字|字母|数字|_」的最长连续串取出来，再查词典：
+     整串恰好是登记的关键字 / 运算符 → 成词；
+     否则 → NAME。
+
+   推论 1（修复）：`加一` 整串不是登记词，所以它是名字；`加` 单独出现才是运算符。
+   推论 2（约束）：汉字运算符两侧必须分隔。`1加2` 会被读成 INT 1 + NAME「加2」，
+                   必须写成 `1 加 2` 或 `1+2`；`负5` 同理。
+   这条规则与 Python 的 and/or 一致：词形运算符不是标点，不能贴着操作数。
+   对照：关键字早就如此——`定义主()` 从来就不是合法的。
+*)

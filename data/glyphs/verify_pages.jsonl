@@ -1,0 +1,61 @@
+{"page": 8, "range": [1, 204], "count": 204, "mismatch": 2, "mismatches": [{"n": 192, "table": "未", "scan": "末"}, {"n": 193, "table": "末", "scan": "未"}]}
+{"page": 8, "range": [1, 204], "count": 204, "mismatch": 0, "mismatches": []}
+{"page": 9, "range": [205, 432], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 10, "range": [433, 660], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 11, "range": [661, 888], "count": 228, "mismatch": 2, "mismatches": [{"n": 705, "table": "尬", "scan": "尴"}, {"n": 745, "table": "呜", "scan": "鸣"}]}
+{"page": 11, "range": [661, 888], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 12, "range": [889, 1116], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 13, "range": [1117, 1344], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 14, "range": [1345, 1572], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 15, "range": [1573, 1800], "count": 228, "mismatch": 1, "mismatches": [{"n": 1704, "table": "诫", "scan": "诚"}]}
+{"page": 15, "range": [1573, 1800], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 16, "range": [1801, 2028], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 17, "range": [2029, 2256], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 18, "range": [2257, 2484], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 19, "range": [2485, 2712], "count": 228, "mismatch": 3, "mismatches": [{"n": 2513, "table": "揩", "scan": "措"}, {"n": 2629, "table": "跋", "scan": "跛"}, {"n": 2637, "table": "蜒", "scan": "蜓"}]}
+{"page": 19, "range": [2485, 2712], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 20, "range": [2713, 2940], "count": 228, "mismatch": 2, "mismatches": [{"n": 2826, "table": "鹉", "scan": "鹊"}, {"n": 2925, "table": "蜂", "scan": "峰"}]}
+{"page": 20, "range": [2713, 2940], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 21, "range": [2941, 3168], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 22, "range": [3169, 3396], "count": 228, "mismatch": 2, "mismatches": [{"n": 3247, "table": "蝠", "scan": "蝶"}, {"n": 3393, "table": "藐", "scan": "貌"}]}
+{"page": 22, "range": [3169, 3396], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 23, "range": [3397, 3500], "count": 104, "mismatch": 1, "mismatches": [{"n": 3414, "table": "赡", "scan": "瞻"}]}
+{"page": 23, "range": [3397, 3500], "count": 104, "mismatch": 0, "mismatches": []}
+{"page": 24, "range": [3501, 3704], "count": 204, "mismatch": 0, "mismatches": []}
+{"page": 25, "range": [3705, 3932], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 26, "range": [3933, 4160], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 27, "range": [4161, 4388], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 28, "range": [4389, 4616], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 29, "range": [4617, 4844], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 30, "range": [4845, 5072], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 31, "range": [5073, 5300], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 32, "range": [5301, 5528], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 33, "range": [5529, 5756], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 34, "range": [5757, 5984], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 37, "range": [6441, 6500], "count": 60, "mismatch": 0, "mismatches": []}
+{"page": 36, "range": [6213, 6440], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 35, "range": [5985, 6212], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 38, "range": [6501, 6704], "count": 204, "mismatch": 0, "mismatches": []}
+{"page": 39, "range": [6705, 6932], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 41, "range": [7161, 7388], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 43, "range": [7617, 7844], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 42, "range": [7389, 7616], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 40, "range": [6933, 7160], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 44, "range": [7845, 8072], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 45, "range": [8073, 8105], "count": 33, "mismatch": 0, "mismatches": []}
+{"page": 32, "range": [5301, 5528], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 33, "range": [5529, 5756], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 34, "range": [5757, 5984], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 35, "range": [5985, 6212], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 36, "range": [6213, 6440], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 37, "range": [6441, 6500], "count": 60, "mismatch": 0, "mismatches": []}
+{"page": 38, "range": [6501, 6704], "count": 204, "mismatch": 0, "mismatches": []}
+{"page": 39, "range": [6705, 6932], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 40, "range": [6933, 7160], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 41, "range": [7161, 7388], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 42, "range": [7389, 7616], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 43, "range": [7617, 7844], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 44, "range": [7845, 8072], "count": 228, "mismatch": 0, "mismatches": []}
+{"page": 45, "range": [8073, 8105], "count": 33, "mismatch": 24, "mismatches": [{"n": 8073, "table": "𬙋", "scan": "纕"}, {"n": 8075, "table": "𤫉", "scan": "瓖"}, {"n": 8076, "table": "瓖", "scan": "瓘"}, {"n": 8078, "table": "趯", "scan": "躣"}, {"n": 8079, "table": "𬺓", "scan": "龊"}, {"n": 8080, "table": "罍", "scan": "疊"}, {"n": 8082, "table": "鳠", "scan": "鲮"}, {"n": 8083, "table": "鳡", "scan": "鲅"}, {"n": 8087, "table": "灈", "scan": "濯"}, {"n": 8088, "table": "韂", "scan": "鞹"}, {"n": 8089, "table": "糵", "scan": "蘪"}, {"n": 8090, "table": "蘼", "scan": "麛"}, {"n": 8091, "table": "礵", "scan": "礝"}, {"n": 8092, "table": "鹴", "scan": "鹬"}, {"n": 8094, "table": "皭", "scan": "舽"}, {"n": 8096, "table": "鳤", "scan": "鲩"}, {"n": 8097, "table": "亹", "scan": "鬻"}, {"n": 8099, "table": "鼷", "scan": "鬻"}, {"n": 8100, "table": "𫚭", "scan": "鳓"}, {"n": 8101, "table": "玃", "scan": "獲"}], "superseded": true, "note": "裁定前误写入：24 处均为本人读字错误，33 张对照表已判定扫描=字表；见 spec/glyphs.md §12"}
+{"page": 45, "range": [8073, 8105], "count": 33, "mismatch": 24, "mismatches": [{"n": 8073, "table": "𬙋", "scan": "纕"}, {"n": 8075, "table": "𤫉", "scan": "瓖"}, {"n": 8076, "table": "瓖", "scan": "瓘"}, {"n": 8078, "table": "趯", "scan": "躣"}, {"n": 8079, "table": "𬺓", "scan": "龊"}, {"n": 8080, "table": "罍", "scan": "疊"}, {"n": 8082, "table": "鳠", "scan": "鲮"}, {"n": 8083, "table": "鳡", "scan": "鲅"}, {"n": 8087, "table": "灈", "scan": "濯"}, {"n": 8088, "table": "韂", "scan": "鞹"}, {"n": 8089, "table": "糵", "scan": "蘪"}, {"n": 8090, "table": "蘼", "scan": "麛"}, {"n": 8091, "table": "礵", "scan": "礝"}, {"n": 8092, "table": "鹴", "scan": "鹬"}, {"n": 8094, "table": "皭", "scan": "舽"}, {"n": 8096, "table": "鳤", "scan": "鲩"}, {"n": 8097, "table": "亹", "scan": "鬻"}, {"n": 8099, "table": "鼷", "scan": "鬻"}, {"n": 8100, "table": "𫚭", "scan": "鳓"}, {"n": 8101, "table": "玃", "scan": "獲"}], "superseded": true, "note": "裁定前误写入：24 处均为本人读字错误，33 张对照表已判定扫描=字表；见 spec/glyphs.md §12"}
+{"page": 45, "range": [8073, 8105], "count": 33, "mismatch": 0, "mismatches": []}

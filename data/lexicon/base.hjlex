@@ -1,0 +1,52 @@
+{"format": "hjlex", "version": 1, "note": "汉界基础词典：形 → 码 的登记簿。补丁放 patches/*.hjlexp。"}
+{"id": "I.不等", "form": "不等", "cls": "I", "slot": "asm.op", "code": "0x12", "sense": "HVM 指令 不等", "status": "active"}
+{"id": "I.乘", "form": "乘", "cls": "I", "slot": "asm.op", "code": "0x0B", "sense": "HVM 指令 乘", "status": "active"}
+{"id": "I.余", "form": "余", "cls": "I", "slot": "asm.op", "code": "0x0D", "sense": "HVM 指令 余", "status": "active"}
+{"id": "I.停", "form": "停", "cls": "I", "slot": "asm.op", "code": "0x01", "sense": "HVM 指令 停", "status": "active"}
+{"id": "I.减", "form": "减", "cls": "I", "slot": "asm.op", "code": "0x0A", "sense": "HVM 指令 减", "status": "active"}
+{"id": "I.加", "form": "加", "cls": "I", "slot": "asm.op", "code": "0x09", "sense": "HVM 指令 加", "status": "active"}
+{"id": "I.印", "form": "印", "cls": "I", "slot": "asm.op", "code": "0x20", "sense": "HVM 指令 印", "status": "active"}
+{"id": "I.印串", "form": "印串", "cls": "I", "slot": "asm.op", "code": "0x21", "sense": "HVM 指令 印串", "status": "active"}
+{"id": "I.印符", "form": "印符", "cls": "I", "slot": "asm.op", "code": "0x22", "sense": "HVM 指令 印符", "status": "active"}
+{"id": "I.压", "form": "压", "cls": "I", "slot": "asm.op", "code": "0x18", "sense": "HVM 指令 压", "status": "active"}
+{"id": "I.压址", "form": "压址", "cls": "I", "slot": "asm.op", "code": "0x1C", "sense": "HVM 指令 压址", "status": "active"}
+{"id": "I.取", "form": "取", "cls": "I", "slot": "asm.op", "code": "0x04", "sense": "HVM 指令 取", "status": "active"}
+{"id": "I.大", "form": "大", "cls": "I", "slot": "asm.op", "code": "0x13", "sense": "HVM 指令 大", "status": "active"}
+{"id": "I.大等", "form": "大等", "cls": "I", "slot": "asm.op", "code": "0x15", "sense": "HVM 指令 大等", "status": "active"}
+{"id": "I.存", "form": "存", "cls": "I", "slot": "asm.op", "code": "0x03", "sense": "HVM 指令 存", "status": "active"}
+{"id": "I.小", "form": "小", "cls": "I", "slot": "asm.op", "code": "0x14", "sense": "HVM 指令 小", "status": "active"}
+{"id": "I.小等", "form": "小等", "cls": "I", "slot": "asm.op", "code": "0x16", "sense": "HVM 指令 小等", "status": "active"}
+{"id": "I.弹", "form": "弹", "cls": "I", "slot": "asm.op", "code": "0x19", "sense": "HVM 指令 弹", "status": "active"}
+{"id": "I.比", "form": "比", "cls": "I", "slot": "asm.op", "code": "0x10", "sense": "HVM 指令 比", "status": "active"}
+{"id": "I.移", "form": "移", "cls": "I", "slot": "asm.op", "code": "0x08", "sense": "HVM 指令 移", "status": "active"}
+{"id": "I.空", "form": "空", "cls": "I", "slot": "asm.op", "code": "0x00", "sense": "HVM 指令 空", "status": "active"}
+{"id": "I.等", "form": "等", "cls": "I", "slot": "asm.op", "code": "0x11", "sense": "HVM 指令 等", "status": "active"}
+{"id": "I.跳", "form": "跳", "cls": "I", "slot": "asm.op", "code": "0x17", "sense": "HVM 指令 跳", "status": "active"}
+{"id": "I.跳寄", "form": "跳寄", "cls": "I", "slot": "asm.op", "code": "0x1B", "sense": "HVM 指令 跳寄", "status": "active"}
+{"id": "I.载", "form": "载", "cls": "I", "slot": "asm.op", "code": "0x02", "sense": "HVM 指令 载", "status": "active"}
+{"id": "I.返", "form": "返", "cls": "I", "slot": "asm.op", "code": "0x1A", "sense": "HVM 指令 返", "status": "active"}
+{"id": "I.除", "form": "除", "cls": "I", "slot": "asm.op", "code": "0x0C", "sense": "HVM 指令 除", "status": "active"}
+{"id": "N.主", "form": "主", "cls": "N", "slot": "src.name", "code": "entry", "sense": "程序入口函数名", "status": "active"}
+{"id": "Q.不等", "form": "不等", "cls": "Q", "slot": "src.op", "code": "!=", "sense": "有符号比较：不等", "status": "active"}
+{"id": "Q.乘", "form": "乘", "cls": "Q", "slot": "src.op", "code": "*", "sense": "算术乘法", "status": "active"}
+{"id": "Q.余", "form": "余", "cls": "Q", "slot": "src.op", "code": "%", "sense": "取余", "status": "active"}
+{"id": "Q.减", "form": "减", "cls": "Q", "slot": "src.op", "code": "-", "sense": "算术减法", "status": "active"}
+{"id": "Q.加", "form": "加", "cls": "Q", "slot": "src.op", "code": "+", "sense": "算术加法", "status": "active"}
+{"id": "Q.大", "form": "大", "cls": "Q", "slot": "src.op", "code": ">", "sense": "有符号比较：大于", "status": "active"}
+{"id": "Q.大等", "form": "大等", "cls": "Q", "slot": "src.op", "code": ">=", "sense": "有符号比较：大于等于", "status": "active"}
+{"id": "Q.小", "form": "小", "cls": "Q", "slot": "src.op", "code": "<", "sense": "有符号比较：小于", "status": "active"}
+{"id": "Q.小等", "form": "小等", "cls": "Q", "slot": "src.op", "code": "<=", "sense": "有符号比较：小于等于", "status": "active"}
+{"id": "Q.等", "form": "等", "cls": "Q", "slot": "src.op", "code": "==", "sense": "有符号比较：相等", "status": "active"}
+{"id": "Q.负", "form": "负", "cls": "Q", "slot": "src.op", "code": "-", "sense": "一元取负", "status": "active"}
+{"id": "Q.除", "form": "除", "cls": "Q", "slot": "src.op", "code": "/", "sense": "整数除法，除零报错", "status": "active"}
+{"id": "S.与", "form": "与", "cls": "S", "slot": "src.conn", "code": "and", "sense": "并列连接（P2 启用）", "status": "reserved", "note": "语法未启用，先登记以固定字形与码位"}
+{"id": "S.则", "form": "则", "cls": "S", "slot": "src.conn", "code": "then", "sense": "条件后件的引导（P2 启用）", "status": "reserved", "note": "语法未启用，先登记以固定字形与码位"}
+{"id": "S.印", "form": "印", "cls": "S", "slot": "src.stmt", "code": "print", "sense": "输出一个值或字符串", "status": "active"}
+{"id": "S.否", "form": "否", "cls": "S", "slot": "src.stmt", "code": "else", "sense": "上面条件不成立时执行块", "status": "active"}
+{"id": "S.定义", "form": "定义", "cls": "S", "slot": "src.stmt", "code": "funcdef", "sense": "声明一个函数", "status": "active"}
+{"id": "S.当", "form": "当", "cls": "S", "slot": "src.stmt", "code": "while", "sense": "条件成立时循环执行块", "status": "active"}
+{"id": "S.断", "form": "断", "cls": "S", "slot": "src.stmt", "code": "break", "sense": "跳出最近一层循环（P2 启用）", "status": "active"}
+{"id": "S.的", "form": "的", "cls": "S", "slot": "src.conn", "code": "possessive", "sense": "修饰关系：前项限定后项（P2 启用）", "status": "reserved", "note": "语法未启用，先登记以固定字形与码位"}
+{"id": "S.续", "form": "续", "cls": "S", "slot": "src.stmt", "code": "continue", "sense": "进入最近一层循环的下一轮（P2 启用）", "status": "active"}
+{"id": "S.若", "form": "若", "cls": "S", "slot": "src.stmt", "code": "if", "sense": "条件成立时执行块", "status": "active"}
+{"id": "S.返", "form": "返", "cls": "S", "slot": "src.stmt", "code": "return", "sense": "从函数返回，可带返回值", "status": "active"}
