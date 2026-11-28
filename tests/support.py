@@ -51,6 +51,16 @@ def _selfhost_images():
     return _SELFHOST_CACHE
 
 
+def check_status(blob: bytes, stage: str) -> bytes:
+    """S1-2：段输出首字节是状态码（0 = 成功）；非 0 抛 HJError 并剥掉状态字节。"""
+    if not blob:
+        raise ValueError(f"{stage}: 输出为空（缺状态字节）")
+    if blob[0] != 0:
+        from hj.errors import HJError
+        raise HJError(f"{stage} 段失败，状态码 {blob[0]}")
+    return blob[1:]
+
+
 def split_pool(blob: bytes):
     if not blob:
         return [], b""
@@ -71,11 +81,13 @@ def selfhost(src: str) -> str:
     from hj import api
     from hj.vm import VM
     imgs = _selfhost_images()
-    lx = api.run_assembly(imgs["boot-lex2.hj"], input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1")
-    mid = api.run_assembly(imgs["boot-parse2.hj"], input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1")
-    out = api.run_assembly(imgs["boot-codegen2.hj"], input_bytes=mid).encode("latin-1")
+    lx = check_status(api.run_assembly(imgs["boot-lex2.hj"],
+                                      input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1"), "lex")
+    mid = check_status(api.run_assembly(imgs["boot-parse2.hj"],
+                                       input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1"), "parse")
+    out = check_status(api.run_assembly(imgs["boot-codegen2.hj"], input_bytes=mid).encode("latin-1"), "codegen")
     pool, rest = split_pool(out)
-    raw = api.run_assembly(imgs["boot-asm2.hj"], input_bytes=rest).encode("latin-1")
+    raw = check_status(api.run_assembly(imgs["boot-asm2.hj"], input_bytes=rest).encode("latin-1"), "asm")
     words = [int.from_bytes(raw[i:i + 4], "little") for i in range(0, len(raw), 4)]
     image = api.Assembly(words=words, pool=pool, labels={}, entry=None)
     buf = _io.StringIO()
@@ -84,10 +96,12 @@ def selfhost(src: str) -> str:
 
 
 def astof(src: str) -> bytes:
-    """返回剥掉元数据段后的 AST 字节（供断言用）。"""
+    """返回剥掉状态字节与元数据段后的 AST 字节（供断言用）。"""
     from hj import api
     imgs = _selfhost_images()
-    lx = api.run_assembly(imgs["boot-lex2.hj"], input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1")
-    mid = api.run_assembly(imgs["boot-parse2.hj"], input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1")
+    lx = check_status(api.run_assembly(imgs["boot-lex2.hj"],
+                                       input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1"), "lex")
+    mid = check_status(api.run_assembly(imgs["boot-parse2.hj"],
+                                        input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1"), "parse")
     _pool, rest = split_pool(mid)
     return rest

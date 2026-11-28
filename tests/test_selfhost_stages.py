@@ -18,23 +18,45 @@ ROOT = Path(__file__).resolve().parent.parent
 IMGS = support._selfhost_images()
 
 
-def lex(src: str) -> bytes:
+def raw_lex(src: str) -> bytes:
     return api.run_assembly(IMGS["boot-lex2.hj"],
                             input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1")
 
 
-def parse(src: str) -> bytes:
+def lex(src: str) -> bytes:
+    return support.check_status(raw_lex(src), "lex")
+
+
+def parse_from(lx: bytes) -> bytes:
+    raw = api.run_assembly(IMGS["boot-parse2.hj"],
+                           input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1")
+    return support.check_status(raw, "parse")
+
+
+def raw_parse(src: str) -> bytes:
     lx = lex(src)
     return api.run_assembly(IMGS["boot-parse2.hj"],
                             input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1")
 
 
-def codegen(mid: bytes) -> bytes:
+def parse(src: str) -> bytes:
+    return support.check_status(raw_parse(src), "parse")
+
+
+def raw_codegen(mid: bytes) -> bytes:
     return api.run_assembly(IMGS["boot-codegen2.hj"], input_bytes=mid).encode("latin-1")
 
 
-def asm(rest: bytes) -> bytes:
+def codegen(mid: bytes) -> bytes:
+    return support.check_status(raw_codegen(mid), "codegen")
+
+
+def raw_asm(rest: bytes) -> bytes:
     return api.run_assembly(IMGS["boot-asm2.hj"], input_bytes=rest).encode("latin-1")
+
+
+def asm(rest: bytes) -> bytes:
+    return support.check_status(raw_asm(rest), "asm")
 
 
 def words_of(raw: bytes) -> list[int]:
@@ -202,14 +224,8 @@ class TestAsmStage(unittest.TestCase):
 
     @staticmethod
     def stage_pipeline(src: str):
-        lx = api.run_assembly(
-            IMGS["boot-lex2.hj"],
-            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
-        ).encode("latin-1")
-        mid = api.run_assembly(
-            IMGS["boot-parse2.hj"],
-            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
-        ).encode("latin-1")
+        lx = lex(src)
+        mid = parse_from(lx)
         out = codegen(mid)
         pool, rest = support.split_pool(out)
         raw = asm(rest)
@@ -230,10 +246,7 @@ class TestProtocolS1(unittest.TestCase):
     def test_lex_accepts_2byte_length_prefix(self):
         # 源码 >= 256 字节：之前 lex 只读 1 字节长度前缀会截断
         src = '"' + "a" * 255 + '"'          # 257 字节源码
-        raw = api.run_assembly(
-            IMGS["boot-lex2.hj"],
-            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
-        ).encode("latin-1")
+        raw = lex(src)
         # 当前 token 协议：04 <len8> bytes 00（长度字段 1 字节，见规格 S1-4 待扩）
         self.assertEqual(raw[0], 4)
         self.assertEqual(raw[1] | raw[2] << 8, 255)    # 长度 u16le
@@ -244,15 +257,9 @@ class TestProtocolS1(unittest.TestCase):
         # token 流 256/257 字节：之前 parse 只读 1 字节长度 → 静默少读
         for n in (253, 254):                 # 字符串长 n → token 流 n+3 字节
             src = '"' + "a" * n + '"'
-            lx = api.run_assembly(
-                IMGS["boot-lex2.hj"],
-                input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
-            ).encode("latin-1")
+            lx = lex(src)
             self.assertGreaterEqual(len(lx), 256)
-            mid = api.run_assembly(
-                IMGS["boot-parse2.hj"],
-                input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
-            ).encode("latin-1")
+            mid = parse_from(lx)
             # 池 1 条、长 n（当前池长字段 1 字节，见规格 S1-5 待扩）
             self.assertEqual(mid[0] | mid[1] << 8, 1, f"n={n}: 池条数")
             self.assertEqual(mid[2] | mid[3] << 8, n, f"n={n}: 池长")
@@ -279,14 +286,8 @@ class TestCodegenCapacityS1_6(unittest.TestCase):
     """
 
     def records_and_output(self, src: str):
-        lx = api.run_assembly(
-            IMGS["boot-lex2.hj"],
-            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
-        ).encode("latin-1")
-        mid = api.run_assembly(
-            IMGS["boot-parse2.hj"],
-            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
-        ).encode("latin-1")
+        lx = lex(src)
+        mid = parse_from(lx)
         out = codegen(mid)
         pool, rest = support.split_pool(out)
         nbytes = rest[0] | rest[1] << 8
@@ -308,14 +309,8 @@ class TestCodegenCapacityS1_6(unittest.TestCase):
     def test_record_tail_byte_is_newline(self):
         # 每条记录第 8 字节必须是 0x0A（旧实现 >=125 条时被字节计数覆盖）
         src = "a=0;" + "a=a+1;" * 40 + "a"
-        lx = api.run_assembly(
-            IMGS["boot-lex2.hj"],
-            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
-        ).encode("latin-1")
-        mid = api.run_assembly(
-            IMGS["boot-parse2.hj"],
-            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
-        ).encode("latin-1")
+        lx = lex(src)
+        mid = parse_from(lx)
         out = codegen(mid)
         _pool, rest = support.split_pool(out)
         nbytes = rest[0] | rest[1] << 8
@@ -338,14 +333,8 @@ class TestRecordBoundaryGoldenS1_7(unittest.TestCase):
 
     @staticmethod
     def pipeline(src: str):
-        lx = api.run_assembly(
-            IMGS["boot-lex2.hj"],
-            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
-        ).encode("latin-1")
-        mid = api.run_assembly(
-            IMGS["boot-parse2.hj"],
-            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
-        ).encode("latin-1")
+        lx = lex(src)
+        mid = parse_from(lx)
         out = codegen(mid)
         pool, rest = support.split_pool(out)
         return pool, rest
@@ -399,10 +388,7 @@ class TestLiteral16BitS1_4(unittest.TestCase):
             IMGS["boot-lex2.hj"],
             input_bytes=bytes([len(b"300"), 0]) + b"300",
         ).encode("latin-1")
-        mid = api.run_assembly(
-            IMGS["boot-parse2.hj"],
-            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
-        ).encode("latin-1")
+        mid = parse_from(lx)
         # mid = [池条u16, 根, op, lhs, rhs, 链…]
         self.assertEqual(mid[0] | mid[1] << 8, 0)
         root = mid[2]
@@ -433,10 +419,7 @@ class TestPoolU16S1_5(unittest.TestCase):
 
     def test_lex_string_length_u16(self):
         src = '"' + "b" * 300 + '"'
-        raw = api.run_assembly(
-            IMGS["boot-lex2.hj"],
-            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
-        ).encode("latin-1")
+        raw = lex(src)
         self.assertEqual(raw[0], 4)
         self.assertEqual(raw[1] | raw[2] << 8, 300)     # u16le
         self.assertEqual(raw[3:3 + 300], b"b" * 300)
@@ -444,14 +427,8 @@ class TestPoolU16S1_5(unittest.TestCase):
 
     def test_parse_pool_length_u16(self):
         src = '"' + "c" * 400 + '"'
-        lx = api.run_assembly(
-            IMGS["boot-lex2.hj"],
-            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
-        ).encode("latin-1")
-        mid = api.run_assembly(
-            IMGS["boot-parse2.hj"],
-            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
-        ).encode("latin-1")
+        lx = lex(src)
+        mid = parse_from(lx)
         self.assertEqual(mid[0] | mid[1] << 8, 1)       # 池条数 u16
         self.assertEqual(mid[2] | mid[3] << 8, 400)     # 池长 u16
         self.assertEqual(mid[4:4 + 400], b"c" * 400)
@@ -508,6 +485,39 @@ class TestAsmValidationS1_8(unittest.TestCase):
         for src, want in [("12", "12"), ("a=3; b=a+4", "7"), ('"hi"', "hi")]:
             with self.subTest(src=src):
                 self.assertEqual(support.selfhost(src).strip(), want)
+
+
+
+class TestStageStatusByteS1_2(unittest.TestCase):
+    """S1-2：每段输出的首字节是状态码（0 = 成功），消费方剥离并校验。"""
+
+    def test_all_stages_status_zero(self):
+        src = "a=3; b=a+4"
+        raw_lx = raw_lex(src)
+        self.assertEqual(raw_lx[0], 0, "lex 状态字节")
+        lx = support.check_status(raw_lx, "lex")
+
+        raw_mid = api.run_assembly(
+            IMGS["boot-parse2.hj"],
+            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
+        ).encode("latin-1")
+        self.assertEqual(raw_mid[0], 0, "parse 状态字节")
+        mid = support.check_status(raw_mid, "parse")
+
+        raw_cg = raw_codegen(mid)
+        self.assertEqual(raw_cg[0], 0, "codegen 状态字节")
+        cg = support.check_status(raw_cg, "codegen")
+
+        _pool, rest = support.split_pool(cg)
+        raw_asm = api.run_assembly(IMGS["boot-asm2.hj"], input_bytes=rest).encode("latin-1")
+        self.assertEqual(raw_asm[0], 0, "asm 状态字节")
+        raw = support.check_status(raw_asm, "asm")
+        self.assertEqual(len(raw) % 4, 0)
+
+    def test_status_nonzero_raises(self):
+        from hj.errors import HJError
+        with self.assertRaises((HJError, ValueError)):
+            support.check_status(b"\x03payload", "codegen")
 
 
 if __name__ == "__main__":
