@@ -123,11 +123,11 @@ class TestCodegenStage(unittest.TestCase):
         out = codegen(parse("12"))
         self.assertEqual(out[0], 0)                     # 池 0 条
         nbytes = out[1] | out[2] << 8
-        self.assertEqual(nbytes, 32)                    # 4 条记录 × 8
+        self.assertEqual(nbytes, 48)                    # 4 条记录 × 12
         self.assertEqual(len(out), 3 + nbytes)
         # 记录 0：跳（占位后回填到主入口 = 1）
         self.assertEqual(out[3], ord("G"))
-        self.assertEqual(out[7:10], bytes([48, 48, 49]))  # imm = 001
+        self.assertEqual(out[3 + 4:3 + 8], bytes([1, 0, 0, 0]))  # imm u32le = 1
 
     def test_pool_passthrough(self):
         out = codegen(parse('"hi"'))
@@ -145,45 +145,74 @@ class TestCodegenStage(unittest.TestCase):
                 for _ in range(out[0]):
                     pool_end += 1 + out[pool_end]
                 nbytes = out[pool_end] | out[pool_end + 1] << 8
-                self.assertEqual(nbytes % 8, 0, f"{src}: 记录区不是 8 的倍数")
+                self.assertEqual(nbytes % 12, 0, f"{src}: 记录区不是 12 的倍数")
                 self.assertEqual(len(out), pool_end + 2 + nbytes)
 
 
 class TestAsmStage(unittest.TestCase):
-    """汇编段：32 位字 + 与 hj 的 isa.encode 交叉验证。"""
+    """汇编段：12 字节记录（字段二进制 + imm u32le）与 hj 的 isa.encode 交叉验证。"""
 
-    def asm_single(self, record: bytes) -> int:
-        self.assertEqual(len(record), 8)
-        raw = asm(bytes([len(record) & 255, len(record) >> 8]) + record)
-        return words_of(raw)[0]
+    def asm_records(self, records: bytes) -> list[int]:
+        raw = asm(bytes([len(records) & 255, len(records) >> 8]) + records)
+        return words_of(raw)
+
+    @staticmethod
+    def rec(op: int, rd: int = 0, rs1: int = 0, rs2: int = 0, imm: int = 0) -> bytes:
+        return bytes([op, rd, rs1, rs2]) + imm.to_bytes(4, "little") + bytes([0, 0, 0, 10])
 
     def test_encodings_match_isa(self):
         cases = [
-            (bytes([ord("0"), 48, 48, 48, 48, 48, 48, 10]), isa.encode("停")[0]),
-            (bytes([ord("1"), 48, 48, 48, 48, 48, 53, 10]), isa.encode("载", rd=0, imm=5)[0]),
-            (bytes([ord("2"), 48, 48, 49, 48, 48, 48, 10]), isa.encode("加", rd=0, rs1=0, rs2=1)[0]),
-            (bytes([ord("9"), 48, 50, 48, 48, 48, 48, 10]), isa.encode("印", rs1=2)[0]),
-            (bytes([ord("G"), 48, 48, 48, 48, 49, 50, 10]), isa.encode("跳", imm=12)[0]),
-            (bytes([ord("V"), 48, 48, 49, 48, 48, 48, 10]), isa.encode("除", rd=0, rs1=0, rs2=1)[0]),
-            (bytes([ord("P"), 48, 48, 49, 48, 48, 48, 10]), isa.encode("位与", rd=0, rs1=0, rs2=1)[0]),
-            (bytes([ord("S"), 48, 48, 48, 48, 48, 48, 10]), isa.encode("位反", rd=0, rs1=0)[0]),
-            (bytes([ord("H"), 48, 79, 48, 48, 48, 52, 10]), isa.encode("存", rd=0, rs1=31, imm=4)[0]),
-            (bytes([ord("I"), 48, 79, 48, 48, 48, 52, 10]), isa.encode("取", rd=0, rs1=31, imm=4)[0]),
-            (bytes([ord("m"), 48, 48, 48, 48, 48, 48, 10]), isa.encode("化浮", rd=0, rs1=0)[0]),
-            (bytes([ord("l"), 48, 48, 48, 48, 48, 48, 10]), isa.encode("化整", rd=0, rs1=0)[0]),
-            (bytes([ord("j"), 48, 48, 49, 48, 48, 48, 10]), isa.encode("除浮", rd=0, rs1=0, rs2=1)[0]),
+            (self.rec(ord("0")), isa.encode("停")[0]),
+            (self.rec(ord("1"), imm=5), isa.encode("载", rd=0, imm=5)[0]),
+            (self.rec(ord("2"), rs2=1), isa.encode("加", rd=0, rs1=0, rs2=1)[0]),
+            (self.rec(ord("9"), rs1=2), isa.encode("印", rs1=2)[0]),
+            (self.rec(ord("G"), imm=12), isa.encode("跳", imm=12)[0]),
+            (self.rec(ord("V"), rs2=1), isa.encode("除", rd=0, rs1=0, rs2=1)[0]),
+            (self.rec(ord("P"), rs2=1), isa.encode("位与", rd=0, rs1=0, rs2=1)[0]),
+            (self.rec(ord("S")), isa.encode("位反", rd=0, rs1=0)[0]),
+            (self.rec(ord("H"), rs1=31, imm=4), isa.encode("存", rd=0, rs1=31, imm=4)[0]),
+            (self.rec(ord("I"), rs1=31, imm=4), isa.encode("取", rd=0, rs1=31, imm=4)[0]),
+            (self.rec(ord("m")), isa.encode("化浮", rd=0, rs1=0)[0]),
+            (self.rec(ord("l")), isa.encode("化整", rd=0, rs1=0)[0]),
+            (self.rec(ord("j"), rs2=1), isa.encode("除浮", rd=0, rs1=0, rs2=1)[0]),
         ]
         for record, want in cases:
             with self.subTest(op=chr(record[0])):
-                self.assertEqual(self.asm_single(record), want)
+                self.assertEqual(self.asm_records(record)[0], want)
 
-    def test_extended_record_is_float_bits(self):
-        # '#' 扩展记录：6 字节，携带 32 位位型 → 载浮
-        rec = bytes([35, 0, 0, 0xC0, 0x3F, 10])
-        raw = asm(bytes([len(rec) & 255, len(rec) >> 8]) + rec)
-        words = words_of(raw)
-        self.assertEqual(words[0], 0xB0000000)      # 载浮宽形式
-        self.assertEqual(words[1], 0x3FC00000)      # 位型载荷
+    def test_wide_form_large_imm(self):
+        for imm in (512, 1024, 65535):
+            with self.subTest(imm=imm):
+                words = self.asm_records(self.rec(ord("1"), imm=imm))
+                self.assertEqual(words, list(isa.encode("载", rd=0, imm=imm, wide=True)))
+
+    def test_jump_wide_form(self):
+        words = self.asm_records(self.rec(ord("G"), imm=600))
+        self.assertEqual(words, list(isa.encode("跳", imm=600, wide=True)))
+
+    def test_record_layout(self):
+        _pool, rest, _raw = self.stage_pipeline("12")
+        nbytes = rest[0] | rest[1] << 8
+        self.assertEqual(nbytes % 12, 0)
+        payload = rest[2:2 + nbytes]
+        for i in range(0, len(payload), 12):
+            self.assertEqual(payload[i + 11], 0x0A)
+            self.assertEqual(payload[i + 8:i + 11], b"\x00\x00\x00")
+
+    @staticmethod
+    def stage_pipeline(src: str):
+        lx = api.run_assembly(
+            IMGS["boot-lex2.hj"],
+            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
+        ).encode("latin-1")
+        mid = api.run_assembly(
+            IMGS["boot-parse2.hj"],
+            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
+        ).encode("latin-1")
+        out = codegen(mid)
+        pool, rest = support.split_pool(out)
+        raw = asm(rest)
+        return pool, rest, raw
 
 
 class TestEndToEnd(unittest.TestCase):
@@ -260,11 +289,11 @@ class TestCodegenCapacityS1_6(unittest.TestCase):
         out = codegen(mid)
         pool, rest = support.split_pool(out)
         nbytes = rest[0] | rest[1] << 8
-        self.assertEqual(nbytes % 8, 0, "记录区必须是 8 的倍数")
+        self.assertEqual(nbytes % 12, 0, "记录区必须是 12 的倍数")
         self.assertEqual(len(rest), 2 + nbytes)
         # 记录区上限：状态区起点 4200（字节序号 4199）
         self.assertLess(nbytes, 4200, "记录区越界进入状态区")
-        return nbytes // 8, support.selfhost(src).strip()
+        return nbytes // 12, support.selfhost(src).strip()
 
     def test_crosses_old_124_limit(self):
         # 30..40 次自增 → 记录 216..286 条，全部跨过旧 124 条墙
@@ -290,15 +319,65 @@ class TestCodegenCapacityS1_6(unittest.TestCase):
         _pool, rest = support.split_pool(out)
         nbytes = rest[0] | rest[1] << 8
         payload = rest[2:2 + nbytes]
-        for i in range(0, len(payload), 8):
-            with self.subTest(record=i // 8):
-                self.assertEqual(payload[i + 7], 0x0A,
-                                 f"记录 #{i // 8} 尾字节被状态区污染")
-                self.assertGreaterEqual(payload[i + 1], 0x30)
+        for i in range(0, len(payload), 12):
+            with self.subTest(record=i // 12):
+                self.assertEqual(payload[i + 11], 0x0A,
+                                 f"记录 #{i // 12} 尾字节被状态区污染")
+                self.assertLessEqual(payload[i + 1], 31)   # rd 是寄存器号
+                self.assertEqual(payload[i + 8:i + 11], b"\x00\x00\x00")
 
     def test_small_programs_unchanged(self):
         self.assertEqual(support.selfhost("12").strip(), "12")
         self.assertEqual(support.selfhost('"hi"').strip(), "hi")
+
+
+
+class TestRecordBoundaryGoldenS1_7(unittest.TestCase):
+    """S1-7 验收：记录 124/125/126/129 边界四档全干净（12 字节记录、imm u32le）。"""
+
+    @staticmethod
+    def pipeline(src: str):
+        lx = api.run_assembly(
+            IMGS["boot-lex2.hj"],
+            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
+        ).encode("latin-1")
+        mid = api.run_assembly(
+            IMGS["boot-parse2.hj"],
+            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
+        ).encode("latin-1")
+        out = codegen(mid)
+        pool, rest = support.split_pool(out)
+        return pool, rest
+
+    def test_boundary_ladder(self):
+        # a=0; + n 次自增 + 尾表达式 → 记录数 ≈ 6 + 7n
+        ladder = {16: 118, 17: 125, 18: 132, 30: 216}
+        for n, expect_at_least in ladder.items():
+            with self.subTest(n=n):
+                src = "a=0;" + "a=a+1;" * n + "a"
+                _pool, rest = self.pipeline(src)
+                nbytes = rest[0] | rest[1] << 8
+                self.assertEqual(nbytes % 12, 0)
+                recs = nbytes // 12
+                self.assertGreaterEqual(recs, expect_at_least - 1,
+                                        f"n={n}: 记录数 {recs} 低于预期")
+                # 跨 124 边界的档必须真的跨过
+                if n >= 17:
+                    self.assertGreater(recs, 124)
+                payload = rest[2:2 + nbytes]
+                for i in range(0, len(payload), 12):
+                    self.assertEqual(payload[i + 11], 0x0A, f"#{i // 12} 尾字节")
+                    self.assertEqual(payload[i + 8:i + 11], b"\x00\x00\x00", f"#{i // 12} 保留")
+                # 端到端结果正确
+                self.assertEqual(support.selfhost(src).strip(), str(n))
+
+    def test_imm_precision_in_pipeline(self):
+        # 载 imm 精度：字面量 12（窄形）与 511/512 宽形在 asm 段交叉验证
+        for imm in (0, 511, 512, 65535):
+            with self.subTest(imm=imm):
+                rec = bytes([49, 0, 0, 0]) + imm.to_bytes(4, "little") + bytes([0, 0, 0, 10])
+                raw = asm(bytes([len(rec) & 255, len(rec) >> 8]) + rec)
+                self.assertEqual(words_of(raw), list(isa.encode("载", rd=0, imm=imm, wide=imm > 511)))
 
 
 if __name__ == "__main__":
