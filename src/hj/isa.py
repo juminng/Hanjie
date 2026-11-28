@@ -157,7 +157,7 @@ def reg_name(index: int) -> str:
 # ---------------------------------------------------------------- 指令对象
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Instr:
     """一条逻辑指令（宽形式占 2 个机器字，但仍是一条指令）。"""
 

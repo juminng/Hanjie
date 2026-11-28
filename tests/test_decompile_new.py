@@ -49,11 +49,13 @@ class TestDecompileFloat(unittest.TestCase):
 
 
 class TestDecompileHonestFailure(unittest.TestCase):
-    def test_dynamic_string_fails_honestly(self):
+    def test_runtime_concat_still_fails_honestly(self):
         from hj.errors import HJError
-        image, _ = api.compile_text("定义 主():\n    甲 = 串读(2)\n    印(甲)\n")
+        image, _ = api.compile_text(
+            "定义 主():\n    甲 = 串读(2)\n    乙 = 串读(1)\n    丙 = 接(甲, 乙)\n    印(丙)\n"
+        )
         with self.assertRaises(HJError):
-            decompile(image)
+            decompile(image)  # 运行时接 的测长/拷贝形状尚未识别，诚实报错
 
 
 if __name__ == "__main__":

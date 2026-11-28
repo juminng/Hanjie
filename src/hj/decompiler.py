@@ -45,6 +45,7 @@ class Decompiler:
         self.end = self.insns[-1].addr + self.insns[-1].size
         self.var_table = dict(asm.vars or {})
         self.exprs: dict[int, object] = {}
+        self.pending_addr: dict[int, tuple] = {}   # 下标地址计算 → (基址名表达式, 下标表达式)
         self.ret_set = False
         self.loops: list[tuple[int, int]] = []
         self.slots: list[str] = []
@@ -108,6 +109,7 @@ class Decompiler:
 
     def parse_function(self, name: str, start: int, end: int) -> A.FuncDef:
         self.exprs = {}
+        self.pending_addr = {}
         self.ret_set = False
         self.loops = []
         self.func_end = end
@@ -182,7 +184,23 @@ class Decompiler:
                 pc = pc2
                 continue
 
+            # 数组/动态字符串形状（v1.53）：必须在通用折叠之前尝试
+            shape = self._try_shape(pc)
+            if shape is not None:
+                kind, node, pc2 = shape
+                if kind == "stmt":
+                    stmts.append(node)
+                    pc = pc2
+                    continue
+                pc = pc2  # addr / expr 形状：状态已记录，继续折叠
+                continue
+
             if ins.mnem == "取":
+                if ins.rs1 in self.pending_addr:
+                    base, idx = self.pending_addr.pop(ins.rs1)
+                    self.exprs[ins.rd] = A.Index(value=base, index=idx, line=0)
+                    pc = self.next_addr(pc)
+                    continue
                 if ins.rs1 != FP:
                     self.fail(pc, "只认识以帧指针为基址的「取」")
                 self.exprs[ins.rd] = A.Name(id=self.slot_name(ins.imm // 4), line=0)
@@ -235,6 +253,12 @@ class Decompiler:
                 pc = self.next_addr(pc)
                 continue
             if ins.mnem == "存":
+                if ins.rs1 in self.pending_addr:
+                    base, idx = self.pending_addr.pop(ins.rs1)
+                    stmts.append(A.IndexAssign(name=base.id if isinstance(base, A.Name) else "",
+                                               index=idx, value=self.exprs.get(ins.rd), line=0))
+                    pc = self.next_addr(pc)
+                    continue
                 if ins.rs1 != FP:
                     self.fail(pc, "只认识以帧指针为基址的「存」")
                 stmts.append(
@@ -261,7 +285,9 @@ class Decompiler:
                 stmts.append(node)
                 continue
             if ins.mnem == "印址":
-                self.fail(pc, "「印址」反编译暂不支持（动态字符串 v1.52 已知限制）")
+                stmts.append(A.Print(arg=self.exprs.get(ins.rs1), line=0))
+                pc = self.next_addr(pc)
+                continue
             if ins.mnem == "跳":
                 target = ins.imm
                 if self.loops:
@@ -278,6 +304,102 @@ class Decompiler:
             if ins.mnem in ("压", "弹"):
                 self.fail(pc, "孤立的「压/弹」：调用约定没能对齐")
             self.fail(pc, f"不认识的指令「{ins.mnem}」")
+
+    def _try_shape(self, pc: int):
+        """识别数组声明/下标地址计算/串读 的指令形状。
+
+        返回 ("stmt", node, next_pc) 或 ("addr", next_pc)（记录 pending_addr 后继续）
+        或 ("expr", node, next_pc) 或 None。
+        """
+        ins = self.at(pc)
+        if ins is None:
+            return None
+
+        # 数组声明：乘即 base,size,#4 ; 分配 base,base ; 存 [FP+slot], base
+        if ins.mnem == "乘即" and ins.imm == 4:
+            i2 = self.at(self.next_addr(pc))
+            if i2 and i2.mnem == "分配" and i2.rd == ins.rd and i2.rs1 == ins.rd:
+                i3 = self.at(self.next_addr(i2.addr))
+                if i3 and i3.mnem == "存" and i3.rs1 == FP and i3.rd == ins.rd:
+                    size = self.exprs.get(ins.rs1)
+                    return ("stmt", A.ArrayDecl(name=self.slot_name(i3.imm // 4), size=size, line=0),
+                            self.next_addr(i3.addr))
+            # 下标地址计算：乘即 idx,idx,#4 ; 加 addr,base,idx —— 后面由 取/存 消费
+            if ins.rd == ins.rs1:
+                i2 = self.at(self.next_addr(pc))
+                if i2 and i2.mnem == "加" and i2.rs2 == ins.rd:
+                    self.pending_addr[i2.rd] = (self.exprs.get(i2.rs1), self.exprs.get(ins.rd))
+                    return ("addr", None, self.next_addr(i2.addr))
+            return None
+
+        # 串读(长度)：移 sz,n ; 加即 sz,sz,#1 ; 分配 base,sz ; 载 i,#0 ;
+        #   比 i,n ; 大等 D ; 读 ch ; 加 addr,base,i ; 存字 [addr+0],ch ; 加即 i,i,#1 ; 跳 L ;
+        #   D: 载 ch,#0 ; 加 addr,base,n ; 存字 [addr+0],ch
+        if ins.mnem == "移":
+            sz = ins.rd
+            n_reg = ins.rs1
+            p = self.next_addr(pc)
+            i2 = self.at(p)
+            if not (i2 and i2.mnem == "加即" and i2.rd == sz and i2.rs1 == sz and i2.imm == 1):
+                return None
+            p = self.next_addr(p)
+            i3 = self.at(p)
+            if not (i3 and i3.mnem == "分配" and i3.rs1 == sz):
+                return None
+            base = i3.rd
+            p = self.next_addr(p)
+            i4 = self.at(p)
+            if not (i4 and i4.mnem == "载" and i4.imm == 0):
+                return None
+            i_idx = i4.rd
+            p = self.next_addr(p)
+            i5 = self.at(p)
+            if not (i5 and i5.mnem == "比" and i5.rs1 == i_idx and i5.rs2 == n_reg):
+                return None
+            p = self.next_addr(p)
+            i6 = self.at(p)
+            if not (i6 and i6.mnem == "大等"):
+                return None
+            done = i6.imm
+            p = self.next_addr(p)
+            i7 = self.at(p)
+            if not (i7 and i7.mnem == "读"):
+                return None
+            ch = i7.rd
+            p = self.next_addr(p)
+            i8 = self.at(p)
+            if not (i8 and i8.mnem == "加" and i8.rs1 == base and i8.rs2 == i_idx):
+                return None
+            p = self.next_addr(p)
+            i9 = self.at(p)
+            if not (i9 and i9.mnem == "存字" and i9.rs1 == i8.rd and i9.rd == ch):
+                return None
+            p = self.next_addr(p)
+            i10 = self.at(p)
+            if not (i10 and i10.mnem == "加即" and i10.rd == i_idx and i10.imm == 1):
+                return None
+            p = self.next_addr(p)
+            i11 = self.at(p)
+            if not (i11 and i11.mnem == "跳" and i11.imm == i5.addr):
+                return None
+            if done != self.next_addr(p):
+                return None
+            j1 = self.at(done)
+            if not (j1 and j1.mnem == "载" and j1.rd == ch and j1.imm == 0):
+                return None
+            p2 = self.next_addr(done)
+            j2 = self.at(p2)
+            if not (j2 and j2.mnem == "加" and j2.rs1 == base and j2.rs2 == n_reg):
+                return None
+            p3 = self.next_addr(p2)
+            j3 = self.at(p3)
+            if not (j3 and j3.mnem == "存字" and j3.rs1 == j2.rd and j3.rd == ch):
+                return None
+            node = A.Call(name="串读", args=[self.exprs.get(n_reg)], line=0)
+            self.exprs[base] = node
+            return ("expr", node, self.next_addr(p3))
+
+        return None
 
     def _used_later(self, reg: int, pc: int) -> bool:
         """向后扫：返回值在被覆盖前有没有被读走。读走=表达式，没读=调用语句。"""

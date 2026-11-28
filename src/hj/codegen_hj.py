@@ -59,6 +59,14 @@ class CodeGenHJ:
         if isinstance(node, A.ExprStmt):
             self.lines.append(f"{pad}{self.expr(node.expr)}")
             return
+        if isinstance(node, A.ArrayDecl):
+            self.lines.append(f"{pad}数组 {node.name}, {self.expr(node.size)}")
+            return
+        if isinstance(node, A.IndexAssign):
+            self.lines.append(
+                f"{pad}{node.name}[{self.expr(node.index)}] = {self.expr(node.value)}"
+            )
+            return
         if isinstance(node, A.If):
             self.lines.append(f"{pad}若 {self.cond(node.cond)}:")
             self.block(node.then, depth + 1)
@@ -98,6 +106,8 @@ class CodeGenHJ:
         if isinstance(node, A.Call):
             args = ", ".join(self.expr(a) for a in node.args)
             return f"{node.name}({args})"
+        if isinstance(node, A.Index):
+            return f"{self.expr(node.value)}[{self.expr(node.index)}]"
         raise HJError(f"无法渲染的表达式：{type(node).__name__}", getattr(node, "line", 0))
 
 
