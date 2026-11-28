@@ -145,11 +145,15 @@ class TestCodegenStage(unittest.TestCase):
         out = codegen(parse("12"))
         self.assertEqual(out[0] | out[1] << 8, 0)       # 池 0 条（u16）
         nbytes = out[28] | out[29] << 8                 # 26B 形参槽表之后
-        self.assertEqual(nbytes, 48)                    # 4 条记录 × 12
+        self.assertEqual(nbytes % 12, 0, "记录区必须是 12 的倍数")
+        self.assertGreaterEqual(nbytes // 12, 8,
+                                "S2-3：主链序言（压/移/载/加）+ 跳 + 载 + 印 + 停 至少 8 条")
         self.assertEqual(len(out), 30 + nbytes)
-        # 记录 0：跳（占位后回填到主入口 = 1）
+        # 记录 0：跳（占位后回填到主链序言起点 = 1）
         self.assertEqual(out[30], ord("G"))
         self.assertEqual(out[30 + 4:30 + 8], bytes([1, 0, 0, 0]))  # imm u32le = 1
+        # 记录 1 起是主链序言：压 无极
+        self.assertEqual(out[30 + 12], ord("J"))
 
     def test_pool_passthrough(self):
         out = codegen(parse('"hi"'))
@@ -519,6 +523,70 @@ class TestStageStatusByteS1_2(unittest.TestCase):
         from hj.errors import HJError
         with self.assertRaises((HJError, ValueError)):
             support.check_status(b"\x03payload", "codegen")
+
+
+
+class TestS2FrameModel(unittest.TestCase):
+    """S2 帧模型验收：帧=4×(最大槽+1)、形参按名落槽、主链序言、嵌套调用不覆盖主链变量。"""
+
+    def test_frame_size_backfill(self):
+        # 帧大小按最大槽回填：a(槽0)→4；a..e(槽4)→20；a,b,c,f(槽5)→24
+        cases = {
+            "def D(a) { a + a } D(21)": 4,
+            "def G(a) { a = 1; b = 2; c = 3; d = 4; e = 5; e } G(0)": 20,
+            "def H(a) { a = 1; b = 2; c = 3; f = 6; f } H(0)": 24,
+        }
+        for src, want in cases.items():
+            with self.subTest(src=src[:40]):
+                _pool, words = self.pipeline(src)
+                frames = [isa.decode(words, i).imm for i in range(len(words) - 1)
+                          if isa.decode(words, i).mnem == "载"
+                          and isa.decode(words, i).rd == 16]
+                self.assertIn(want, frames, f"帧大小应含 {want}，实际 {frames}")
+
+    @staticmethod
+    def pipeline(src: str):
+        lx = api.run_assembly(IMGS["boot-lex2.hj"],
+                              input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()
+                              ).encode("latin-1")[1:]
+        mid = api.run_assembly(IMGS["boot-parse2.hj"],
+                               input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx
+                               ).encode("latin-1")[1:]
+        out = api.run_assembly(IMGS["boot-codegen2.hj"], input_bytes=mid).encode("latin-1")[1:]
+        pool, rest = support.split_pool(out)
+        raw = api.run_assembly(IMGS["boot-asm2.hj"], input_bytes=rest).encode("latin-1")[1:]
+        return pool, words_of(raw)
+
+    def test_param_slot_by_name(self):
+        # S2-1：形参名决定落槽（此前只有叫 a 才有效）
+        cases = {
+            "def D(b) { b } D(9)": "9",
+            "def D(e) { e + 1 } D(5)": "6",
+            "def D(z) { z } D(42)": "42",
+            "def D(c) { c * 2 } D(7)": "14",
+        }
+        for src, want in cases.items():
+            with self.subTest(src=src):
+                self.assertEqual(support.selfhost(src).strip(), want)
+
+    def test_main_prologue_isolates_locals(self):
+        # S2-3：调用不再覆盖主链变量
+        self.assertEqual(support.selfhost("a = 5; def F(a) { a + 1 } b = F(1); a").strip(), "5")
+        self.assertEqual(support.selfhost("a = 10; def G(a) { a * 2 } c = G(2); a").strip(), "10")
+
+    def test_five_locals(self):
+        # 旧实现帧固定 16，第 5 个局部变量越界
+        self.assertEqual(
+            support.selfhost("def G(a) { a = 1; b = 2; c = 3; d = 4; e = 5; e } G(0)").strip(), "5")
+        self.assertEqual(
+            support.selfhost("a = 1; b = 2; c = 3; d = 4; e = 5; e").strip(), "5")
+
+    def test_regressions(self):
+        for src, want in [("12", "12"), ('"hi"', "hi"), ("a=3; b=a+4", "7"),
+                          ("int(1.5+2.5)", "4"),
+                          ("def F(a) { if a < 2 { ret 1 } ret F(a - 1) + F(a - 2) } F(8)", "34")]:
+            with self.subTest(src=src[:30]):
+                self.assertEqual(support.selfhost(src).strip(), want)
 
 
 if __name__ == "__main__":
