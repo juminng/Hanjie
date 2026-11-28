@@ -277,6 +277,9 @@ class Parser:
         if tok.kind == "INT":
             self.advance()
             return A.Literal(value=tok.value, line=tok.line)
+        if tok.kind == "FLOAT":
+            self.advance()
+            return A.Literal(value=float(tok.value), line=tok.line)
         if tok.kind == "STR":
             self.advance()
             return A.Literal(value=tok.value, line=tok.line)

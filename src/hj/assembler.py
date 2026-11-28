@@ -221,6 +221,12 @@ def _parse_operand(text: str, line: int) -> tuple:
             raise HJError(str(exc), line) from None
     if s.startswith("#"):
         body = s[1:].strip()
+        if body.startswith('"'):
+            # 池索引立即数：#“文本” —— 按文本查常量池，取索引
+            try:
+                return ("poolidx", unquote(body))
+            except ValueError as exc:
+                raise HJError(str(exc), line) from None
         if re.fullmatch(r"[+-]?\d+\.\d+([eE][+-]?\d+)?", body):
             return ("float", _fbits(float(body)))
         if not _NUM_RE.fullmatch(body):
@@ -269,10 +275,10 @@ def _parse_instruction(
         return p
 
     if mnem == "载":
-        if len(ops) != 2 or ops[0][0] != "reg" or ops[1][0] != "imm":
-            raise HJError("用法：载 寄存器, #立即数", line)
+        if len(ops) != 2 or ops[0][0] != "reg" or ops[1][0] not in ("imm", "poolidx"):
+            raise HJError("用法：载 寄存器, #立即数 或 #“池文本”", line)
         p.rd = ops[0][1]
-        p.value = ops[1][1]
+        p.value = _pool_index(pool, ops[1][1]) if ops[1][0] == "poolidx" else ops[1][1]
         return p
 
     if mnem == "载浮":

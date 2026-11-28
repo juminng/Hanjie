@@ -106,6 +106,38 @@ class CodeGenC:
                 stack.extend(node.body)
         return out
 
+    def _collect_floats(self, stmts) -> set[str]:
+        out: set[str] = set()
+        stack = list(stmts)
+        while stack:
+            node = stack.pop(0)
+            if isinstance(node, A.Assign):
+                if self._is_float(node.value, out):
+                    out.add(node.name)
+                else:
+                    out.discard(node.name)
+            elif isinstance(node, A.If):
+                stack.extend(node.then)
+                stack.extend(node.orelse or [])
+            elif isinstance(node, A.While):
+                stack.extend(node.body)
+        return out
+
+    def _is_float(self, node, floats: set[str]) -> bool:
+        if isinstance(node, A.Literal):
+            return isinstance(node.value, float)
+        if isinstance(node, A.Name):
+            return node.id in floats
+        if isinstance(node, A.Call):
+            if node.name == "化浮":
+                return True
+            return False
+        if isinstance(node, A.BinOp):
+            return self._is_float(node.left, floats) or self._is_float(node.right, floats)
+        if isinstance(node, A.UnaryOp):
+            return self._is_float(node.operand, floats)
+        return False
+
     # ------------------------------------------------------------ 生成
 
     def gen(self) -> str:
@@ -151,11 +183,15 @@ class CodeGenC:
             )
         arrays = self._collect_arrays(fd.body)          # 汉名集合
         arrays_c = {mapping[n] for n in arrays}          # C 名集合
+        floats = self._collect_floats(fd.body)
+        floats_c = {mapping[n] for n in floats}
         out = [self._signature(fd, params), "{"]
-        scalars = [v for v in locals_ if v not in arrays_c]
+        scalars = [v for v in locals_ if v not in arrays_c and v not in floats_c]
         if scalars:
             decl = ", ".join(f"{v} = 0" for v in scalars)
             out.append(f"    {TYPE} {decl};")
+        if floats_c:
+            out.append(f"    float {', '.join(f'{v} = 0' for v in locals_ if v in floats_c)};")
         for v in locals_:
             if v in arrays_c:
                 out.append(f"    {TYPE} *{v} = 0;")
@@ -225,7 +261,9 @@ class CodeGenC:
     def expr(self, node, m) -> str:
         if isinstance(node, A.Literal):
             if isinstance(node.value, str):
-                raise HJError("字符串只能作为「印」的直接参数", node.line)
+                raise HJError("子集外：字符串值未接入 C 桥接（v1 仅语言层常量折叠）", node.line)
+            if isinstance(node.value, float):
+                return str(node.value)
             return str(node.value)
         if isinstance(node, A.Name):
             if node.id not in m:
@@ -238,6 +276,12 @@ class CodeGenC:
         if isinstance(node, A.Call):
             if node.name == "释放":
                 return f"free({m[node.args[0].id]})"
+            if node.name == "化整":
+                return f"((int32_t){self.expr(node.args[0], m)})"
+            if node.name == "化浮":
+                return f"((float){self.expr(node.args[0], m)})"
+            if node.name == "接":
+                raise HJError("子集外：接 未接入 C 桥接（v1 仅语言层常量折叠）", node.line)
             args = ", ".join(self.expr(a, m) for a in node.args)
             return f"{self.cname[node.name]}({args})" if args else f"{self.cname[node.name]}()"
         if isinstance(node, A.Index):

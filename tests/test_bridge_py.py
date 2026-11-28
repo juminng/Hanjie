@@ -125,12 +125,10 @@ class TestSubsetRejections(unittest.TestCase):
     def test_default_parameter(self):
         self.reject("def f(甲=1):\n    return 甲\n", "默认参数")
 
-    def test_string_in_assignment_is_semantic_error(self):
-        # 语法层允许字符串字面量，但汉界语义拒绝"字符串进变量"
+    def test_string_in_assignment_now_allowed(self):
+        # v1.51：字符串可以作为变量值（池索引语义），语义检查放行
         program = parse_py('def 主():\n    甲 = "s"\n')
-        with self.assertRaises(HJError) as ctx:
-            analyze(program)
-        self.assertIn("字符串", str(ctx.exception))
+        analyze(program)  # 不再拒绝
 
 
 class TestReservedNames(unittest.TestCase):

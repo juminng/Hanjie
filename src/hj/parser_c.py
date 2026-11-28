@@ -19,6 +19,7 @@ TOKEN_RE = re.compile(
   | (?P<pp>\#[^\n]*)
   | (?P<comment>/\*.*?\*/|//[^\n]*)
   | (?P<str>"(?:\\.|[^"\\])*")
+  | (?P<float>\d+\.\d+(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)
   | (?P<int>\d+)
   | (?P<ident>[A-Za-z_][A-Za-z0-9_]*)
   | (?P<punct><=|>=|==|!=|<<|>>|[(){}\[\],;=+\-*/%<>&|^~!])
@@ -27,7 +28,7 @@ TOKEN_RE = re.compile(
 )
 
 MAP_RE = re.compile(r"/\*\s*hj-map(?P<body>.*?)\*/", re.S)
-TYPE_WORDS = {"int32_t", "int"}
+TYPE_WORDS = {"int32_t", "int", "float"}
 CMP_OPS = {"==": "==", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
 ADD_OPS = {"+", "-"}
 MUL_OPS = {"*", "/", "%"}
@@ -73,7 +74,7 @@ def tokenize(source: str) -> list[Tok]:
         kind = m.lastgroup
         if kind == "str":
             tokens.append(Tok("str", _unescape(text[1:-1]), line))
-        elif kind in ("int", "ident", "punct"):
+        elif kind in ("int", "float", "ident", "punct"):
             tokens.append(Tok(kind, text, line))
         line += text.count("\n")
         pos = m.end()
@@ -468,9 +469,28 @@ class Parser:
         if tok.kind == "int":
             self.i += 1
             return A.Literal(value=int(tok.value), line=tok.line)
+        if tok.kind == "float":
+            self.i += 1
+            return A.Literal(value=float(tok.value), line=tok.line)
         if tok.kind == "str":
             self.i += 1
             return A.Literal(value=tok.value, line=tok.line)
+        if self.eat("("):
+            # 类型转换（双括号形）：((int32_t)x) / ((float)x) —— 还原为 化整/化浮
+            if (self.peek().value == "(" and self.peek(1).kind == "ident"
+                    and self.peek(1).value in TYPE_WORDS):
+                self.i += 1  # 内层 "("
+                tname = self.peek().value
+                self.i += 1  # 类型名
+                self.expect(")")
+                operand = self.expr()
+                self.expect(")")
+                if tname == "float":
+                    return A.Call(name="化浮", args=[operand], line=tok.line)
+                return A.Call(name="化整", args=[operand], line=tok.line)
+            node = self.expr()
+            self.expect(")")
+            return node
         if tok.kind == "ident":
             self.i += 1
             name = self.hj_name(tok.value, tok.line)

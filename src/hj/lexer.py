@@ -104,11 +104,33 @@ class Lexer:
             if ch == '"':
                 i = self._scan_string(s, i, lineno)
                 continue
-            if ch.isdigit():
+            if ch.isdigit() or (ch == "." and i + 1 < n and s[i + 1].isdigit()):
                 start = i
-                while i < n and s[i].isdigit():
+                seen_dot = False
+                while i < n and (s[i].isdigit() or (s[i] == "." and not seen_dot)):
+                    if s[i] == ".":
+                        seen_dot = True
                     i += 1
-                self.tokens.append(Token("INT", int(s[start:i]), lineno, start + 1))
+                # 科学计数法尾（1e9 / 1.5e-3）
+                if seen_dot or i < n and s[i] in "eE":
+                    if i < n and s[i] in "eE":
+                        j = i + 1
+                        if j < n and s[j] in "+-":
+                            j += 1
+                        if j < n and s[j].isdigit():
+                            k = j
+                            while k < n and s[k].isdigit():
+                                k += 1
+                            i = k
+                text = s[start:i]
+                if seen_dot or "e" in text.lower():
+                    try:
+                        value = float(text)
+                    except ValueError:
+                        raise HJError(f"浮点字面量格式错误: {text}", lineno, start + 1)
+                    self.tokens.append(Token("FLOAT", value, lineno, start + 1))
+                else:
+                    self.tokens.append(Token("INT", int(text, 0), lineno, start + 1))
                 continue
             if ch.isalpha() or ch == "_":
                 # 规则 1：先取最长连续串，再查词典。整串成词，否则当名字。

@@ -121,17 +121,15 @@ class Analyzer:
         arg = stmt.arg
         if isinstance(arg, A.Literal) and isinstance(arg.value, str):
             return  # 字符串直接进常量池
+        if isinstance(arg, A.Literal) and isinstance(arg.value, float):
+            raise HJError("浮点不能直接「印」，请先 化整(值) 转成整数", arg.line)
         self._check_expr(arg, scope, funcs)
 
     # ------------------------------------------------------------ 表达式
 
     def _check_expr(self, node, scope, funcs) -> None:
         if isinstance(node, A.Literal):
-            if isinstance(node.value, str):
-                raise HJError(
-                    "字符串只能作为 印(...) 的直接参数（P1 不支持字符串变量）", node.line
-                )
-            return
+            return  # 整数、浮点、字符串字面量都合法（字符串=池索引值）
         if isinstance(node, A.Name):
             if node.id in scope:
                 return
@@ -150,6 +148,17 @@ class Analyzer:
                     raise HJError("释放(名)：需要一个数组名做参数", node.line)
                 if node.args[0].id not in scope:
                     raise HJError(f"数组未声明: {node.args[0].id}", node.line)
+                return
+            if node.name in ("化整", "化浮"):
+                if len(node.args) != 1:
+                    raise HJError(f"{node.name}(值)：需要一个参数", node.line)
+                self._check_expr(node.args[0], scope, funcs)
+                return
+            if node.name == "接":
+                if len(node.args) != 2:
+                    raise HJError("接(甲, 乙)：需要两个字符串参数", node.line)
+                for arg in node.args:
+                    self._check_expr(arg, scope, funcs)
                 return
             if node.name not in funcs:
                 raise HJError(f"未定义的函数: {node.name}", node.line)

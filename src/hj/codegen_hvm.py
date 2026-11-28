@@ -23,8 +23,11 @@ MAX_SLOTS = 256             # 单帧上限：256 槽 = 1 KiB
 
 BIN = {"+": "加", "-": "减", "*": "乘", "/": "除", "%": "余",
        "&": "位与", "|": "位或", "^": "位异", "<<": "左移", ">>": "右移"}
+FBIN = {"+": "加浮", "-": "减浮", "*": "乘浮", "/": "除浮"}
 UNARY = {"-": "减", "~": "位反"}
 INVERT = {"==": "不等", "!=": "等", ">": "小等", "<": "大等", ">=": "小", "<=": "大"}
+STRBUILTINS = {"接"}   # 编译期常量折叠的内置
+FLOATBUILTINS = {"化整", "化浮"}
 
 
 def returns_on_all_paths(stmts: list) -> bool:
@@ -97,6 +100,8 @@ class CodeGen:
         self.frame = Frame([])
         self.loops: list[tuple[str, str]] = []   # (续 的目标, 断 的目标)
         self.vars: dict[str, list[str]] = {}     # 函数名 → 帧槽变量名（供反编译恢复名字）
+        self.str_const: dict[str, str] = {}      # 名字 → 编译期字符串值（v1 常量折叠）
+        self.float_vars: set[str] = set()        # 浮点类型的变量名（语法收集）
 
     # ------------------------------------------------------------ 输出
 
@@ -140,12 +145,86 @@ class CodeGen:
             for s in stmt.body:
                 self.collect(s)
 
+    # ------------------------------------------------------------ 类型收集（v1.51）
+
+    def fold_str(self, node) -> str | None:
+        """编译期字符串折叠：字面量 / 已折叠的变量 / 接(两段)。折叠不了返回 None。"""
+        if isinstance(node, A.Literal) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, A.Name):
+            return self.str_const.get(node.id)
+        if isinstance(node, A.Call) and node.name == "接" and len(node.args) == 2:
+            a, b = self.fold_str(node.args[0]), self.fold_str(node.args[1])
+            return a + b if a is not None and b is not None else None
+        return None
+
+    def kind_of(self, node) -> str:
+        """语法层类型判定：str / float / int。"""
+        if isinstance(node, A.Literal):
+            if isinstance(node.value, str):
+                return "str"
+            if isinstance(node.value, float):
+                return "float"
+            return "int"
+        if isinstance(node, A.Name):
+            if node.id in self.str_const:
+                return "str"
+            if node.id in self.float_vars:
+                return "float"
+            return "int"
+        if isinstance(node, A.Call):
+            if node.name == "接":
+                return "str"
+            if node.name == "化整":
+                return "int"
+            if node.name == "化浮":
+                return "float"
+            return "int"
+        if isinstance(node, A.BinOp):
+            l, r = self.kind_of(node.left), self.kind_of(node.right)
+            if l == "str" or r == "str":
+                raise HJError("字符串不能参与算术/位运算（用 接 拼接）", node.line)
+            if (l == "float" or r == "float") and node.op not in FBIN:
+                raise HJError(f"浮点不支持运算符 {node.op}", node.line)
+            return "float" if l == "float" or r == "float" else "int"
+        if isinstance(node, A.UnaryOp):
+            return self.kind_of(node.operand)
+        if isinstance(node, A.Index):
+            return "float" if node.value.id in self.float_vars else "int"
+        return "int"
+
+    def collect_types(self, stmts) -> None:
+        """收集字符串常量与浮点变量（语法层，常量折叠优先）。"""
+        stack = list(stmts)
+        while stack:
+            node = stack.pop(0)
+            if isinstance(node, A.Assign):
+                folded = self.fold_str(node.value)
+                if folded is not None:
+                    self.str_const[node.name] = folded
+                elif self.kind_of(node.value) == "float":
+                    self.float_vars.add(node.name)
+                else:
+                    self.str_const.pop(node.name, None)
+                    self.float_vars.discard(node.name)
+            elif isinstance(node, A.IndexAssign):
+                if self.kind_of(node.value) == "float":
+                    self.float_vars.add(node.name)
+            elif isinstance(node, A.If):
+                stack.extend(node.then)
+                stack.extend(node.orelse or [])
+            elif isinstance(node, A.While):
+                stack.extend(node.body)
+
     def gen_func(self, fd: A.FuncDef) -> None:
         self.ra = RegAlloc()
         self.frame = Frame(fd.params)
         self.loops = []
+        self.str_const = {}
+        self.float_vars = set()
         for stmt in fd.body:
             self.collect(stmt)
+        self.collect_types(fd.body)
         self.vars[fd.name] = list(self.frame.slots.keys())
 
         self.label(fd.name)
@@ -230,8 +309,9 @@ class CodeGen:
             return
         if isinstance(stmt, A.Print):
             arg = stmt.arg
-            if isinstance(arg, A.Literal) and isinstance(arg.value, str):
-                self.emit(f"印串 {quote(arg.value)}")
+            folded = self.fold_str(arg)
+            if folded is not None:
+                self.emit(f"印串 {quote(folded)}")
                 return
             reg = self.expr(arg)
             self.emit(f"印 {R[reg]}")
@@ -293,6 +373,18 @@ class CodeGen:
     def gen_cond(self, node, false_label: str) -> None:
         if not isinstance(node, A.Compare):
             raise HJError("条件必须是比较表达式（不支持真值判断）", node.line)
+        if self.kind_of(node.left) == "float" or self.kind_of(node.right) == "float":
+            left = self.operand(node.left)
+            right = self.operand(node.right)
+            if self.kind_of(node.left) != "float":
+                self.emit(f"化浮 {R[left]}, {R[left]}")
+            if self.kind_of(node.right) != "float":
+                self.emit(f"化浮 {R[right]}, {R[right]}")
+            self.emit(f"比浮 {R[left]}, {R[right]}")
+            self.emit(f"{INVERT[node.op]} {false_label}")
+            self.free_if_temp(left)
+            self.free_if_temp(right)
+            return
         left = self.operand(node.left)
         right = self.operand(node.right)
         self.emit(f"比 {R[left]}, {R[right]}")
@@ -305,10 +397,13 @@ class CodeGen:
     def expr(self, node) -> int:
         """求值到一个临时寄存器并返回其编号。"""
         if isinstance(node, A.Literal):
-            if isinstance(node.value, str):
-                raise HJError("字符串不能参与运算", node.line)
             reg = self.ra.alloc(node.line)
-            self.emit(f"载 {R[reg]}, #{node.value}")
+            if isinstance(node.value, str):
+                self.emit(f'载 {R[reg]}, #"{node.value}"')
+            elif isinstance(node.value, float):
+                self.emit(f"载浮 {R[reg]}, #{node.value}")
+            else:
+                self.emit(f"载 {R[reg]}, #{node.value}")
             return reg
         if isinstance(node, A.Name):
             return self.load_var(node.id, node.line)
@@ -317,7 +412,14 @@ class CodeGen:
         if isinstance(node, A.BinOp):
             left = self.expr(node.left)
             right = self.operand(node.right)
-            self.emit(f"{BIN[node.op]} {R[left]}, {R[left]}, {R[right]}")
+            if self.kind_of(node) == "float":
+                if self.kind_of(node.left) != "float":
+                    self.emit(f"化浮 {R[left]}, {R[left]}")
+                if self.kind_of(node.right) != "float":
+                    self.emit(f"化浮 {R[right]}, {R[right]}")
+                self.emit(f"{FBIN[node.op]} {R[left]}, {R[left]}, {R[right]}")
+            else:
+                self.emit(f"{BIN[node.op]} {R[left]}, {R[left]}, {R[right]}")
             if right != left:
                 self.free_if_temp(right)
             return left
@@ -336,11 +438,18 @@ class CodeGen:
             return addr
         if isinstance(node, A.UnaryOp) and node.op in UNARY:
             val = self.expr(node.operand)
-            if node.op == "-":
+            if node.op == "-" and self.kind_of(node.operand) == "float":
+                zero = self.ra.alloc(node.line)
+                self.emit(f"载浮 {R[zero]}, #0.0")
+                self.emit(f"减浮 {R[val]}, {R[zero]}, {R[val]}")
+                self.ra.free(zero)
+            elif node.op == "-":
                 zero = self.ra.alloc(node.line)
                 self.emit(f"载 {R[zero]}, #0")
                 self.emit(f"减 {R[val]}, {R[zero]}, {R[val]}")
                 self.ra.free(zero)
+            elif node.op == "~" and self.kind_of(node.operand) == "float":
+                raise HJError("浮点不能按位取反", node.line)
             else:  # ~
                 self.emit(f"位反 {R[val]}, {R[val]}")
             return val
@@ -371,6 +480,22 @@ class CodeGen:
             self.emit(f"释放 {R[base]}")
             self.ra.free(base)
             return self.ra.alloc(node.line)  # 无返回值；占位 0 寄存器
+
+        if node.name == "接":
+            # 编译期折叠：字符串常量相接
+            folded = self.fold_str(node)
+            if folded is None:
+                raise HJError("接 只支持编译期字符串常量（v1 无运行时动态字符串）", node.line)
+            reg = self.ra.alloc(node.line)
+            self.emit(f'载 {R[reg]}, #"{folded}"')
+            return reg
+
+        if node.name in FLOATBUILTINS:
+            arg = self.expr(node.args[0])
+            out = self.ra.alloc(node.line)
+            self.emit(f"{node.name} {R[out]}, {R[arg]}")
+            self.ra.free(arg)
+            return out
 
         args = [self.expr(arg) for arg in node.args]
 
