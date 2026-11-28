@@ -50,3 +50,6 @@
 {"id": "S.续", "form": "续", "cls": "S", "slot": "src.stmt", "code": "continue", "sense": "进入最近一层循环的下一轮（P2 启用）", "status": "active"}
 {"id": "S.若", "form": "若", "cls": "S", "slot": "src.stmt", "code": "if", "sense": "条件成立时执行块", "status": "active"}
 {"id": "S.返", "form": "返", "cls": "S", "slot": "src.stmt", "code": "return", "sense": "从函数返回，可带返回值", "status": "active"}
+{"id": "I.加即", "form": "加即", "cls": "I", "slot": "asm.op", "code": "0x2D", "sense": "HVM 指令 加即（Rd=Rs1+imm，有符号 9 位）", "status": "active"}
+{"id": "I.减即", "form": "减即", "cls": "I", "slot": "asm.op", "code": "0x2E", "sense": "HVM 指令 减即（Rd=Rs1-imm）", "status": "active"}
+{"id": "I.乘即", "form": "乘即", "cls": "I", "slot": "asm.op", "code": "0x2F", "sense": "HVM 指令 乘即（Rd=Rs1×imm）", "status": "active"}

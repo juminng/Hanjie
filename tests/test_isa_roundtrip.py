@@ -16,6 +16,7 @@ SAMPLE_FIELDS = {
     "cmp": {"rs1": 2, "rs2": 3},
     "imm": {"rd": 1, "imm": 7},
     "mem": {"rd": 1, "rs1": 2, "imm": 7},
+    "imr": {"rd": 1, "rs1": 2, "imm": -3},
     "target": {"imm": 7},
     "r1": {"rs1": 2},
 }

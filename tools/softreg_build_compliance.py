@@ -16,7 +16,7 @@ import softreg_build_docs as docs  # noqa: E402  —— 程序量单一口径
 OUT = softreg_io.STAGING
 NAME = "汉界高级编程语言汇编系统"
 VER = "V1.0"
-SIGNER = "沈岩@Deepseek,东南醉逍遥"
+SIGNER = "Deepseek,东南醉逍遥"
 SRC_LINES, SRC_FILES = len(docs.collect_source()[0]), len(docs.collect_source()[1])
 
 

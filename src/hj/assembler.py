@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import struct
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -18,8 +19,9 @@ from .errors import HJError
 from .textutil import quote, unquote
 
 MAGIC = b"HJVM"
-VERSION = 1
+VERSION = 2
 _HEADER = struct.Struct("<4sBBHI")  # 魔数 4 + 版本 1 + 标志 1 + 保留 2 + 条数 4
+_V2_EXTRA = struct.Struct("<II8s")  # v2：CRC32 4 + 池长 4 + 池哈希 8
 
 LABEL_RE = re.compile(r"^([^\s:]+)\s*:$")
 _NUM_RE = re.compile(r"[+-]?(?:0[xX][0-9a-fA-F]+|\d+)")
@@ -72,6 +74,13 @@ class Assembly:
     def to_bytes(self) -> bytes:
         body = b"".join(struct.pack("<I", w & 0xFFFFFFFF) for w in self.words)
         header = _HEADER.pack(MAGIC, VERSION, self.flags, 0, self.insn_count)
+        if VERSION >= 2:
+            # v2 完整性头（专家复盘 D2）：指令区 CRC32 + 常量池长度与哈希（前 8 字节）
+            pool_json = json.dumps(self.pool, ensure_ascii=False).encode("utf-8")
+            header += struct.pack(
+                "<II8s", zlib.crc32(body) & 0xFFFFFFFF, len(self.pool),
+                hashlib.sha256(pool_json).digest()[:8],
+            )
         return header + body
 
     @property
@@ -295,6 +304,14 @@ def _parse_instruction(
     if form in ("imm", "target", "mem"):
         return _parse_data_op(mnem, form, ops, operand_texts, line, pool, p)
 
+    if form == "imr":
+        # 加即 目标寄存器, 源寄存器, #立即数
+        if len(ops) != 3 or ops[0][0] != "reg" or ops[1][0] != "reg" or ops[2][0] != "imm":
+            raise HJError("用法：{mnem} 目标寄存器, 源寄存器, #立即数".format(mnem=mnem), line)
+        p.rd, p.rs1 = ops[0][1], ops[1][1]
+        p.value = ops[2][1]
+        return p
+
     raise HJError(f"内部错误：未处理的表单 {form}", line)
 
 
@@ -386,6 +403,9 @@ def _wanted_size(p: Pending, labels: dict[str, int]) -> int:
         return 1
     if p.mnem == "载" or p.mnem in isa.MEM_OPS:
         if -0x80000000 <= p.value <= 0xFFFFFFFF and not 0 <= p.value <= isa.IMM9_MAX:
+            return 2
+    if p.mnem in isa.SIGNED_IMM9:
+        if not isa.SIGNED_IMM9_MIN <= p.value <= isa.SIGNED_IMM9_MAX:
             return 2
     return 1
 
@@ -485,14 +505,25 @@ def decode_all(words: list[int]) -> list[isa.Instr]:
 
 
 def image_from_bytes(data: bytes) -> Assembly:
+    import zlib
+
     if len(data) < _HEADER.size:
         raise HJError("字节码文件过短，缺少文件头")
     magic, version, flags, _reserved, count = _HEADER.unpack_from(data, 0)
     if magic != MAGIC:
         raise HJError(f"魔数不匹配：期望 HJVM，实际 {magic!r}")
-    if version != VERSION:
-        raise HJError(f"不支持的字节码版本: {version}")
+    if version not in (1, VERSION):
+        raise HJError(f"不支持的字节码版本: {version}（支持 1、2）")
     body = data[_HEADER.size:]
+    pool_sha8 = None
+    if version >= 2:
+        if len(body) < _V2_EXTRA.size:
+            raise HJError("v2 字节码缺少完整性头（CRC/池哈希）")
+        crc, pool_len, pool_sha8 = _V2_EXTRA.unpack_from(body, 0)
+        body = body[_V2_EXTRA.size:]
+        actual = zlib.crc32(body) & 0xFFFFFFFF
+        if actual != crc:
+            raise HJError(f"字节码指令区损坏：CRC32 期望 {crc:08X}，实际 {actual:08X}")
     if len(body) % 4 != 0:
         raise HJError("指令区长度不是 4 的倍数")
     words = list(struct.unpack(f"<{len(body) // 4}I", body))
@@ -501,9 +532,12 @@ def image_from_bytes(data: bytes) -> Assembly:
         raise HJError(
             f"指令条数不符：文件头写 {count}，实际译码 {len(insns)} 条"
         )
-    return Assembly(
+    asm = Assembly(
         words=words, pool=[], labels={}, entry=None, insn_count=count, flags=flags
     )
+    if pool_sha8 is not None:
+        asm._pool_sha8 = pool_sha8
+    return asm
 
 
 def save(asm: Assembly, base: str | Path, *, write_sym: bool = True) -> dict[str, Path]:
@@ -569,6 +603,7 @@ def load(base: str | Path) -> Assembly:
                 ).hexdigest()
                 if actual != sym["pool_sha256"]:
                     raise HJError("常量池与语义环境凭证不一致（.sym 被篡改或损坏）")
+            _check_pool_binding(asm)
             return asm
     if str_path.exists():
         text = str_path.read_text(encoding="utf-8")
@@ -590,4 +625,17 @@ def load(base: str | Path) -> Assembly:
             asm.pool = [unesc(l) for l in lines[1 : 1 + n]]
         else:
             asm.pool = lines if text else []
+    _check_pool_binding(asm)
     return asm
+
+
+def _check_pool_binding(asm: Assembly) -> None:
+    """v2 字节码头部的池哈希与恢复出的常量池必须一致（篡改即拒）。"""
+    sha8 = getattr(asm, "_pool_sha8", None)
+    if sha8 is None:
+        return  # v1 产物无绑定
+    actual = hashlib.sha256(
+        json.dumps(asm.pool, ensure_ascii=False).encode("utf-8")
+    ).digest()[:8]
+    if actual != sha8:
+        raise HJError("常量池与字节码不匹配（.hjm 头部池哈希校验失败）")

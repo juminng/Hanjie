@@ -136,6 +136,15 @@ class VM:
         if m == "乘":
             r[ins.rd] = (r[ins.rs1] * r[ins.rs2]) & MASK32
             return nxt
+        if m == "加即":
+            r[ins.rd] = (r[ins.rs1] + s32(ins.imm)) & MASK32
+            return nxt
+        if m == "减即":
+            r[ins.rd] = (r[ins.rs1] - s32(ins.imm)) & MASK32
+            return nxt
+        if m == "乘即":
+            r[ins.rd] = (r[ins.rs1] * s32(ins.imm)) & MASK32
+            return nxt
         if m == "除":
             a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
             if b == 0:

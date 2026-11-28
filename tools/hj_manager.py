@@ -128,6 +128,32 @@ def log_dir(cfg):
 
 
 # ---------------------------------------------------------------- 索引与标签
+# 发行签名（供应链，专家复盘 D5）：Ed25519 公钥，验 bundled/index.json.sig
+PUBLIC_KEY_HEX = "d861d4e90781ad7d6ff2b9efcf3026f32259c58cc2f7b5d0fadf400b876eec04"
+ALLOW_UNSIGNED = "--allow-unsigned" in sys.argv
+
+
+def _verify_index(p: Path) -> None:
+    sig_path = p.with_suffix(p.suffix + ".sig")
+    if not sig_path.exists():
+        if ALLOW_UNSIGNED:
+            print("[警告] 索引没有签名文件，--allow-unsigned 放行")
+            return
+        raise SystemExit(f"索引没有签名文件: {sig_path.name}（拒绝安装；如确需可加 --allow-unsigned）")
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "vendor"))
+    try:
+        import ed25519_verify
+    except ImportError:
+        raise SystemExit("缺少内置验签模块 tools/vendor/ed25519_verify.py")
+    ok = ed25519_verify.verify(
+        bytes.fromhex(sig_path.read_text(encoding="utf-8")),
+        p.read_bytes(),
+        bytes.fromhex(PUBLIC_KEY_HEX),
+    )
+    if not ok:
+        raise SystemExit(f"索引签名验证失败: {p.name}（可能被篡改）")
+
+
 def load_index(cfg: dict, source: str | None = None):
     src = source or _get(cfg, "install.source") or _get(cfg, "install.fallback_source")
     if not src:
@@ -137,6 +163,7 @@ def load_index(cfg: dict, source: str | None = None):
         p = (HOME / src).resolve()
     if not p.exists():
         raise SystemExit(f"索引不存在: {p}")
+    _verify_index(p)
     data = json.loads(p.read_text(encoding="utf-8"))
     versions = data.get("versions", [])
     for v in versions:
@@ -435,6 +462,7 @@ def main(argv=None):
         p.add_argument("-f", "--format")
         p.add_argument("--online", action="store_true")
         p.add_argument("-s", "--source")
+        p.add_argument("--allow-unsigned", action="store_true", help="允许无签名索引（默认拒绝）")
         p.add_argument("tags", nargs="*")
         return cmd_list(p.parse_args(args), cfg)
     if sub == "install":
@@ -443,6 +471,7 @@ def main(argv=None):
         p.add_argument("-t", "--target")
         p.add_argument("--dry-run", action="store_true")
         p.add_argument("--register", action="store_true", help="真的写注册表")
+        p.add_argument("--allow-unsigned", action="store_true", help="允许无签名索引（默认拒绝）")
         p.add_argument("tags", nargs="*")
         return cmd_install(p.parse_args(args), cfg)
     if sub == "uninstall":

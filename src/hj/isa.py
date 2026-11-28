@@ -41,6 +41,7 @@ FORMS: dict[str, tuple[str, ...]] = {
     "cmp": ("rs1", "rs2"),
     "imm": ("rd", "imm"),
     "mem": ("rd", "rs1", "imm"),
+    "imr": ("rd", "rs1", "imm"),
     "target": ("imm",),
     "r1": ("rs1",),
 }
@@ -74,11 +75,16 @@ OPS: dict[str, tuple[int, str]] = {
     "印": (0x20, "r1"),
     "印串": (0x21, "imm"),
     "印符": (0x22, "r1"),
+    # 立即数算术（v1.42 专家复盘 C-B1/B2）：Rd = Rs1 <op> #imm9（有符号 -256..255）
+    "加即": (0x2D, "imr"),
+    "减即": (0x2E, "imr"),
+    "乘即": (0x2F, "imr"),
 }
 
 # 可以放宽的助记符：宽码 = 基本码 | WIDE_FLAG
 WIDE_OPS: frozenset[str] = frozenset(
-    {"载", "存", "取", "等", "不等", "大", "小", "大等", "小等", "跳", "压址"}
+    {"载", "存", "取", "等", "不等", "大", "小", "大等", "小等", "跳", "压址",
+     "加即", "减即", "乘即"}
 )
 
 BY_CODE: dict[int, tuple[str, str]] = {code: (m, form) for m, (code, form) in OPS.items()}
@@ -93,6 +99,10 @@ TARGET_OPS: frozenset[str] = frozenset(
 
 # 接受内存操作数 [基址+偏移] 的助记符
 MEM_OPS: frozenset[str] = frozenset({"存", "取"})
+
+# 立即数按「有符号 9 位」解释的助记符（-256..255）
+SIGNED_IMM9: frozenset[str] = frozenset({"加即", "减即", "乘即"})
+SIGNED_IMM9_MIN, SIGNED_IMM9_MAX = -256, 255
 
 
 def reg_name(index: int) -> str:
@@ -148,8 +158,9 @@ def encode(
             raise HJError(f"{mnem} 的 {field} 越界: {value}")
 
     if not wide:
-        if not 0 <= imm <= IMM9_MAX:
-            raise HJError(f"{mnem} 的立即数 {imm} 超出 9 位范围（0–511）")
+        lo, hi = (SIGNED_IMM9_MIN, SIGNED_IMM9_MAX) if mnem in SIGNED_IMM9 else (0, IMM9_MAX)
+        if not lo <= imm <= hi:
+            raise HJError(f"{mnem} 的立即数 {imm} 超出 9 位范围（{lo}–{hi}）")
         word = (
             (code << 24)
             | ((rd & 0x1F) << 19)
@@ -200,6 +211,8 @@ def decode(words: list[int], addr: int) -> Instr:
         if imm9 != 0:
             raise HJDecodeError(f"宽指令的立即数字段必须为 0（指令 {addr}）")
         imm = words[addr + 1] & 0xFFFFFFFF
+    elif mnem in SIGNED_IMM9:
+        imm = imm9 - 0x200 if imm9 & 0x100 else imm9
     else:
         imm = imm9
 

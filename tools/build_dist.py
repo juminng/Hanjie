@@ -59,6 +59,11 @@ def main():
         shutil.rmtree(DST)
     (DST / "bundled").mkdir(parents=True)
     (DST / "templates").mkdir()
+    (DST / "vendor").mkdir()
+    # 验签模块随管理器分发（与 hj_manager.py 同目录）
+    for src in (ROOT / "tools" / "vendor").glob("*.py"):
+        (DST / "vendor" / src.name).write_text(
+            src.read_text(encoding="utf-8"), encoding="utf-8")
 
     files = collect_files()
     zip_path = DST / "bundled" / f"hanjie-{TAG}-{VERSION}.zip"

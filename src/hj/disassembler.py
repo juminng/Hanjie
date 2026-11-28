@@ -50,6 +50,8 @@ def format_instr(ins: isa.Instr, names: dict[int, str], pool: list[str]) -> str:
         if m == "存":
             return f"{m} {mem}, {r(ins.rd)}"
         return f"{m} {r(ins.rd)}, {mem}"
+    if form == "imr":
+        return f"{m} {r(ins.rd)}, {r(ins.rs1)}, #{ins.imm}"
     raise ValueError(f"未知表单: {form}")
 
 
@@ -69,7 +71,7 @@ def disassemble(asm: Assembly, *, use_sym: bool = True) -> str:
         names.setdefault(addr, f"L{addr}")
 
     lines = [
-        HEADER.format(version=1, count=len(insns), strings=len(asm.pool)),
+        HEADER.format(version=2, count=len(insns), strings=len(asm.pool)),
     ]
     if asm.entry:
         lines.append(f".入口 {asm.entry}")

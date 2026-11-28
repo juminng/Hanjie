@@ -117,6 +117,50 @@ class TestHjcodeTruncation(unittest.TestCase):
             hjcode.encode("__" + "好" * 300 + "__")
 
 
+class TestBytecodeV2(unittest.TestCase):
+    def test_crc_tamper_rejected(self):
+        """v2 头：篡改指令区一个字必须被 CRC 拒掉。"""
+        asm = assemble("载 甲,#1\n印 甲\n停\n", source="<t>")
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td) / "demo"
+            save(asm, base)
+            raw = bytearray(base.with_suffix(".hjm").read_bytes())
+            raw[-4] ^= 0xFF  # 翻转最后一条指令字
+            base.with_suffix(".hjm").write_bytes(bytes(raw))
+            with self.assertRaises(HJError) as ctx:
+                load(base)
+            self.assertIn("CRC", str(ctx.exception))
+
+    def test_pool_hash_binding(self):
+        """v2 头池哈希：换掉 .str 内容必须被拒。"""
+        asm = assemble('印串 "你好"\n停\n', source="<t>")
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td) / "demo"
+            save(asm, base)
+            # 删除 .sym，让池从 .str 恢复（头部哈希仍绑定）
+            base.with_suffix(".sym").unlink()
+            p = base.with_suffix(".str")
+            p.write_text("1\n坏掉\n", encoding="utf-8")
+            with self.assertRaises(HJError) as ctx:
+                load(base)
+            self.assertIn("不匹配", str(ctx.exception))
+
+    def test_v1_still_loads(self):
+        """旧 v1 字节码（无完整性头）仍可加载。"""
+        import struct
+        asm = assemble("载 甲,#7\n印 甲\n停\n", source="<t>")
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td) / "demo"
+            save(asm, base)
+            raw = bytearray(base.with_suffix(".hjm").read_bytes())
+            raw[4] = 1  # 版本改回 1，剥掉 v2 扩展头
+            legacy = base.with_suffix(".legacy")
+            body = bytes(raw[12 + 16:])
+            legacy.write_bytes(bytes(raw[:12]) + body)
+            back = load(legacy)
+            self.assertEqual(len(back.words), 3)
+
+
 class TestIsaUnusedField(unittest.TestCase):
     def test_garbage_imm_rejected(self):
         # 空（none 表单）的 imm9 字段必须为 0
