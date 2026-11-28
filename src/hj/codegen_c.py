@@ -286,6 +286,8 @@ class CodeGenC:
                 return f"putchar({self.expr(node.args[0], m)})"
             if node.name == "取字":
                 raise HJError("子集外：取字（动态字符串）未接入 C 桥接", node.line)
+            if node.name == "读":
+                raise HJError("子集外：读（I/O）未接入 C 桥接", node.line)
             args = ", ".join(self.expr(a, m) for a in node.args)
             return f"{self.cname[node.name]}({args})" if args else f"{self.cname[node.name]}()"
         if isinstance(node, A.Index):

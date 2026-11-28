@@ -99,8 +99,21 @@ def cmd_disasm(args) -> int:
     return 0
 
 
+def _read_input(args) -> bytes | None:
+    """读 的输入源：--input 文件 > 重定向的 stdin > 无（交互终端不阻塞）。"""
+    if getattr(args, "input", None):
+        p = Path(args.input)
+        if not p.exists():
+            raise HJError(f"--input 文件不存在: {p}")
+        return p.read_bytes()
+    if not sys.stdin.isatty():
+        return sys.stdin.buffer.read()
+    return None
+
+
 def cmd_run(args) -> int:
     path = Path(args.source)
+    input_bytes = _read_input(args)
     if path.suffix.lower() in (fmts.BYTECODE, fmts.LEGACY_BYTECODE):
         image = load(path)
         current = LX.default().fingerprint
@@ -115,9 +128,11 @@ def cmd_run(args) -> int:
                 "[提示] 该字节码没有词典指纹（旧产物或手写汇编），无法核对语义环境",
                 file=sys.stderr,
             )
-        output = api.run_assembly(image, trace=args.trace, step_limit=args.max_steps)
+        output = api.run_assembly(image, trace=args.trace, step_limit=args.max_steps,
+                                  input_bytes=input_bytes)
     else:
-        output = api.run_file(args.source, trace=args.trace, step_limit=args.max_steps)
+        output = api.run_file(args.source, trace=args.trace, step_limit=args.max_steps,
+                              input_bytes=input_bytes)
     sys.stdout.write(output)
     return 0
 
@@ -163,7 +178,7 @@ def _run_python(source: str) -> str:
 def cmd_vt(args) -> int:
     source = Path(args.source)
     image, asm_text = api.compile_file(source)
-    output = api.run_assembly(image, step_limit=args.max_steps)
+    output = api.run_assembly(image, step_limit=args.max_steps, input_bytes=_read_input(args))
     again = assemble(disassemble(image))
     if again.words != image.words or again.pool != image.pool:
         raise HJError("往返校验失败：汇编 → 反汇编 → 汇编 字节不一致")
@@ -541,6 +556,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--trace", action="store_true", help="逐条打印指令")
     r.add_argument("--max-steps", type=int, default=None,
                    help="步数上限（默认 1e7）；防止死循环跑满")
+    r.add_argument("-i", "--input", help="读 的输入文件；省略时用重定向的 stdin（交互终端为空）")
     r.set_defaults(func=cmd_run)
 
     pk = sub.add_parser("pack", help="把 .hj/.hjw 及其依赖打包成 .hjz/.hjzw")
@@ -554,6 +570,7 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--to", choices=["py", "c"], help="额外做一次到目标语言的往返与输出比对")
     v.add_argument("--show-asm", action="store_true")
     v.add_argument("--max-steps", type=int, default=None, help="步数上限（默认 1e7）")
+    v.add_argument("-i", "--input", help="读 的输入文件；省略时用重定向的 stdin（交互终端为空）")
     v.set_defaults(func=cmd_vt)
 
     t = sub.add_parser("to", help="把 .hj 转译成宿主语言源码")

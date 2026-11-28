@@ -63,7 +63,8 @@ def run_text(source: str, *, trace: bool = False, step_limit: int | None = None,
     return run_assembly(image, trace=trace, step_limit=step_limit, input_bytes=input_bytes)
 
 
-def run_file(path: str | Path, *, trace: bool = False, step_limit: int | None = None) -> str:
+def run_file(path: str | Path, *, trace: bool = False, step_limit: int | None = None,
+             input_bytes: bytes | None = None) -> str:
     path = Path(path)
     from . import fmts
 
@@ -75,13 +76,13 @@ def run_file(path: str | Path, *, trace: bool = False, step_limit: int | None = 
 
         image = load(path)
     elif k in fmts.ZIPAPP_KINDS:
-        return run_zipapp(path, trace=trace, step_limit=step_limit)
+        return run_zipapp(path, trace=trace, step_limit=step_limit, input_bytes=input_bytes)
     else:
         raise HJError(
             f"不认识的文件类型: {path.suffix or '（无扩展名）'}；"
             f"支持 {', '.join(fmts.ALL)} 以及旧产物 .bin"
         )
-    return run_assembly(image, trace=trace, step_limit=step_limit)
+    return run_assembly(image, trace=trace, step_limit=step_limit, input_bytes=input_bytes)
 
 
 # ---------------------------------------------------------------- 可执行 ZIP（.hjz / .hjzw）
@@ -116,7 +117,8 @@ def pack_zipapp(source: str | Path, out: str | Path, *, extra: list[Path] | None
     return out
 
 
-def run_zipapp(path: str | Path, *, trace: bool = False, step_limit: int | None = None) -> str:
+def run_zipapp(path: str | Path, *, trace: bool = False, step_limit: int | None = None,
+               input_bytes: bytes | None = None) -> str:
     import json as _json
     import shutil
     import tempfile
@@ -145,6 +147,6 @@ def run_zipapp(path: str | Path, *, trace: bool = False, step_limit: int | None 
         entry_path = (tmp / entry).resolve()
         if not entry_path.is_relative_to(tmp) or not entry_path.exists():
             raise HJError(f"{path.name}: 归档里没有合法入口 {entry}")
-        return run_file(entry_path, trace=trace, step_limit=step_limit)
+        return run_file(entry_path, trace=trace, step_limit=step_limit, input_bytes=input_bytes)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
