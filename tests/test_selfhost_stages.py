@@ -49,7 +49,7 @@ class TestLexStage(unittest.TestCase):
         "7": bytes([1, 7, 0, 0]),
         "1.5": bytes([5, 15, 0, 10, 0, 0]),
         "2.25": bytes([5, 225, 0, 100, 0, 0]),
-        '"hi"': bytes([4, 2, 104, 105, 0]),
+        '"hi"': bytes([4, 2, 0, 104, 105, 0]),
         "a": bytes([2, 1, 97, 0]),
         "ab": bytes([2, 2, 97, 98, 0]),
         "a = 3": bytes([2, 1, 97, 3, 61, 1, 3, 0, 0]),
@@ -73,19 +73,19 @@ class TestLexStage(unittest.TestCase):
     def test_string_bytes_verbatim(self):
         got = lex('"hi"')
         self.assertEqual(got[0], 4)
-        self.assertEqual(got[1], 2)
-        self.assertEqual(got[2:4], b"hi")
+        self.assertEqual(got[1] | got[2] << 8, 2)      # 字符串长度 u16le
+        self.assertEqual(got[3:5], b"hi")
 
 
 class TestParseStage(unittest.TestCase):
     """语法段：元数据段 + AST 节点三字节 golden。"""
 
     GOLDEN = {
-        "12": bytes([0, 2, 30, 12, 0, 60, 1, 0]),
-        "1.5": bytes([0, 6, 30, 15, 0, 98, 1, 0, 30, 10, 0, 98, 3, 0, 99, 2, 4, 60, 5, 0]),
-        '"hi"': bytes([1, 2, 104, 105, 2, 96, 0, 0, 60, 1, 0]),
-        "a = 3": bytes([0, 3, 30, 3, 0, 20, 0, 1, 60, 2, 0]),
-        "7 / 2": bytes([0, 4, 30, 7, 0, 30, 2, 0, 13, 1, 2, 60, 3, 0]),
+        "12": bytes([0, 0, 2, 30, 12, 0, 60, 1, 0]),
+        "1.5": bytes([0, 0, 6, 30, 15, 0, 98, 1, 0, 30, 10, 0, 98, 3, 0, 99, 2, 4, 60, 5, 0]),
+        '"hi"': bytes([1, 0, 2, 0, 104, 105, 2, 96, 0, 0, 60, 1, 0]),
+        "a = 3": bytes([0, 0, 3, 30, 3, 0, 20, 0, 1, 60, 2, 0]),
+        "7 / 2": bytes([0, 0, 4, 30, 7, 0, 30, 2, 0, 13, 1, 2, 60, 3, 0]),
     }
 
     def test_golden(self):
@@ -96,17 +96,17 @@ class TestParseStage(unittest.TestCase):
     def test_pool_prefix(self):
         # 元数据段首字节 = 池条数；字符串字面量入池
         ast = parse('"hi"')
-        self.assertEqual(ast[0], 1)          # 1 条池
-        self.assertEqual(ast[1], 2)          # 长度 2
-        self.assertEqual(ast[2:4], b"hi")
+        self.assertEqual(ast[0] | ast[1] << 8, 1)      # 池条数 u16
+        self.assertEqual(ast[2] | ast[3] << 8, 2)      # 池长 u16
+        self.assertEqual(ast[4:6], b"hi")
 
     def test_float_lowers_to_pairs(self):
         # 1.5 → 化浮(15) 除浮 化浮(10)
         ast = parse("1.5")
-        self.assertEqual(ast[0], 0)                     # 无池
-        root = ast[1]
-        nodes = {i // 3 + 1: (ast[i], ast[i + 1], ast[i + 2])
-                 for i in range(2, len(ast), 3)}
+        self.assertEqual(ast[0] | ast[1] << 8, 0)       # 无池
+        root = ast[2]
+        nodes = {(i - 3) // 3 + 1: (ast[i], ast[i + 1], ast[i + 2])
+                 for i in range(3, len(ast), 3)}
         chain = nodes[root]
         self.assertEqual(chain[0], 60)                  # 顶层是链节点
         op, lhs, rhs = nodes[chain[1]]
@@ -121,29 +121,30 @@ class TestCodegenStage(unittest.TestCase):
 
     def test_literal_program_records(self):
         out = codegen(parse("12"))
-        self.assertEqual(out[0], 0)                     # 池 0 条
-        nbytes = out[1] | out[2] << 8
+        self.assertEqual(out[0] | out[1] << 8, 0)       # 池 0 条（u16）
+        nbytes = out[2] | out[3] << 8
         self.assertEqual(nbytes, 48)                    # 4 条记录 × 12
-        self.assertEqual(len(out), 3 + nbytes)
+        self.assertEqual(len(out), 4 + nbytes)
         # 记录 0：跳（占位后回填到主入口 = 1）
-        self.assertEqual(out[3], ord("G"))
-        self.assertEqual(out[3 + 4:3 + 8], bytes([1, 0, 0, 0]))  # imm u32le = 1
+        self.assertEqual(out[4], ord("G"))
+        self.assertEqual(out[4 + 4:4 + 8], bytes([1, 0, 0, 0]))  # imm u32le = 1
 
     def test_pool_passthrough(self):
         out = codegen(parse('"hi"'))
-        self.assertEqual(out[0], 1)                     # 池 1 条
-        self.assertEqual(out[1], 2)
-        self.assertEqual(out[2:4], b"hi")
-        nbytes = out[4] | out[5] << 8
-        self.assertEqual(len(out), 6 + nbytes)
+        self.assertEqual(out[0] | out[1] << 8, 1)       # 池 1 条（u16）
+        self.assertEqual(out[2] | out[3] << 8, 2)       # 池长 u16
+        self.assertEqual(out[4:6], b"hi")
+        nbytes = out[6] | out[7] << 8
+        self.assertEqual(len(out), 8 + nbytes)
 
     def test_records_count_matches(self):
         for src in ["12", "1.5", '"hi"', "a = 3"]:
             with self.subTest(src=src):
                 out = codegen(parse(src))
-                pool_end = 1
-                for _ in range(out[0]):
-                    pool_end += 1 + out[pool_end]
+                npool = out[0] | out[1] << 8
+                pool_end = 2
+                for _ in range(npool):
+                    pool_end += 2 + (out[pool_end] | out[pool_end + 1] << 8)
                 nbytes = out[pool_end] | out[pool_end + 1] << 8
                 self.assertEqual(nbytes % 12, 0, f"{src}: 记录区不是 12 的倍数")
                 self.assertEqual(len(out), pool_end + 2 + nbytes)
@@ -235,9 +236,9 @@ class TestProtocolS1(unittest.TestCase):
         ).encode("latin-1")
         # 当前 token 协议：04 <len8> bytes 00（长度字段 1 字节，见规格 S1-4 待扩）
         self.assertEqual(raw[0], 4)
-        self.assertEqual(raw[1], 255)
-        self.assertEqual(raw[2:2 + 255], b"a" * 255)
-        self.assertEqual(raw[2 + 255], 0)
+        self.assertEqual(raw[1] | raw[2] << 8, 255)    # 长度 u16le
+        self.assertEqual(raw[3:3 + 255], b"a" * 255)
+        self.assertEqual(raw[3 + 255], 0)
 
     def test_parse_accepts_token_stream_over_255(self):
         # token 流 256/257 字节：之前 parse 只读 1 字节长度 → 静默少读
@@ -253,9 +254,9 @@ class TestProtocolS1(unittest.TestCase):
                 input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
             ).encode("latin-1")
             # 池 1 条、长 n（当前池长字段 1 字节，见规格 S1-5 待扩）
-            self.assertEqual(mid[0], 1, f"n={n}: 池条数")
-            self.assertEqual(mid[1], n, f"n={n}: 池长")
-            self.assertEqual(mid[2:2 + n], b"a" * n)
+            self.assertEqual(mid[0] | mid[1] << 8, 1, f"n={n}: 池条数")
+            self.assertEqual(mid[2] | mid[3] << 8, n, f"n={n}: 池长")
+            self.assertEqual(mid[4:4 + n], b"a" * n)
 
     def test_end_to_end_long_string(self):
         # 端到端：token 流 > 255 字节的长字符串必须完整打印（此前输出 0）
@@ -402,11 +403,11 @@ class TestLiteral16BitS1_4(unittest.TestCase):
             IMGS["boot-parse2.hj"],
             input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
         ).encode("latin-1")
-        # mid = [池条数, 根, op, lhs, rhs, 链…]
-        self.assertEqual(mid[0], 0)
-        root = mid[1]
-        nodes = {i + 1: (mid[2 + i * 3], mid[3 + i * 3], mid[4 + i * 3])
-                 for i in range((len(mid) - 2) // 3)}
+        # mid = [池条u16, 根, op, lhs, rhs, 链…]
+        self.assertEqual(mid[0] | mid[1] << 8, 0)
+        root = mid[2]
+        nodes = {i + 1: (mid[3 + i * 3], mid[4 + i * 3], mid[5 + i * 3])
+                 for i in range((len(mid) - 3) // 3)}
         chain = nodes[root]
         self.assertEqual(chain[0], 60)                 # 链节点
         op, lo, hi = nodes[chain[1]]
@@ -417,6 +418,43 @@ class TestLiteral16BitS1_4(unittest.TestCase):
         # 数组大小 600 曾被截成 88；600 元素可寻址
         self.assertEqual(
             support.selfhost("arr a, 600; a[599] = 7; a[599]").strip(), "7")
+
+
+
+class TestPoolU16S1_5(unittest.TestCase):
+    """S1-5：池条数/池长/字符串 token 长度 均为 u16（旧实现 1 字节，限死 255）。"""
+
+    def test_long_strings(self):
+        for n in (255, 256, 300, 500, 1000):
+            with self.subTest(n=n):
+                got = support.selfhost('"' + "a" * n + '"').strip()
+                self.assertEqual(len(got), n)
+                self.assertEqual(got, "a" * n)
+
+    def test_lex_string_length_u16(self):
+        src = '"' + "b" * 300 + '"'
+        raw = api.run_assembly(
+            IMGS["boot-lex2.hj"],
+            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
+        ).encode("latin-1")
+        self.assertEqual(raw[0], 4)
+        self.assertEqual(raw[1] | raw[2] << 8, 300)     # u16le
+        self.assertEqual(raw[3:3 + 300], b"b" * 300)
+        self.assertEqual(raw[3 + 300], 0)
+
+    def test_parse_pool_length_u16(self):
+        src = '"' + "c" * 400 + '"'
+        lx = api.run_assembly(
+            IMGS["boot-lex2.hj"],
+            input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode(),
+        ).encode("latin-1")
+        mid = api.run_assembly(
+            IMGS["boot-parse2.hj"],
+            input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx,
+        ).encode("latin-1")
+        self.assertEqual(mid[0] | mid[1] << 8, 1)       # 池条数 u16
+        self.assertEqual(mid[2] | mid[3] << 8, 400)     # 池长 u16
+        self.assertEqual(mid[4:4 + 400], b"c" * 400)
 
 
 if __name__ == "__main__":

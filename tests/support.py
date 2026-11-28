@@ -54,12 +54,12 @@ def _selfhost_images():
 def split_pool(blob: bytes):
     if not blob:
         return [], b""
-    n = blob[0]
-    p = 1
+    n = blob[0] | blob[1] << 8
+    p = 2
     pool = []
     for _ in range(n):
-        ln = blob[p]
-        p += 1
+        ln = blob[p] | blob[p + 1] << 8
+        p += 2
         pool.append(blob[p:p + ln].decode("latin-1"))
         p += ln
     return pool, blob[p:]
