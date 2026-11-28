@@ -48,14 +48,16 @@ class TestDecompileFloat(unittest.TestCase):
         self.assertEqual(run(text).split(), run(src).split())
 
 
-class TestDecompileHonestFailure(unittest.TestCase):
-    def test_getbyte_still_fails_honestly(self):
-        from hj.errors import HJError
-        image, _ = api.compile_text(
-            "定义 主():\n    甲 = 串读(1)\n    乙 = 取字(甲, 0)\n    印(乙)\n"
-        )
-        with self.assertRaises(HJError):
-            decompile(image)  # 取字 的 加+载字 形状尚未识别，诚实报错
+class TestDecompileGetByte(unittest.TestCase):
+    def test_getbyte_roundtrip(self):
+        src = "定义 主():\n    甲 = 串读(2)\n    乙 = 取字(甲, 1)\n    印(乙)\n"
+        image, _ = api.compile_text(src)
+        from hj.codegen_hj import to_hj
+        text = to_hj(decompile(image))
+        self.assertIn("取字(甲, 1)", text)
+        from hj import api as api2
+        self.assertEqual(api2.run_text(text, input_bytes=b"AB").strip(),
+                         api2.run_text(src, input_bytes=b"AB").strip())
 
 
 if __name__ == "__main__":

@@ -315,6 +315,17 @@ class Decompiler:
         if ins is None:
             return None
 
+        # 取字(串, 下标)：加 addr,base,idx ; 载字 addr,[addr+0]
+        if ins.mnem == "加":
+            i2 = self.at(self.next_addr(pc))
+            if (i2 and i2.mnem == "载字" and i2.rs1 == ins.rd and i2.rd == ins.rd
+                    and i2.imm == 0):
+                node = A.Call(name="取字",
+                              args=[self.exprs.get(ins.rs1), self.exprs.get(ins.rs2)],
+                              line=0)
+                self.exprs[ins.rd] = node
+                return ("expr", node, self.next_addr(i2.addr))
+
         # 运行时 接：载 len1,#0 起头的「测长×2 + 分配 + 拷贝×2 + 补 NUL」模板
         if ins.mnem == "载" and ins.imm == 0:
             hit = self._try_concat(pc)
