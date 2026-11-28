@@ -35,6 +35,25 @@ class VarDecl(Node):
 
 
 @dataclass
+class ArrayDecl(Node):
+    name: str = ""
+    size: Any = None
+
+
+@dataclass
+class Index(Node):
+    value: Any = None
+    index: Any = None
+
+
+@dataclass
+class IndexAssign(Node):
+    name: str = ""
+    index: Any = None
+    value: Any = None
+
+
+@dataclass
 class Assign(Node):
     name: str = ""
     value: Any = None
@@ -131,6 +150,13 @@ def to_obj(node: Any) -> Any:
         }
     if isinstance(node, VarDecl):
         return {"kind": "VarDecl", "name": node.name, "value": to_obj(node.value)}
+    if isinstance(node, ArrayDecl):
+        return {"kind": "ArrayDecl", "name": node.name, "size": to_obj(node.size)}
+    if isinstance(node, Index):
+        return {"kind": "Index", "value": to_obj(node.value), "index": to_obj(node.index)}
+    if isinstance(node, IndexAssign):
+        return {"kind": "IndexAssign", "name": node.name,
+                "index": to_obj(node.index), "value": to_obj(node.value)}
     if isinstance(node, Assign):
         return {"kind": "Assign", "name": node.name, "value": to_obj(node.value)}
     if isinstance(node, If):

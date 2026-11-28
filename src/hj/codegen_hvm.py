@@ -124,6 +124,12 @@ class CodeGen:
         if isinstance(stmt, A.Assign):
             self.frame.declare(stmt.name, stmt.line)
             return
+        if isinstance(stmt, A.ArrayDecl):
+            self.frame.declare(stmt.name, stmt.line)
+            return
+        if isinstance(stmt, A.IndexAssign):
+            self.frame.declare(stmt.name, stmt.line)
+            return
         if isinstance(stmt, A.If):
             for s in stmt.then:
                 self.collect(s)
@@ -184,6 +190,31 @@ class CodeGen:
             self.frame.declare(stmt.name, stmt.line)
             self.store_var(stmt.name, reg, stmt.line)
             self.ra.free(reg)
+            return
+        if isinstance(stmt, A.ArrayDecl):
+            # 槽位存基址：size × 4 字节 → 分配 → 存槽
+            size = self.expr(stmt.size)
+            self.frame.declare(stmt.name, stmt.line)
+            base = self.ra.alloc(stmt.line)
+            self.emit(f"乘即 {R[base]}, {R[size]}, #4")
+            self.emit(f"分配 {R[base]}, {R[base]}")
+            self.store_var(stmt.name, base, stmt.line)
+            self.ra.free(size)
+            self.ra.free(base)
+            return
+        if isinstance(stmt, A.IndexAssign):
+            # 名[下标] = 值 → 地址 = 基址 + 下标×4；存 [地址+0], 值
+            self.frame.declare(stmt.name, stmt.line)
+            idx = self.expr(stmt.index)
+            addr = self.ra.alloc(stmt.line)
+            base = self.load_var(stmt.name, stmt.line)
+            self.emit(f"乘即 {R[idx]}, {R[idx]}, #4")
+            self.emit(f"加 {R[addr]}, {R[base]}, {R[idx]}")
+            val = self.expr(stmt.value)
+            self.emit(f"存 [{R[addr]}+0], {R[val]}")
+            for r in (idx, addr, base, val):
+                if r is not None:
+                    self.ra.free(r)
             return
         if isinstance(stmt, A.Return):
             if stmt.value is None:
@@ -290,6 +321,19 @@ class CodeGen:
             if right != left:
                 self.free_if_temp(right)
             return left
+        if isinstance(node, A.Index):
+            # 名[下标] → 地址 = 基址 + 下标×4；取 → 寄存器
+            if not isinstance(node.value, A.Name):
+                raise HJError("数组下标只支持名字基址", node.line)
+            idx = self.expr(node.index)
+            base = self.load_var(node.value.id, node.line)
+            addr = self.ra.alloc(node.line)
+            self.emit(f"乘即 {R[idx]}, {R[idx]}, #4")
+            self.emit(f"加 {R[addr]}, {R[base]}, {R[idx]}")
+            self.emit(f"取 {R[addr]}, [{R[addr]}+0]")
+            self.ra.free(idx)
+            self.ra.free(base)
+            return addr
         if isinstance(node, A.UnaryOp) and node.op in UNARY:
             val = self.expr(node.operand)
             if node.op == "-":
@@ -321,6 +365,13 @@ class CodeGen:
         变量已在内存帧里，调用不会覆盖它们；需要保存的只有活跃临时寄存器
         （被调方会复用 午–亥）。返回值先挪到新临时寄存器，再恢复被保存的临时值。
         """
+        if node.name == "释放":
+            # 内置：释放(数组名) → 载出基址，发 释放
+            base = self.load_var(node.args[0].id, node.line)
+            self.emit(f"释放 {R[base]}")
+            self.ra.free(base)
+            return self.ra.alloc(node.line)  # 无返回值；占位 0 寄存器
+
         args = [self.expr(arg) for arg in node.args]
 
         live_temps = self.ra.live_temps()

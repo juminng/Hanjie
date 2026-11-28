@@ -60,6 +60,19 @@ class TestSymbolSuggest(unittest.TestCase):
         rc, out, _ = run_ime("suggest", "求和")
         self.assertEqual(rc, 0)
 
+    def test_context_stats_boost(self):
+        """真实语料共现：在「若」之后，「断」应被加权提前。"""
+        import sys
+        sys.path.insert(0, str(ROOT / "tools"))
+        from hj_ime import suggest
+
+        plain = [it["命令词"] for _, _, it in suggest("d", None, 30)]
+        ctx = [it["命令词"] for _, _, it in suggest("d", "若", 30)]
+        self.assertIn("断", plain)
+        self.assertIn("断", ctx)
+        self.assertLess(ctx.index("断"), plain.index("断"),
+                        "语料共现应把「断」提前（若 之后常见）")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -221,6 +221,8 @@ def _parse_operand(text: str, line: int) -> tuple:
             raise HJError(str(exc), line) from None
     if s.startswith("#"):
         body = s[1:].strip()
+        if re.fullmatch(r"[+-]?\d+\.\d+([eE][+-]?\d+)?", body):
+            return ("float", _fbits(float(body)))
         if not _NUM_RE.fullmatch(body):
             raise HJError(f"立即数格式错误: {s}", line)
         val = int(body, 0)
@@ -235,6 +237,12 @@ def _parse_operand(text: str, line: int) -> tuple:
     if re.fullmatch(r"[^\s,:\[\]\"#]+", s):
         return ("label", s)
     raise HJError(f"无法解析操作数: {s}", line)
+
+
+def _fbits(f: float) -> int:
+    """float → IEEE 754 位型（32 位）。"""
+    import struct
+    return struct.unpack("<I", struct.pack("<f", f))[0]
 
 
 def _reg(op: tuple, line: int, what: str) -> int:
@@ -263,6 +271,14 @@ def _parse_instruction(
     if mnem == "载":
         if len(ops) != 2 or ops[0][0] != "reg" or ops[1][0] != "imm":
             raise HJError("用法：载 寄存器, #立即数", line)
+        p.rd = ops[0][1]
+        p.value = ops[1][1]
+        return p
+
+    if mnem == "载浮":
+        # 载浮 寄存器, #浮点字面量（存 IEEE 754 位型）或 #位型整数
+        if len(ops) != 2 or ops[0][0] != "reg" or ops[1][0] not in ("imm", "float"):
+            raise HJError("用法：载浮 寄存器, #浮点字面量", line)
         p.rd = ops[0][1]
         p.value = ops[1][1]
         return p
@@ -333,6 +349,11 @@ def _parse_data_op(
                 raise HJError(f"「{mnem}」不接受字符串", line)
             p.value = _pool_index(pool, val)
             return p
+        if kind == "float":
+            if mnem != "载浮":
+                raise HJError(f"「{mnem}」不接受浮点字面量（只有载浮可以）", line)
+            p.value = val
+            return p
         if kind != "imm":
             raise HJError(f"「{mnem}」需要立即数或字符串", line)
         p.value = val
@@ -401,7 +422,7 @@ def _wanted_size(p: Pending, labels: dict[str, int]) -> int:
         return 1 if 0 <= labels[p.target] <= isa.IMM9_MAX else 2
     if p.mnem == "印串":
         return 1
-    if p.mnem == "载" or p.mnem in isa.MEM_OPS:
+    if p.mnem in ("载", "载浮", "分配") or p.mnem in isa.MEM_OPS:
         if -0x80000000 <= p.value <= 0xFFFFFFFF and not 0 <= p.value <= isa.IMM9_MAX:
             return 2
     if p.mnem in isa.SIGNED_IMM9:

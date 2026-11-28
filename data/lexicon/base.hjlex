@@ -69,3 +69,14 @@
 {"id": "Q.~", "form": "~", "cls": "Q", "slot": "src.op", "code": "~", "sense": "按位取反", "status": "active"}
 {"id": "Q.<<", "form": "<<", "cls": "Q", "slot": "src.op", "code": "<<", "sense": "左移", "status": "active"}
 {"id": "Q.>>", "form": ">>", "cls": "Q", "slot": "src.op", "code": ">>", "sense": "右移", "status": "active"}
+{"id": "I.载浮", "form": "载浮", "cls": "I", "slot": "asm.op", "code": "0x30", "sense": "HVM 指令 载浮（存 IEEE 754 位型）", "status": "active"}
+{"id": "I.加浮", "form": "加浮", "cls": "I", "slot": "asm.op", "code": "0x31", "sense": "HVM 指令 加浮", "status": "active"}
+{"id": "I.减浮", "form": "减浮", "cls": "I", "slot": "asm.op", "code": "0x32", "sense": "HVM 指令 减浮", "status": "active"}
+{"id": "I.乘浮", "form": "乘浮", "cls": "I", "slot": "asm.op", "code": "0x33", "sense": "HVM 指令 乘浮", "status": "active"}
+{"id": "I.除浮", "form": "除浮", "cls": "I", "slot": "asm.op", "code": "0x34", "sense": "HVM 指令 除浮（IEEE 语义，除零得 ±inf/NaN）", "status": "active"}
+{"id": "I.比浮", "form": "比浮", "cls": "I", "slot": "asm.op", "code": "0x35", "sense": "HVM 指令 比浮（置 Z/L/G）", "status": "active"}
+{"id": "I.化整", "form": "化整", "cls": "I", "slot": "asm.op", "code": "0x36", "sense": "HVM 指令 化整（向零截断）", "status": "active"}
+{"id": "I.化浮", "form": "化浮", "cls": "I", "slot": "asm.op", "code": "0x37", "sense": "HVM 指令 化浮（整数转浮点）", "status": "active"}
+{"id": "I.分配", "form": "分配", "cls": "I", "slot": "asm.op", "code": "0x40", "sense": "HVM 指令 分配（堆顶向下分配 n 字节，返回地址）", "status": "active"}
+{"id": "I.释放", "form": "释放", "cls": "I", "slot": "asm.op", "code": "0x41", "sense": "HVM 指令 释放（v1 占位，地址软校验）", "status": "active"}
+{"id": "S.数组", "form": "数组", "cls": "S", "slot": "src.stmt", "code": "数组", "sense": "数组声明：数组 名, 元素个数", "status": "active"}

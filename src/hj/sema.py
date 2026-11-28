@@ -68,6 +68,18 @@ class Analyzer:
             self._check_expr(stmt.value, scope, funcs)
             scope.add(stmt.name)
             return
+        if isinstance(stmt, A.ArrayDecl):
+            if stmt.name in funcs:
+                raise HJError(f"不能用函数名做数组名: {stmt.name}", stmt.line)
+            self._check_expr(stmt.size, scope, funcs)
+            scope.add(stmt.name)
+            return
+        if isinstance(stmt, A.IndexAssign):
+            if stmt.name not in scope:
+                raise HJError(f"数组未声明: {stmt.name}", stmt.line)
+            self._check_expr(stmt.index, scope, funcs)
+            self._check_expr(stmt.value, scope, funcs)
+            return
         if isinstance(stmt, A.If):
             self._check_expr(stmt.cond, scope, funcs)
             self._check_block(stmt.then, scope, funcs, in_entry)
@@ -133,6 +145,12 @@ class Analyzer:
                 )
             raise HJError(f"未定义的变量: {node.id}", node.line)
         if isinstance(node, A.Call):
+            if node.name in ("释放",):
+                if len(node.args) != 1 or not isinstance(node.args[0], A.Name):
+                    raise HJError("释放(名)：需要一个数组名做参数", node.line)
+                if node.args[0].id not in scope:
+                    raise HJError(f"数组未声明: {node.args[0].id}", node.line)
+                return
             if node.name not in funcs:
                 raise HJError(f"未定义的函数: {node.name}", node.line)
             want = len(funcs[node.name].params)
@@ -147,6 +165,10 @@ class Analyzer:
         if isinstance(node, A.BinOp):
             self._check_expr(node.left, scope, funcs)
             self._check_expr(node.right, scope, funcs)
+            return
+        if isinstance(node, A.Index):
+            self._check_expr(node.value, scope, funcs)
+            self._check_expr(node.index, scope, funcs)
             return
         if isinstance(node, A.UnaryOp):
             self._check_expr(node.operand, scope, funcs)

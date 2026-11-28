@@ -121,6 +121,8 @@ class Parser:
                 return A.Continue(line=tok.line)
             if word == "印":
                 return self.parse_print()
+            if word == "数组":
+                return self.parse_array_decl()
             if word == "否":
                 raise HJError("「否」必须紧跟在 若 的块之后", tok.line, tok.col)
             if word == "定义":
@@ -137,9 +139,32 @@ class Parser:
             self.expect("NEWLINE")
             return A.Assign(name=name, value=value, line=tok.line)
 
+        if (
+            tok.kind == "NAME"
+            and self.peek(1).kind == "OP"
+            and self.peek(1).value == "["
+        ):
+            # 名[下标] = 值
+            name = self.advance().value
+            self.advance()  # '['
+            index = self.parse_expression()
+            self.expect("OP", "]")
+            self.expect("OP", "=")
+            value = self.parse_expression()
+            self.expect("NEWLINE")
+            return A.IndexAssign(name=name, index=index, value=value, line=tok.line)
+
         expr = self.parse_expression()
         self.expect("NEWLINE")
         return A.ExprStmt(expr=expr, line=tok.line)
+
+    def parse_array_decl(self) -> A.ArrayDecl:
+        tok = self.expect("KW", "数组")
+        name = self.expect("NAME").value
+        self.expect("OP", ",")
+        size = self.parse_expression()
+        self.expect("NEWLINE")
+        return A.ArrayDecl(name=name, size=size, line=tok.line)
 
     def parse_return(self) -> A.Return:
         tok = self.expect("KW", "返")
@@ -267,6 +292,11 @@ class Parser:
                         args.append(self.parse_expression())
                 self.expect("OP", ")")
                 return A.Call(name=name, args=args, line=tok.line)
+            if self.at("OP", "["):
+                self.advance()
+                index = self.parse_expression()
+                self.expect("OP", "]")
+                return A.Index(value=A.Name(id=name, line=tok.line), index=index, line=tok.line)
             return A.Name(id=name, line=tok.line)
         if tok.kind == "OP" and tok.value == "(":
             self.advance()

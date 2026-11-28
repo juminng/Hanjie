@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HINTS = ROOT / "build" / "reports" / "_hint" / "hints.json"
 SYMBOLS = ROOT / "build" / "reports" / "_hint" / "symbols.json"
+CONTEXT = ROOT / "build" / "reports" / "_hint" / "context.json"
 USAGE = Path.home() / "AppData" / "Roaming" / "HanJie" / "usage.json"
 
 # ---------------------------------------------------------------- 全半角
@@ -99,12 +100,24 @@ def strength(q: str, item: dict) -> float:
     return 0.0
 
 
+def load_context() -> dict:
+    if CONTEXT.exists():
+        try:
+            return json.loads(CONTEXT.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            return {}
+    return {}
+
+
 def suggest(query: str, context: str | None = None, limit: int = 8):
     q = (query or "").strip()
     if not q:
         return []
     usage = load_usage()
+    ctx = load_context()
     freq, after, recent = usage.get("freq", {}), usage.get("after", {}), usage.get("recent", [])
+    follow = ctx.get("after", {}).get(context, {}) if context else {}
+    total = sum(follow.values()) or 1
     out = []
     for it in load_items():
         s = strength(q, it)
@@ -114,6 +127,9 @@ def suggest(query: str, context: str | None = None, limit: int = 8):
         score = s * 2 + float(it.get("热度") or 0) / 10.0
         if context and context in (str(it.get("限定词") or ""), str(it.get("母集") or "")):
             score += 2.0
+        # 真实语料共现加成：该词确实常跟在上下文之后
+        if cmd in follow:
+            score += 1.5 * follow[cmd] / total * 10
         # 个人习惯加成：词频（对数）+ 上下文共现（对数）
         if cmd in freq:
             score += 1.0 + 0.5 * min(6, freq[cmd]) / 6

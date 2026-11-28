@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import io
+import struct
 import sys
 from dataclasses import dataclass
 
@@ -17,6 +18,14 @@ MASK32 = 0xFFFFFFFF
 STACK_LIMIT = 65536
 DEFAULT_MEM = 1 << 16
 DEFAULT_STEP_LIMIT = 10_000_000
+
+
+def _fpack(f: float) -> int:
+    return struct.unpack("<I", struct.pack("<f", f))[0]
+
+
+def _funpack(bits: int) -> float:
+    return struct.unpack("<f", struct.pack("<I", bits & MASK32))[0]
 
 
 def s32(value: int) -> int:
@@ -53,6 +62,7 @@ class VM:
             raise HJVMError(f"入口地址无效: {entry}")
         self.entry = entry
         self.mem = bytearray(mem_size)
+        self.heap_top = mem_size  # 堆顶从内存上端向下分配
         self.step_limit = step_limit
         self.trace = trace
         self.regs = [0] * len(isa.REGS)
@@ -187,6 +197,58 @@ class VM:
             return nxt
         if m == "存半":
             self.store_bytes(r[ins.rs1] + ins.imm, 2, r[ins.rd], "存半")
+            return nxt
+        if m == "载浮":
+            r[ins.rd] = ins.imm & MASK32  # 位型
+            return nxt
+        if m == "加浮":
+            r[ins.rd] = _fpack(_funpack(r[ins.rs1]) + _funpack(r[ins.rs2]))
+            return nxt
+        if m == "减浮":
+            r[ins.rd] = _fpack(_funpack(r[ins.rs1]) - _funpack(r[ins.rs2]))
+            return nxt
+        if m == "乘浮":
+            r[ins.rd] = _fpack(_funpack(r[ins.rs1]) * _funpack(r[ins.rs2]))
+            return nxt
+        if m == "除浮":
+            a, b = _funpack(r[ins.rs1]), _funpack(r[ins.rs2])
+            try:
+                v = a / b
+            except ZeroDivisionError:
+                v = float("nan") if a == 0 else float("inf") if (a > 0) == (b >= 0) else float("-inf")
+            except OverflowError:
+                v = float("inf") if (a > 0) == (b > 0) else float("-inf")
+            r[ins.rd] = _fpack(v)
+            return nxt
+        if m == "比浮":
+            a, b = _funpack(r[ins.rs1]), _funpack(r[ins.rs2])
+            self.z = a == b
+            self.l = a < b
+            self.g = a > b  # NaN 参与时三者全为 False（IEEE 语义）
+            return nxt
+        if m == "化整":
+            f = _funpack(r[ins.rs1])
+            if f != f or f in (float("inf"), float("-inf")) or not (-2 ** 31 <= f < 2 ** 31):
+                raise HJVMError(f"化整 数值不可表示: {f}")
+            r[ins.rd] = int(f) & MASK32  # 向零截断
+            return nxt
+        if m == "化浮":
+            r[ins.rd] = _fpack(float(s32(r[ins.rs1])))
+            return nxt
+        if m == "分配":
+            n = r[ins.rs1] & 0x7FFFFFFF  # 尺寸按非负解释
+            self.heap_top -= n
+            if self.heap_top < 0:
+                raise HJVMError("堆空间耗尽（分配越界）")
+            # 堆与栈对撞检测：栈顶（太极）超过堆顶即视为冲突
+            if self.heap_top < self.regs[isa.STACK_PTR]:
+                raise HJVMError("堆与栈对撞（内存不足）")
+            r[ins.rd] = self.heap_top
+            return nxt
+        if m == "释放":
+            # v1 占位：无空闲链表，标记语义留 P2；地址合法性只做软校验
+            if not 0 <= r[ins.rs1] < len(self.mem):
+                raise HJVMError(f"释放 的地址无效: {r[ins.rs1]}")
             return nxt
         if m == "除":
             a, b = s32(r[ins.rs1]), s32(r[ins.rs2])

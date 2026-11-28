@@ -33,6 +33,7 @@ WEIGHT = {
     "关键字": 10, "运算符": 10, "分隔符": 6, "字面量": 8, "内置函数": 7, "内置类型": 7,
     "内置异常": 5, "特殊方法": 4, "语法构造": 9, "标准库模块": 3, "标识符": 3,
     "标准库API": 3, "数理化": 2, "作用域层级": 5, "软关键字": 5, "内置常量": 5,
+    "汉界关键字": 12, "汉界运算符": 11,
     "关键字：控制流": 10, "关键字：类型与对象": 10, "关键字：修饰与说明符": 9,
     "运算符与分隔符": 10, "字面量与预处理指令": 7, "语句与语法构造": 9,
     "词法：标准库头文件与命名空间": 3, "现代 C++（C++20/23）": 4,
@@ -92,6 +93,32 @@ def main():
             keep["来源"] += "＋C++"
         else:
             by_cmd[r["命令词"]] = r
+
+    # 汉界语言自身的词（词典 src.stmt / src.op）必须进库——它们是输入的第一对象
+    lex_path = ROOT / "data" / "lexicon" / "base.hjlex"
+    if lex_path.exists():
+        for line in lex_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            d = json.loads(line)
+            if d.get("slot") == "src.stmt":
+                r = {"命令词": d["form"], "中文翻译": d.get("sense", ""),
+                     "名称": "", "母集": "汉界关键字", "子分类": "语句",
+                     "限定词": "控制流", "提示词": d.get("sense", ""),
+                     "种类": "关键字", "来源": "汉界"}
+            elif d.get("slot") == "src.op":
+                r = {"命令词": d["form"], "中文翻译": d.get("sense", ""),
+                     "名称": "", "母集": "汉界运算符", "子分类": "运算",
+                     "限定词": "运算", "提示词": d.get("sense", ""),
+                     "种类": "运算符", "来源": "汉界"}
+            else:
+                continue
+            if r["命令词"] in by_cmd:
+                keep = by_cmd[r["命令词"]]
+                keep["母集"] = r["母集"]
+                keep["来源"] = "汉界＋" + keep["来源"]
+            else:
+                by_cmd[r["命令词"]] = r
 
     out = []
     for cmd, r in by_cmd.items():

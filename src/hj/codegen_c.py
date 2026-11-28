@@ -209,8 +209,13 @@ class CodeGenC:
         if isinstance(node, A.UnaryOp) and node.op in ("-", "~"):
             return f"({node.op}{self.expr(node.operand, m)})"
         if isinstance(node, A.Call):
+            if node.name == "释放":
+                raise HJError("子集外：数组尚未接入 C 桥接", getattr(node, "line", 0))
             args = ", ".join(self.expr(a, m) for a in node.args)
             return f"{self.cname[node.name]}({args})" if args else f"{self.cname[node.name]}()"
+        if isinstance(node, (A.ArrayDecl, A.Index, A.IndexAssign)):
+            raise HJError("子集外：数组尚未接入 C 桥接（语言层已完成，桥接待接线）",
+                          getattr(node, "line", 0))
         raise HJError(f"子集外：表达式 {type(node).__name__}", getattr(node, "line", 0))
 
 
