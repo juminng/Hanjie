@@ -53,10 +53,11 @@ class Converter:
             if isinstance(node, ast.FunctionDef) and node.name.startswith(HELPER_PREFIX):
                 continue
             if isinstance(node, (ast.Import, ast.ImportFrom)):
-                # 只允许辅助函数用的 import sys
-                if isinstance(node, ast.Import) and [a.name for a in node.names] == ["sys"]:
+                # 只允许辅助函数用的 import sys / struct
+                if (isinstance(node, ast.Import)
+                        and all(a.name in ("sys", "struct") for a in node.names)):
                     continue
-                _err(node, "模块顶层只能是函数定义（只允许 import sys 供辅助函数）")
+                _err(node, "模块顶层只能是函数定义（只允许 import sys/struct 供辅助函数）")
             if isinstance(node, ast.FunctionDef):
                 body.append(self.func(node))
                 continue
@@ -214,7 +215,7 @@ class Converter:
             return A.Index(value=A.Name(id=node.value.id, line=node.lineno),
                            index=self.expr(node.slice), line=node.lineno)
         if isinstance(node, ast.BinOp):
-            op = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*",
+            op = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/",
                   ast.BitAnd: "&", ast.BitOr: "|", ast.BitXor: "^",
                   ast.RShift: ">>"}.get(type(node.op))
             if op is None:
@@ -255,6 +256,8 @@ class Converter:
             )
         if name == "_hj_shl" and len(args) == 2:
             return A.BinOp(op="<<", left=args[0], right=args[1], line=node.lineno)
+        if name == "_hj_f32" and len(args) == 1:
+            return args[0]  # float32 舍入包裹是转译细节，还原时透明剥掉
         if name == "_hj_free" and len(args) == 1:
             return A.Call(name="释放", args=args, line=node.lineno)
         if name in ("int", "float") and len(args) == 1:

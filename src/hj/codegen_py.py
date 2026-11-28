@@ -20,6 +20,11 @@ CMP = {"==": "==", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
 RESERVED_NAMES = {"print", "abs", "int", "float", "len", "str", "range"} | {"sys"}
 HELPER_PREFIX = "_hj_"
 
+HELPER_F32 = '''\
+def _hj_f32(x):
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+'''
+
 HELPER_SHIFT = '''\
 def _hj_shl(a, b):
     return ((a << (b & 31)) & 0xFFFFFFFF) - 0x100000000 if (a << (b & 31)) & 0x80000000 else (a << (b & 31)) & 0xFFFFFFFF
@@ -103,10 +108,17 @@ class CodeGenPy:
         program = self.program
         uses_div, uses_mod = self._scan_ops(program)
         needs = self._scan_needs(program)
-        if any(needs.values()):
+        self.floats = self._collect_floats(program)
+        self.uses_float = bool(self.floats) or self._any_float_literal(program)
+        if self.uses_float:
+            needs["f32"] = True
+        if any(needs.values()) or self.uses_float:
             self.lines.append("import sys")
+            if self.uses_float:
+                self.lines.append("import struct")
             self.lines.append("")
         for key, text in (
+            ("f32", HELPER_F32),
             ("shift", HELPER_SHIFT),
             ("alloc", HELPER_ALLOC),
             ("free", HELPER_FREE),
@@ -143,7 +155,7 @@ class CodeGenPy:
         """扫描用到哪些 I/O / 字符串辅助函数。"""
         needs = {"read": False, "readn": False, "byte": False,
                  "write": False, "concat": False, "puts": False,
-                 "shift": False, "alloc": False, "free": False}
+                 "shift": False, "alloc": False, "free": False, "f32": False}
         # 第一遍：收集堆串变量（与语句顺序无关）
         strheap: set[str] = set()
         stack: list = list(program.body)
@@ -221,6 +233,82 @@ class CodeGenPy:
                 stack.extend(node.body)
         self._strheap = strheap
         return needs
+
+    def _is_float(self, node, floats: set[str]) -> bool:
+        if isinstance(node, A.Literal):
+            return isinstance(node.value, float)
+        if isinstance(node, A.Name):
+            return node.id in floats
+        if isinstance(node, A.Call):
+            return node.name == "化浮"
+        if isinstance(node, A.BinOp):
+            return self._is_float(node.left, floats) or self._is_float(node.right, floats)
+        if isinstance(node, A.UnaryOp):
+            return self._is_float(node.operand, floats)
+        return False
+
+    def _collect_floats(self, program: A.Program) -> set[str]:
+        floats: set[str] = set()
+        stack: list = list(program.body)
+        while stack:
+            node = stack.pop()
+            if isinstance(node, A.Assign):
+                if self._is_float(node.value, floats):
+                    floats.add(node.name)
+                else:
+                    floats.discard(node.name)
+                stack.append(node.value)
+            elif isinstance(node, A.BinOp):
+                stack.extend([node.left, node.right])
+            elif isinstance(node, A.UnaryOp):
+                stack.append(node.operand)
+            elif isinstance(node, A.Call):
+                stack.extend(node.args)
+            elif isinstance(node, A.Print):
+                stack.append(node.arg)
+            elif isinstance(node, A.If):
+                stack.extend([node.cond, *node.then, *(node.orelse or [])])
+            elif isinstance(node, A.While):
+                stack.extend([node.cond, *node.body])
+            elif isinstance(node, A.Return) and node.value is not None:
+                stack.append(node.value)
+            elif isinstance(node, A.ExprStmt):
+                stack.append(node.expr)
+            elif isinstance(node, (A.Index, A.IndexAssign)):
+                stack.extend([node.value, node.index])
+            elif isinstance(node, A.ArrayDecl):
+                stack.append(node.size)
+            elif isinstance(node, A.FuncDef):
+                stack.extend(node.body)
+        return floats
+
+    def _any_float_literal(self, program: A.Program) -> bool:
+        stack: list = list(program.body)
+        while stack:
+            node = stack.pop()
+            if isinstance(node, A.Literal) and isinstance(node.value, float):
+                return True
+            if isinstance(node, A.FuncDef):
+                stack.extend(node.body)
+            elif isinstance(node, A.Assign):
+                stack.append(node.value)
+            elif isinstance(node, A.BinOp):
+                stack.extend([node.left, node.right])
+            elif isinstance(node, A.UnaryOp):
+                stack.append(node.operand)
+            elif isinstance(node, A.Call):
+                stack.extend(node.args)
+            elif isinstance(node, A.Print):
+                stack.append(node.arg)
+            elif isinstance(node, A.Return) and node.value is not None:
+                stack.append(node.value)
+            elif isinstance(node, A.If):
+                stack.extend([node.cond, *node.then, *(node.orelse or [])])
+            elif isinstance(node, A.While):
+                stack.extend([node.cond, *node.body])
+            elif isinstance(node, A.ExprStmt):
+                stack.append(node.expr)
+        return False
 
     def _scan_ops(self, program: A.Program) -> tuple[bool, bool]:
         div = mod = False
@@ -361,6 +449,11 @@ class CodeGenPy:
     def cond(self, node) -> str:
         if not isinstance(node, A.Compare):
             raise HJError("条件必须是比较表达式（子集不产生布尔值）", node.line)
+        if (self._is_float(node.left, self.floats)
+                or self._is_float(node.right, self.floats)):
+            left = f"_hj_f32({self.expr(node.left)})"
+            right = f"_hj_f32({self.expr(node.right)})"
+            return f"({left} {CMP[node.op]} {right})"
         return (
             f"({self.expr(node.left)} {CMP[node.op]} {self.expr(node.right)})"
         )
@@ -370,13 +463,20 @@ class CodeGenPy:
             if isinstance(node.value, str):
                 return json.dumps(node.value, ensure_ascii=False)
             if isinstance(node.value, float):
-                return repr(node.value)
+                return f"_hj_f32({node.value!r})"
             if not isinstance(node.value, int) or isinstance(node.value, bool):
                 raise HJError(f"子集外：字面量 {node.value!r}", node.line)
             return str(node.value)
         if isinstance(node, A.Name):
             return node.id
         if isinstance(node, A.BinOp):
+            # 浮点：每个操作数与结果都按 float32 舍入（对齐 HVM 的位型语义）
+            if self._is_float(node.left, self.floats) or self._is_float(node.right, self.floats):
+                if node.op not in ("+", "-", "*", "/"):
+                    raise HJError(f"子集外：浮点运算符 {node.op}", node.line)
+                left = f"_hj_f32({self.expr(node.left)})"
+                right = f"_hj_f32({self.expr(node.right)})"
+                return f"_hj_f32({left} {node.op} {right})"
             if node.op == "/":
                 return f"_hj_div({self.expr(node.left)}, {self.expr(node.right)})"
             if node.op == "%":
@@ -406,7 +506,7 @@ class CodeGenPy:
             if node.name == "化整":
                 return f"int({self.expr(node.args[0])})"
             if node.name == "化浮":
-                return f"float({self.expr(node.args[0])})"
+                return f"_hj_f32(float({self.expr(node.args[0])}))"
             args = ", ".join(self.expr(a) for a in node.args)
             return f"{node.name}({args})"
         if isinstance(node, A.Index):
