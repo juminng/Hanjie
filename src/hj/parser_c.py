@@ -19,7 +19,7 @@ TOKEN_RE = re.compile(
   | (?P<pp>\#[^\n]*)
   | (?P<comment>/\*.*?\*/|//[^\n]*)
   | (?P<str>"(?:\\.|[^"\\])*")
-  | (?P<float>\d+\.\d+(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)
+  | (?P<float>\d+\.\d+(?:[eE][+-]?\d+)?[fF]?|\d+[eE][+-]?\d+[fF]?)
   | (?P<int>\d+)
   | (?P<ident>[A-Za-z_][A-Za-z0-9_]*)
   | (?P<punct><=|>=|==|!=|<<|>>|[(){}\[\],;=+\-*/%<>&|^~!])
@@ -503,7 +503,10 @@ class Parser:
             return A.Literal(value=int(tok.value), line=tok.line)
         if tok.kind == "float":
             self.i += 1
-            return A.Literal(value=float(tok.value), line=tok.line)
+            text = tok.value
+            if text and text[-1] in "fF":
+                text = text[:-1]
+            return A.Literal(value=float(text), line=tok.line)
         if tok.kind == "str":
             self.i += 1
             return A.Literal(value=tok.value, line=tok.line)

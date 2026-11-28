@@ -337,7 +337,7 @@ class CodeGenC:
             if isinstance(node.value, str):
                 return c_quote(node.value)
             if isinstance(node.value, float):
-                return str(node.value)
+                return f"{node.value!r}f"  # f 后缀：字面量按 float32 舍入（对齐 HVM 位型）
             return str(node.value)
         if isinstance(node, A.Name):
             if node.id not in m:
