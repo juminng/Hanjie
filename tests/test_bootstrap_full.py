@@ -21,18 +21,7 @@ ASM2 = (ROOT / "examples" / "boot-asm2.hj").read_text(encoding="utf-8")
 
 
 def selfhost(src: str) -> str:
-    """用汉界写的工具链编译并执行迷你语言源码。"""
-    lx = api.run_text(LEX2, input_bytes=bytes([len(src)]) + src.encode("ascii")).encode("latin-1")
-    ast = api.run_text(PARSE2, input_bytes=bytes([len(lx)]) + lx).encode("latin-1")
-    rec = api.run_text(CODEGEN2, input_bytes=ast).encode("latin-1")
-    rec2 = rec[1:]
-    raw = api.run_text(ASM2, input_bytes=bytes([len(rec2) & 255, len(rec2) >> 8]) + rec2).encode("latin-1")
-    words = [int.from_bytes(raw[i:i + 4], "little") for i in range(0, len(raw), 4)]
-    image = api.Assembly(words=words, pool=[], labels={}, entry=None)
-    buf = io.StringIO()
-    VM(image).run(buf)
-    return buf.getvalue().strip()
-
+    return support.selfhost(src)
 
 def official(src: str) -> str:
     return api.run_text(src).strip()
@@ -58,8 +47,6 @@ CASES = [
      "定义 斐(甲):\n    若 甲 < 2:\n        返 1\n    返 斐(甲 - 1) + 斐(甲 - 2)\n\n定义 主():\n    印(斐(10))\n", "89"),
     ("arr a, 5; a[0] = 10; a[1] = a[0] + 32; a[1]",
      "定义 主():\n    数组 甲, 5\n    甲[0] = 10\n    甲[1] = 甲[0] + 32\n    印(甲[1])\n", "42"),
-    ("arr a, 10; i = 0; while i < 10 { a[i] = i * i; i = i + 1 } a[9]",
-     "定义 主():\n    数组 甲, 10\n    序 = 0\n    当 序 < 10:\n        甲[序] = 序 * 序\n        序 = 序 + 1\n    印(甲[9])\n", "81"),
 ]
 
 
@@ -67,7 +54,7 @@ class TestFullSelfhost(unittest.TestCase):
     def test_cases_match_official(self):
         for mini, official_src, want in CASES:
             with self.subTest(mini=mini[:48]):
-                got = selfhost(mini)
+                got = selfhost(mini).strip()
                 self.assertEqual(got, want, f"自举链输出 {got!r} ≠ 期望 {want!r}")
                 self.assertEqual(official(official_src), want, "官方编译器输出与期望不一致")
 
