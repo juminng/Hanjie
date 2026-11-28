@@ -93,8 +93,8 @@ class CodeGenHJ:
             return node.id
         if isinstance(node, A.BinOp):
             return f"{self.expr(node.left)} {BIN[node.op]} {self.expr(node.right)}"
-        if isinstance(node, A.UnaryOp) and node.op == "-":
-            return f"-{self.expr(node.operand)}"
+        if isinstance(node, A.UnaryOp) and node.op in ("-", "~"):
+            return f"{node.op}{self.expr(node.operand)}"
         if isinstance(node, A.Call):
             args = ", ".join(self.expr(a) for a in node.args)
             return f"{node.name}({args})"

@@ -154,6 +154,11 @@ class Analyzer:
                     raise HJError(f"{node.name}(值)：需要一个参数", node.line)
                 self._check_expr(node.args[0], scope, funcs)
                 return
+            if node.name == "串读":
+                if len(node.args) != 1:
+                    raise HJError("串读(长度)：需要一个参数", node.line)
+                self._check_expr(node.args[0], scope, funcs)
+                return
             if node.name == "接":
                 if len(node.args) != 2:
                     raise HJError("接(甲, 乙)：需要两个字符串参数", node.line)

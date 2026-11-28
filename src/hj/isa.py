@@ -111,6 +111,8 @@ OPS: dict[str, tuple[int, str]] = {
     # I/O（v1.50）：单字节流。读 到 EOF 返回 -1；写 输出低 8 位
     "读": (0x50, "rd"),
     "写": (0x51, "r1"),
+    # 动态字符串（v1.52）：0xA1 是 0x21|0x80 槽位，作为独立新操作码（只增不改）
+    "印址": (0xA1, "r1"),
 }
 
 # 可以放宽的助记符：宽码 = 基本码 | WIDE_FLAG
@@ -234,11 +236,16 @@ def decode(words: list[int], addr: int) -> Instr:
     code = word >> 24
     wide = bool(code & WIDE_FLAG)
     base = code & 0x7F if wide else code
-    entry = BY_CODE.get(base)
+    direct = BY_CODE.get(code)          # 完整 8 位直接命中（如 0xA1 印址）＝独立操作码
+    entry = direct
+    if entry is None:
+        entry = BY_CODE.get(base)
     if entry is None:
         raise HJDecodeError(f"非法操作码 0x{code:02X}（指令 {addr}）")
     mnem, form = entry
-    if wide and mnem not in WIDE_OPS:
+    if direct:
+        wide = False                    # 全码操作码不走宽形式逻辑
+    elif wide and mnem not in WIDE_OPS:
         raise HJDecodeError(f"「{mnem}」没有宽形式，却出现宽位（指令 {addr}）")
 
     rd = (word >> 19) & 0x1F

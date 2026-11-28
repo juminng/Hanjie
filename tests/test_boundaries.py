@@ -70,9 +70,9 @@ class TestBoundaries(unittest.TestCase):
 
     def test_deep_expression_runs_out_of_temps(self):
         # 右嵌套 1 + (1 + (1 + ...)) 每层都要占住左侧临时寄存器；
-        # 超过 6 层必须报错，而不是让寄存器被静默覆盖
+        # 临时池 r4–r21 共 18 个，超过必须报错，而不是让寄存器被静默覆盖
         expr = "1"
-        for _ in range(7):
+        for _ in range(19):
             expr = f"1 + ({expr})"
         src = f"定义 主():\n    甲 = {expr}\n    印(甲)\n"
         with self.assertRaises(HJError):

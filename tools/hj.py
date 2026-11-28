@@ -478,6 +478,16 @@ def cmd_cc(args) -> int:
     return 0
 
 
+def cmd_ccpp(args) -> int:
+    from hj.toolchain import find_cxx
+    cxx = find_cxx()
+    if not cxx:
+        print("未找到 C++ 编译器（HJ_CXX / PATH 的 g++、clang++、cl / %LOCALAPPDATA%\\hj-toolchain）")
+        return 1
+    print(cxx)
+    return 0
+
+
 def cmd_verify_c(args) -> int:
     paths = _expand_paths(args.paths)
     if not paths:
@@ -554,6 +564,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     cc = sub.add_parser("cc", help="打印本机找到的 C 编译器路径（找不到则退出码 1）")
     cc.set_defaults(func=cmd_cc)
+
+    cpp = sub.add_parser("ccpp", help="打印本机找到的 C++ 编译器路径（汉界 → C++ 编译验证；找不到则退出码 1）")
+    cpp.set_defaults(func=cmd_ccpp)
 
     vc = sub.add_parser("verify-c", help="C 产物五条离线验收（无需 C 编译器）")
     vc.add_argument("paths", nargs="+", help=".hj 文件列表（可用通配符由 shell 展开）")

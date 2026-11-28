@@ -86,3 +86,4 @@
 {"id": "I.比长", "form": "比长", "cls": "I", "slot": "asm.op", "code": "0x45", "sense": "HVM 指令 比长（64 位有符号比较，置 Z/L/G）", "status": "active"}
 {"id": "I.读", "form": "读", "cls": "I", "slot": "asm.op", "code": "0x50", "sense": "HVM 指令 读（从输入流读 1 字节，EOF 得 -1）", "status": "active"}
 {"id": "I.写", "form": "写", "cls": "I", "slot": "asm.op", "code": "0x51", "sense": "HVM 指令 写（输出低 8 位，latin-1 直通）", "status": "active"}
+{"id": "I.印址", "form": "印址", "cls": "I", "slot": "asm.op", "code": "0xA1", "sense": "HVM 指令 印址（打印内存中 NUL 结尾字符串）", "status": "active"}

@@ -24,8 +24,15 @@ PARAMS = isa.PARAM_REGS  # 0..3
 
 BIN_OF = {"加": "+", "减": "-", "乘": "*", "除": "/", "余": "%",
           "位与": "&", "位或": "|", "位异": "^", "左移": "<<", "右移": ">>"}
+FBIN_OF = {"加浮": "+", "减浮": "-", "乘浮": "*", "除浮": "/"}
+IMR_OF = {"加即": "+", "减即": "-", "乘即": "*"}
 # 代码生成用 INVERT[op] 跳到假分支，这里反推：跳转助记符 → 真实条件算符
 COND_OF = {"不等": "==", "等": "!=", "小等": ">", "大等": "<", "小": ">=", "大": "<="}
+
+
+def _f32(bits: int) -> float:
+    import struct
+    return struct.unpack("<f", struct.pack("<I", bits & 0xFFFFFFFF))[0]
 
 
 class Decompiler:
@@ -185,6 +192,31 @@ class Decompiler:
                 self.exprs[ins.rd] = A.Literal(value=_s32(ins.imm), line=0)
                 pc = self.next_addr(pc)
                 continue
+            if ins.mnem == "载浮":
+                self.exprs[ins.rd] = A.Literal(value=_f32(ins.imm), line=0)
+                pc = self.next_addr(pc)
+                continue
+            if ins.mnem in FBIN_OF:
+                left = self.exprs.get(ins.rs1)
+                right = self.exprs.get(ins.rs2)
+                self.exprs[ins.rd] = A.BinOp(op=FBIN_OF[ins.mnem], left=left, right=right, line=0)
+                pc = self.next_addr(pc)
+                continue
+            if ins.mnem in IMR_OF:
+                left = self.exprs.get(ins.rs1)
+                right = A.Literal(value=_s32(ins.imm), line=0)
+                self.exprs[ins.rd] = A.BinOp(op=IMR_OF[ins.mnem], left=left, right=right, line=0)
+                pc = self.next_addr(pc)
+                continue
+            if ins.mnem in ("化整", "化浮"):
+                arg = self.exprs.get(ins.rs1)
+                self.exprs[ins.rd] = A.Call(name=ins.mnem, args=[arg], line=0)
+                pc = self.next_addr(pc)
+                continue
+            if ins.mnem == "位反":
+                self.exprs[ins.rd] = A.UnaryOp(op="~", operand=self.exprs.get(ins.rs1), line=0)
+                pc = self.next_addr(pc)
+                continue
             if ins.mnem == "移":
                 if ins.rd == RET:
                     self.ret_set = True
@@ -224,10 +256,12 @@ class Decompiler:
                 stmts.append(A.Print(arg=A.Literal(value=self.asm.pool[ins.imm], line=0), line=0))
                 pc = self.next_addr(pc)
                 continue
-            if ins.mnem == "比":
+            if ins.mnem in ("比", "比浮"):
                 node, pc = self.parse_branch(pc)
                 stmts.append(node)
                 continue
+            if ins.mnem == "印址":
+                self.fail(pc, "「印址」反编译暂不支持（动态字符串 v1.52 已知限制）")
             if ins.mnem == "跳":
                 target = ins.imm
                 if self.loops:

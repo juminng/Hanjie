@@ -47,7 +47,9 @@ class RegAlloc:
 
     def __init__(self):
         self.temp_stack: list[int] = []
-        self.temp_free: list[int] = list(range(isa.TEMP_FIRST, isa.TEMP_LAST + 1))
+        # 临时池：r16–r21（午–亥）＋ r4–r15（保留区，v1.52 起作扩展临时池）。
+        # 调用点会把「活跃临时」全部压栈保存，两条池子的寄存器同等安全。
+        self.temp_free: list[int] = list(range(isa.TEMP_FIRST, isa.TEMP_LAST + 1)) + list(range(4, 16))
 
     def alloc(self, line: int = 0) -> int:
         if not self.temp_free:
@@ -101,6 +103,7 @@ class CodeGen:
         self.loops: list[tuple[str, str]] = []   # (续 的目标, 断 的目标)
         self.vars: dict[str, list[str]] = {}     # 函数名 → 帧槽变量名（供反编译恢复名字）
         self.str_const: dict[str, str] = {}      # 名字 → 编译期字符串值（v1 常量折叠）
+        self.strheap_vars: set[str] = set()      # 堆字符串（运行时地址）变量
         self.float_vars: set[str] = set()        # 浮点类型的变量名（语法收集）
 
     # ------------------------------------------------------------ 输出
@@ -169,12 +172,16 @@ class CodeGen:
         if isinstance(node, A.Name):
             if node.id in self.str_const:
                 return "str"
+            if node.id in self.strheap_vars:
+                return "strheap"
             if node.id in self.float_vars:
                 return "float"
             return "int"
         if isinstance(node, A.Call):
             if node.name == "接":
-                return "str"
+                return "strheap" if (self.fold_str(node) is None) else "str"
+            if node.name == "串读":
+                return "strheap"
             if node.name == "化整":
                 return "int"
             if node.name == "化浮":
@@ -202,10 +209,14 @@ class CodeGen:
                 folded = self.fold_str(node.value)
                 if folded is not None:
                     self.str_const[node.name] = folded
+                    self.strheap_vars.discard(node.name)
                 elif self.kind_of(node.value) == "float":
                     self.float_vars.add(node.name)
+                elif self.kind_of(node.value) == "strheap":
+                    self.strheap_vars.add(node.name)
                 else:
                     self.str_const.pop(node.name, None)
+                    self.strheap_vars.discard(node.name)
                     self.float_vars.discard(node.name)
             elif isinstance(node, A.IndexAssign):
                 if self.kind_of(node.value) == "float":
@@ -221,6 +232,7 @@ class CodeGen:
         self.frame = Frame(fd.params)
         self.loops = []
         self.str_const = {}
+        self.strheap_vars = set()
         self.float_vars = set()
         for stmt in fd.body:
             self.collect(stmt)
@@ -312,6 +324,11 @@ class CodeGen:
             folded = self.fold_str(arg)
             if folded is not None:
                 self.emit(f"印串 {quote(folded)}")
+                return
+            if self.kind_of(arg) == "strheap":
+                reg = self.expr(arg)
+                self.emit(f"印址 {R[reg]}")
+                self.ra.free(reg)
                 return
             reg = self.expr(arg)
             self.emit(f"印 {R[reg]}")
@@ -466,6 +483,99 @@ class CodeGen:
         if reg in self.ra.temp_stack:
             self.ra.free(reg)
 
+    # ------------------------------------------------------------ 堆字符串（v1.52）
+
+    def gen_str_read(self, n_reg: int, line: int) -> int:
+        """串读(n)：分配 n+1 字节，读 n 字节，补 NUL，返回堆地址寄存器。"""
+        base = self.ra.alloc(line)
+        sz = self.ra.alloc(line)
+        i = self.ra.alloc(line)
+        ch = self.ra.alloc(line)
+        addr = self.ra.alloc(line)
+        self.emit(f"移 {R[sz]}, {R[n_reg]}")
+        self.emit(f"加即 {R[sz]}, {R[sz]}, #1")
+        self.emit(f"分配 {R[base]}, {R[sz]}")
+        self.emit(f"载 {R[i]}, #0")
+        loop = self.new_label("串读")
+        done = self.new_label("串读尾")
+        self.label(loop)
+        self.emit(f"比 {R[i]}, {R[n_reg]}")
+        self.emit(f"大等 {done}")
+        self.emit(f"读 {R[ch]}")
+        self.emit(f"加 {R[addr]}, {R[base]}, {R[i]}")
+        self.emit(f"存字 [{R[addr]}+0], {R[ch]}")
+        self.emit(f"加即 {R[i]}, {R[i]}, #1")
+        self.emit(f"跳 {loop}")
+        self.label(done)
+        self.emit(f"载 {R[ch]}, #0")
+        self.emit(f"加 {R[addr]}, {R[base]}, {R[n_reg]}")
+        self.emit(f"存字 [{R[addr]}+0], {R[ch]}")
+        for r in (sz, i, ch, addr):
+            self.ra.free(r)
+        return base
+
+    def _scan_len(self, src: int, dst: int, line: int, ch: int):
+        """把 src 指向的 NUL 串长度计入 dst（dst 先清零）。"""
+        zr = self.ra.alloc(line)
+        self.emit(f"载 {R[dst]}, #0")
+        self.emit(f"载 {R[zr]}, #0")
+        loop = self.new_label("测长")
+        done = self.new_label("测长尾")
+        self.label(loop)
+        self.emit(f"载字 {R[ch]}, [{R[src]}+0]")
+        self.emit(f"比 {R[ch]}, {R[zr]}")
+        self.emit(f"等 {done}")
+        self.emit(f"加即 {R[dst]}, {R[dst]}, #1")
+        self.emit(f"加即 {R[src]}, {R[src]}, #1")
+        self.emit(f"跳 {loop}")
+        self.label(done)
+        self.ra.free(zr)
+
+    def _copy(self, src: int, dst: int, count: int, line: int, i: int, ch: int):
+        """把 src 的 count 字节拷到 dst（原地推进）。"""
+        self.emit(f"载 {R[i]}, #0")
+        loop = self.new_label("拷贝")
+        done = self.new_label("拷贝尾")
+        self.label(loop)
+        self.emit(f"比 {R[i]}, {R[count]}")
+        self.emit(f"大等 {done}")
+        self.emit(f"载字 {R[ch]}, [{R[src]}+0]")
+        self.emit(f"存字 [{R[dst]}+0], {R[ch]}")
+        self.emit(f"加即 {R[src]}, {R[src]}, #1")
+        self.emit(f"加即 {R[dst]}, {R[dst]}, #1")
+        self.emit(f"加即 {R[i]}, {R[i]}, #1")
+        self.emit(f"跳 {loop}")
+        self.label(done)
+
+    def gen_str_concat(self, a: int, b: int, line: int) -> int:
+        """运行时拼接两个堆串，返回新堆地址寄存器。"""
+        len1 = self.ra.alloc(line)
+        len2 = self.ra.alloc(line)
+        dst = self.ra.alloc(line)
+        i = self.ra.alloc(line)
+        ch = self.ra.alloc(line)
+        self._scan_len(a, len1, line, ch)
+        self._scan_len(b, len2, line, ch)
+        self.emit(f"移 {R[dst]}, {R[len1]}")
+        self.emit(f"加 {R[dst]}, {R[dst]}, {R[len2]}")
+        self.emit(f"加即 {R[dst]}, {R[dst]}, #1")
+        self.emit(f"分配 {R[dst]}, {R[dst]}")
+        # a、b 都已被测长推进到各自 NUL，全部退回
+        self.emit(f"减 {R[a]}, {R[a]}, {R[len1]}")
+        self.emit(f"减 {R[b]}, {R[b]}, {R[len2]}")
+        self._copy(a, dst, len1, line, i, ch)
+        self._copy(b, dst, len2, line, i, ch)
+        self.emit(f"载 {R[i]}, #0")
+        self.emit(f"存字 [{R[dst]}+0], {R[i]}")
+        # 归还副本后的基址：dst 走了 len1+len2，退回
+        self.emit(f"减 {R[dst]}, {R[dst]}, {R[len1]}")
+        self.emit(f"减 {R[dst]}, {R[dst]}, {R[len2]}")
+        for r in (len1, len2, i, ch):
+            self.ra.free(r)
+        self.ra.free(a)
+        self.ra.free(b)
+        return dst
+
     # ------------------------------------------------------------ 函数调用
 
     def emit_call(self, node: A.Call) -> int:
@@ -482,13 +592,21 @@ class CodeGen:
             return self.ra.alloc(node.line)  # 无返回值；占位 0 寄存器
 
         if node.name == "接":
-            # 编译期折叠：字符串常量相接
+            # 编译期折叠优先；否则两个堆串运行时拼接
             folded = self.fold_str(node)
-            if folded is None:
-                raise HJError("接 只支持编译期字符串常量（v1 无运行时动态字符串）", node.line)
-            reg = self.ra.alloc(node.line)
-            self.emit(f'载 {R[reg]}, #"{folded}"')
-            return reg
+            if folded is not None:
+                reg = self.ra.alloc(node.line)
+                self.emit(f'载 {R[reg]}, #"{folded}"')
+                return reg
+            a = self.expr(node.args[0])
+            b = self.expr(node.args[1])
+            if self.kind_of(node.args[0]) != "strheap" or self.kind_of(node.args[1]) != "strheap":
+                raise HJError("接 只能两端都是编译期字符串，或两端都是 串读 产生的堆串", node.line)
+            return self.gen_str_concat(a, b, node.line)
+
+        if node.name == "串读":
+            n_reg = self.expr(node.args[0])
+            return self.gen_str_read(n_reg, node.line)
 
         if node.name in FLOATBUILTINS:
             arg = self.expr(node.args[0])

@@ -54,6 +54,40 @@ def is_tcc(cc: Path) -> bool:
     return cc.stem.lower().startswith("tcc")
 
 
+CXX_NAMES = ("g++", "clang++", "c++", "cl")
+CXX_EXE_NAMES = ("g++.exe", "clang++.exe", "cl.exe")
+
+
+def find_cxx() -> Path | None:
+    """找到可用的 C++ 编译器（汉界 → C++ 编译验证用）；找不到返回 None。"""
+    env = os.environ.get("HJ_CXX")
+    if env and Path(env).exists():
+        return Path(env)
+    for name in CXX_NAMES:
+        hit = shutil.which(name)
+        if hit:
+            return Path(hit)
+    for root in _portable_roots():
+        if not root.is_dir():
+            continue
+        for exe in CXX_EXE_NAMES:
+            hits = sorted(root.rglob(exe))
+            if hits:
+                return hits[0]
+    return None
+
+
+def compile_args_cxx(cxx: Path, source: Path, output: Path) -> list[str]:
+    args = [str(cxx)]
+    if cxx.stem.lower() == "cl":
+        args += ["/nologo", f"/Fe:{output}"]
+    else:
+        args += ["-std=c++20", "-O0"]
+        args += ["-o", str(output)]
+    args += [str(source)]
+    return args
+
+
 def compile_args(cc: Path, source: Path, output: Path) -> list[str]:
     args = [str(cc)]
     if is_tcc(cc):

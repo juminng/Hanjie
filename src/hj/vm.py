@@ -288,6 +288,22 @@ class VM:
             out.write(ch)
             buf.append(ch)
             return nxt
+        if m == "印址":
+            # 打印内存中的 NUL 结尾字符串（latin-1 直通）
+            addr = r[ins.rs1]
+            if not 0 <= addr < len(self.mem):
+                raise HJVMError(f"印址 的地址无效: {addr}")
+            chars = []
+            while addr < len(self.mem):
+                b = self.mem[addr]
+                if b == 0:
+                    break
+                chars.append(chr(b))
+                addr += 1
+            text = "".join(chars)
+            out.write(text)
+            buf.append(text)
+            return nxt
         if m == "除":
             a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
             if b == 0:

@@ -50,15 +50,17 @@ def compile_file(path: str | Path) -> tuple[Assembly, str]:
 
 def run_assembly(
     image: Assembly, *, entry: int | None = None, trace: bool = False,
-    step_limit: int | None = None,
+    step_limit: int | None = None, input_bytes: bytes | None = None,
 ) -> str:
     kw = {} if step_limit is None else {"step_limit": step_limit}
-    return VM(image, entry=entry, trace=trace, **kw).run(io.StringIO()).output
+    instream = io.BytesIO(input_bytes) if input_bytes is not None else None
+    return VM(image, entry=entry, trace=trace, instream=instream, **kw).run(io.StringIO()).output
 
 
-def run_text(source: str, *, trace: bool = False, step_limit: int | None = None) -> str:
+def run_text(source: str, *, trace: bool = False, step_limit: int | None = None,
+             input_bytes: bytes | None = None) -> str:
     image, _asm = compile_text(source)
-    return run_assembly(image, trace=trace, step_limit=step_limit)
+    return run_assembly(image, trace=trace, step_limit=step_limit, input_bytes=input_bytes)
 
 
 def run_file(path: str | Path, *, trace: bool = False, step_limit: int | None = None) -> str:
