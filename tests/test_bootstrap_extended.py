@@ -62,14 +62,16 @@ class TestBootstrapExtended(unittest.TestCase):
         self.assertEqual(lex("123"), bytes([1, 123, 0, 0]))
 
     def test_variable_slot(self):
-        # a = 3 的 AST 根是赋值节点（op 20），槽 = 0
+        # a = 3 的 AST 根是链节点(60)，其 lhs 指向赋值节点(20)，槽 = 0
         tree = ast("a = 3")
         nodes = {}
         for i in range(1, len(tree), 3):
             nodes[i // 3 + 1] = (tree[i], tree[i + 1], tree[i + 2])
         root = nodes[tree[0]]
-        self.assertEqual(root[0], 20)
-        self.assertEqual(root[1], 0)
+        self.assertEqual(root[0], 60)
+        stmt = nodes[root[1]]
+        self.assertEqual(stmt[0], 20)
+        self.assertEqual(stmt[1], 0)
 
 
 if __name__ == "__main__":
