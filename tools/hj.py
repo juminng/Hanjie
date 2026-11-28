@@ -150,7 +150,7 @@ def cmd_pack(args) -> int:
     return 0
 
 
-def _run_python(source: str) -> str:
+def _run_python(source: str, input_bytes: bytes | None = None) -> str:
     """把生成的 Python 跑一遍，返回捕获的 stdout。
 
     安全考虑（漏洞审查 A5）：生成代码只需要 print/range 这类极少数内建，
@@ -158,12 +158,18 @@ def _run_python(source: str) -> str:
     """
     import contextlib
     import io as _io
+    import sys as _sys
 
     safe_builtins = {
         "print": print, "range": range, "len": len, "abs": abs,
         "min": min, "max": max, "int": int, "str": str, "bool": bool,
+        "chr": chr, "ord": ord, "bytes": bytes, "sys": _sys,
+        "__import__": __import__,  # 生成的辅助函数里 import sys
     }
     buf = _io.StringIO()
+    old_stdin = _sys.stdin
+    if input_bytes is not None:
+        _sys.stdin = _io.TextIOWrapper(_io.BytesIO(input_bytes))
     try:
         with contextlib.redirect_stdout(buf):
             exec(compile(source, "<hj-py>", "exec"),
@@ -172,6 +178,8 @@ def _run_python(source: str) -> str:
         raise
     except Exception as exc:  # 生成的代码崩溃 = 桥接有 bug，要显式暴露
         raise HJError(f"生成的 Python 运行失败：{type(exc).__name__}: {exc}") from None
+    finally:
+        _sys.stdin = old_stdin
     return buf.getvalue()
 
 
@@ -197,7 +205,7 @@ def cmd_vt(args) -> int:
             back = parse_py(py_text)
             if canonical(back) != canonical(program):
                 raise HJError("往返失败：汉界 → Python → 汉界 的 AST 不一致")
-            py_out = _run_python(py_text)
+            py_out = _run_python(py_text, _read_input(args))
             if py_out != output:
                 raise HJError(
                     f"生成 Python 的输出与 HVM 不一致：HVM={output!r} Python={py_out!r}"

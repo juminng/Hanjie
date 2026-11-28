@@ -52,6 +52,11 @@ class Converter:
         for node in nodes:
             if isinstance(node, ast.FunctionDef) and node.name.startswith(HELPER_PREFIX):
                 continue
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                # 只允许辅助函数用的 import sys
+                if isinstance(node, ast.Import) and [a.name for a in node.names] == ["sys"]:
+                    continue
+                _err(node, "模块顶层只能是函数定义（只允许 import sys 供辅助函数）")
             if isinstance(node, ast.FunctionDef):
                 body.append(self.func(node))
                 continue
@@ -141,6 +146,10 @@ class Converter:
                 if len(value.args) != 1 or value.keywords:
                     _err(node, "print 只接受 1 个位置参数")
                 return A.Print(arg=self.expr(value.args[0]), line=node.lineno)
+            if value.func.id == "_hj_puts":
+                if len(value.args) != 1 or value.keywords:
+                    _err(node, "_hj_puts 只接受 1 个参数")
+                return A.Print(arg=self.expr(value.args[0]), line=node.lineno)
             return A.ExprStmt(expr=self.expr(value), line=node.lineno)
         _err(node, "表达式语句只能是函数调用或 print")
 
@@ -200,6 +209,8 @@ class Converter:
         name = node.func.id
         if name == "print":
             _err(node, "print 只能作为语句")
+        if name == "_hj_puts":
+            _err(node, "_hj_puts 只能作为语句")
         args = [self.expr(a) for a in node.args]
         if name in ("_hj_div", "_hj_mod") and len(args) == 2:
             return A.BinOp(
@@ -208,6 +219,12 @@ class Converter:
                 right=args[1],
                 line=node.lineno,
             )
+        rename = {"_hj_read": "读", "_hj_readn": "串读", "_hj_byte": "取字",
+                  "_hj_concat": "接", "_hj_write": "写"}
+        if name in rename:
+            if len(args) > ARG_LIMIT:
+                _err(node, f"实参超过 {ARG_LIMIT} 个")
+            return A.Call(name=rename[name], args=args, line=node.lineno)
         if len(args) > ARG_LIMIT:
             _err(node, f"实参超过 {ARG_LIMIT} 个")
         return A.Call(name=name, args=args, line=node.lineno)

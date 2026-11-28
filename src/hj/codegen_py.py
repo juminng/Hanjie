@@ -33,6 +33,38 @@ def _hj_mod(a, b):
     return a - _hj_div(a, b) * b
 '''
 
+# v1.58：I/O 与动态字符串辅助（与 C 桥接的 hj_read/hj_byte/… 对称）
+HELPER_READ = '''\
+def _hj_read():
+    b = sys.stdin.buffer.read(1)
+    return b[0] if b else -1
+'''
+
+HELPER_READN = '''\
+def _hj_readn(n):
+    return sys.stdin.buffer.read(n).decode("latin-1")
+'''
+
+HELPER_BYTE = '''\
+def _hj_byte(s, i):
+    return ord(s[i]) if 0 <= i < len(s) else 0
+'''
+
+HELPER_WRITE = '''\
+def _hj_write(x):
+    sys.stdout.write(chr(x & 255))
+'''
+
+HELPER_CONCAT = '''\
+def _hj_concat(a, b):
+    return a + b
+'''
+
+HELPER_PUTS = '''\
+def _hj_puts(s):
+    sys.stdout.write(s)
+'''
+
 
 def _check_name(name: str, line: int = 0) -> None:
     if name in RESERVED_NAMES or name.startswith(HELPER_PREFIX):
@@ -55,6 +87,22 @@ class CodeGenPy:
     def gen(self) -> str:
         program = self.program
         uses_div, uses_mod = self._scan_ops(program)
+        needs = self._scan_needs(program)
+        if any(needs.values()):
+            self.lines.append("import sys")
+            self.lines.append("")
+        for key, text in (
+            ("read", HELPER_READ),
+            ("readn", HELPER_READN),
+            ("byte", HELPER_BYTE),
+            ("write", HELPER_WRITE),
+            ("concat", HELPER_CONCAT),
+            ("puts", HELPER_PUTS),
+        ):
+            if needs.get(key):
+                for line in text.rstrip("\n").splitlines():
+                    self.lines.append(line)
+                self.lines.append("")
         if uses_div or uses_mod:
             for line in HELPER_DIV.rstrip("\n").splitlines():
                 self.lines.append(line)
@@ -72,6 +120,76 @@ class CodeGenPy:
             self.lines.append("")
             self.lines.append("主()")
         return "\n".join(self.lines) + "\n"
+
+    def _scan_needs(self, program: A.Program) -> dict[str, bool]:
+        """扫描用到哪些 I/O / 字符串辅助函数。"""
+        needs = {"read": False, "readn": False, "byte": False,
+                 "write": False, "concat": False, "puts": False}
+        # 第一遍：收集堆串变量（与语句顺序无关）
+        strheap: set[str] = set()
+        stack: list = list(program.body)
+        while stack:
+            node = stack.pop()
+            if isinstance(node, A.Assign):
+                if isinstance(node.value, A.Call) and node.value.name in ("串读", "接"):
+                    strheap.add(node.name)
+                elif isinstance(node.value, A.Name) and node.value.id in strheap:
+                    strheap.add(node.name)
+                stack.append(node.value)
+            elif isinstance(node, A.Call):
+                stack.extend(node.args)
+            elif isinstance(node, A.Print):
+                stack.append(node.arg)
+            elif isinstance(node, A.BinOp):
+                stack.extend([node.left, node.right])
+            elif isinstance(node, A.UnaryOp):
+                stack.append(node.operand)
+            elif isinstance(node, A.If):
+                stack.extend([node.cond, *node.then, *(node.orelse or [])])
+            elif isinstance(node, A.While):
+                stack.extend([node.cond, *node.body])
+            elif isinstance(node, A.Return) and node.value is not None:
+                stack.append(node.value)
+            elif isinstance(node, A.FuncDef):
+                stack.extend(node.body)
+        # 第二遍：统计辅助函数
+        stack = list(program.body)
+        while stack:
+            node = stack.pop()
+            if isinstance(node, A.Call):
+                if node.name == "读":
+                    needs["read"] = True
+                elif node.name == "串读":
+                    needs["readn"] = True
+                elif node.name == "取字":
+                    needs["byte"] = True
+                elif node.name == "写":
+                    needs["write"] = True
+                elif node.name == "接":
+                    needs["concat"] = True
+                stack.extend(node.args)
+            elif isinstance(node, A.Print):
+                if isinstance(node.arg, A.Name) and node.arg.id in strheap:
+                    needs["puts"] = True
+                stack.append(node.arg)
+            elif isinstance(node, A.Assign):
+                stack.append(node.value)
+            elif isinstance(node, A.BinOp):
+                stack.extend([node.left, node.right])
+            elif isinstance(node, A.UnaryOp):
+                stack.append(node.operand)
+            elif isinstance(node, A.If):
+                stack.extend([node.cond, *node.then, *(node.orelse or [])])
+            elif isinstance(node, A.While):
+                stack.extend([node.cond, *node.body])
+            elif isinstance(node, A.Return) and node.value is not None:
+                stack.append(node.value)
+            elif isinstance(node, A.ExprStmt):
+                stack.append(node.expr)
+            elif isinstance(node, A.FuncDef):
+                stack.extend(node.body)
+        self._strheap = strheap
+        return needs
 
     def _scan_ops(self, program: A.Program) -> tuple[bool, bool]:
         div = mod = False
@@ -124,7 +242,10 @@ class CodeGenPy:
             self.emit(f"{stmt.name} = {self.expr(stmt.value)}")
             return
         if isinstance(stmt, A.Print):
-            self.emit(f"print({self.expr(stmt.arg)})")
+            if isinstance(stmt.arg, A.Name) and stmt.arg.id in getattr(self, "_strheap", set()):
+                self.emit(f"_hj_puts({self.expr(stmt.arg)})")
+            else:
+                self.emit(f"print({self.expr(stmt.arg)})")
             return
         if isinstance(stmt, A.Return):
             if stmt.value is None:
@@ -227,6 +348,18 @@ class CodeGenPy:
         if isinstance(node, A.UnaryOp) and node.op == "-":
             return f"(-{self.expr(node.operand)})"
         if isinstance(node, A.Call):
+            if node.name == "读":
+                return "_hj_read()"
+            if node.name == "串读":
+                return f"_hj_readn({self.expr(node.args[0])})"
+            if node.name == "取字":
+                return (f"_hj_byte({self.expr(node.args[0])}, "
+                        f"{self.expr(node.args[1])})")
+            if node.name == "接":
+                return (f"_hj_concat({self.expr(node.args[0])}, "
+                        f"{self.expr(node.args[1])})")
+            if node.name == "写":
+                return f"_hj_write({self.expr(node.args[0])})"
             args = ", ".join(self.expr(a) for a in node.args)
             return f"{node.name}({args})"
         if isinstance(node, A.Compare):
