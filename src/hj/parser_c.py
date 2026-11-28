@@ -241,6 +241,13 @@ class Parser:
                 self.expect(";")
                 return A.ExprStmt(expr=A.Call(name="释放", args=[A.Name(id=name, line=tok.line)],
                                               line=tok.line), line=tok.line)
+            if tok.value == "putchar":
+                self.i += 1
+                self.expect("(")
+                arg = self.expr()
+                self.expect(")")
+                self.expect(";")
+                return A.ExprStmt(expr=A.Call(name="写", args=[arg], line=tok.line), line=tok.line)
             return self.assign_or_call()
         if self.at("{"):
             self.i += 1

@@ -57,6 +57,12 @@ class VM:
         self.pool = asm.pool
         self.insns = {ins.addr: ins for ins in decode_all(asm.words)}
         isa.validate_flow(self.insns.values(), len(asm.pool))
+        # 指令分派表：助记符 → 处理方法（性能：每步 O(1) 字典命中，不再线性比串）
+        self._handlers = {m_: getattr(self, f"_op_{m_}") for m_ in isa.OPS}
+        # 把「地址 → 指令」与「助记符 → 方法」合成一张表；地址是指令索引（稠密），用列表 O(1)
+        self._steps = [None] * (max((i.addr for i in self.insns.values()), default=-1) + 1)
+        for a, i in self.insns.items():
+            self._steps[a] = (self._handlers[i.mnem], i)
         if entry is None:
             entry = asm.labels.get(asm.entry) if asm.entry else 0
         if entry is None or entry not in self.insns:
@@ -70,9 +76,6 @@ class VM:
         self.stack: list[int] = []
         self.z = self.l = self.g = False
         self.instream = instream or io.BytesIO()  # 读 的字节源（默认空 = EOF）
-        # 指令分派表：助记符 → 处理方法（性能：每步 O(1) 字典命中，不再线性比串）
-        self._handlers = {m_: getattr(self, f"_op_{m_}") for m_ in isa.OPS}
-
 
     # ------------------------------------------------------------ 内存
 
@@ -108,18 +111,18 @@ class VM:
         steps = 0
         buf: list[str] = []
         while True:
-            if pc >= len(self.words):
+            if pc >= len(self._steps) or pc < 0:
                 break
             if steps >= self.step_limit:
                 raise HJVMError(f"步数超限（{self.step_limit} 步），疑似死循环")
-            ins = self.insns.get(pc)
-            if ins is None:
+            hit = self._steps[pc]
+            if hit is None:
                 raise HJVMError(f"指令指针落在指令中间: {pc}")
             steps += 1
             if self.trace:
-                print(f"[{pc:04d}] {ins.mnem}", file=sys.stderr)
-            nxt = pc + ins.size
-            pc = self._exec(ins, pc, nxt, out, buf)
+                print(f"[{pc:04d}] {hit[1].mnem}", file=sys.stderr)
+            nxt = pc + hit[1].size
+            pc = hit[0](hit[1], pc, nxt, out, buf)
             if pc is None:
                 break
         return VMResult(steps=steps, pc=pc, output="".join(buf))

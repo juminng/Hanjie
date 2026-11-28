@@ -608,6 +608,28 @@ class CodeGen:
             n_reg = self.expr(node.args[0])
             return self.gen_str_read(n_reg, node.line)
 
+        if node.name == "取字":
+            # 取字(堆串基址, 下标) → 按字节读入（零扩展）
+            base = self.expr(node.args[0])
+            idx = self.expr(node.args[1])
+            addr = self.ra.alloc(node.line)
+            self.emit(f"加 {R[addr]}, {R[base]}, {R[idx]}")
+            self.emit(f"载字 {R[addr]}, [{R[addr]}+0]")
+            self.ra.free(base)
+            self.ra.free(idx)
+            return addr
+
+        if node.name == "写":
+            arg = self.expr(node.args[0])
+            self.emit(f"写 {R[arg]}")
+            self.ra.free(arg)
+            return self.ra.alloc(node.line)  # 无返回值
+
+        if node.name == "读":
+            reg = self.ra.alloc(node.line)
+            self.emit(f"读 {R[reg]}")
+            return reg
+
         if node.name in FLOATBUILTINS:
             arg = self.expr(node.args[0])
             out = self.ra.alloc(node.line)

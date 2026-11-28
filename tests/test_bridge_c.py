@@ -46,6 +46,7 @@ KEYWORDS = {
     "int",
     "malloc",
     "free",
+    "putchar",
 }
 
 

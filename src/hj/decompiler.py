@@ -306,14 +306,20 @@ class Decompiler:
             self.fail(pc, f"不认识的指令「{ins.mnem}」")
 
     def _try_shape(self, pc: int):
-        """识别数组声明/下标地址计算/串读 的指令形状。
+        """识别数组声明/下标地址计算/串读/运行时接 的指令形状。
 
-        返回 ("stmt", node, next_pc) 或 ("addr", next_pc)（记录 pending_addr 后继续）
+        返回 ("stmt", node, next_pc) 或 ("addr", None, next_pc)（记录 pending_addr 后继续）
         或 ("expr", node, next_pc) 或 None。
         """
         ins = self.at(pc)
         if ins is None:
             return None
+
+        # 运行时 接：载 len1,#0 起头的「测长×2 + 分配 + 拷贝×2 + 补 NUL」模板
+        if ins.mnem == "载" and ins.imm == 0:
+            hit = self._try_concat(pc)
+            if hit is not None:
+                return hit
 
         # 数组声明：乘即 base,size,#4 ; 分配 base,base ; 存 [FP+slot], base
         if ins.mnem == "乘即" and ins.imm == 4:
@@ -400,6 +406,224 @@ class Decompiler:
             return ("expr", node, self.next_addr(p3))
 
         return None
+
+    def _try_concat(self, pc: int):
+        """运行时 接 的指令模板（gen_str_concat 的形状）。命中返回 ("expr", Call(接), next_pc)。"""
+        def at(addr):
+            return self.at(addr)
+
+        p = pc
+        # 测长 a：载 len1,#0 ; 载 zr,#0 ; 载字 ch,[a+0] ; 比 ch,zr ; 等 D1 ; 加即 len1,#1 ; 加即 a,#1 ; 跳 L
+        i1 = at(p)
+        if not (i1 and i1.mnem == "载" and i1.imm == 0):
+            return None
+        len1 = i1.rd
+        p = self.next_addr(p)
+        i2 = at(p)
+        if not (i2 and i2.mnem == "载" and i2.imm == 0):
+            return None
+        zr1 = i2.rd
+        p = self.next_addr(p)
+        loop1 = p
+        i3 = at(p)
+        if not (i3 and i3.mnem == "载字" and i3.imm == 0):
+            return None
+        ch, a = i3.rd, i3.rs1
+        p = self.next_addr(p)
+        i4 = at(p)
+        if not (i4 and i4.mnem == "比" and i4.rs1 == ch and i4.rs2 == zr1):
+            return None
+        p = self.next_addr(p)
+        i5 = at(p)
+        if not (i5 and i5.mnem == "等"):
+            return None
+        done1 = i5.imm
+        p = self.next_addr(p)
+        i6 = at(p)
+        if not (i6 and i6.mnem == "加即" and i6.rd == len1 and i6.rs1 == len1 and i6.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i7 = at(p)
+        if not (i7 and i7.mnem == "加即" and i7.rd == a and i7.rs1 == a and i7.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i8 = at(p)
+        if not (i8 and i8.mnem == "跳" and i8.imm == loop1):
+            return None
+        if done1 != self.next_addr(p):
+            return None
+        # 测长 b
+        p = done1
+        i9 = at(p)
+        if not (i9 and i9.mnem == "载" and i9.imm == 0):
+            return None
+        len2 = i9.rd
+        p = self.next_addr(p)
+        i10 = at(p)
+        if not (i10 and i10.mnem == "载" and i10.imm == 0):
+            return None
+        zr2 = i10.rd
+        p = self.next_addr(p)
+        loop2 = p
+        i11 = at(p)
+        if not (i11 and i11.mnem == "载字" and i11.imm == 0 and i11.rd == ch):
+            return None
+        b = i11.rs1
+        p = self.next_addr(p)
+        i12 = at(p)
+        if not (i12 and i12.mnem == "比" and i12.rs1 == ch and i12.rs2 == zr2):
+            return None
+        p = self.next_addr(p)
+        i13 = at(p)
+        if not (i13 and i13.mnem == "等"):
+            return None
+        done2 = i13.imm
+        p = self.next_addr(p)
+        i14 = at(p)
+        if not (i14 and i14.mnem == "加即" and i14.rd == len2 and i14.rs1 == len2 and i14.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i15 = at(p)
+        if not (i15 and i15.mnem == "加即" and i15.rd == b and i15.rs1 == b and i15.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i16 = at(p)
+        if not (i16 and i16.mnem == "跳" and i16.imm == loop2):
+            return None
+        if done2 != self.next_addr(p):
+            return None
+        # 分配：移 dst,len1 ; 加 dst,dst,len2 ; 加即 dst,#1 ; 分配 dst,dst
+        p = done2
+        i17 = at(p)
+        if not (i17 and i17.mnem == "移" and i17.rs1 == len1):
+            return None
+        dst = i17.rd
+        p = self.next_addr(p)
+        i18 = at(p)
+        if not (i18 and i18.mnem == "加" and i18.rd == dst and i18.rs1 == dst and i18.rs2 == len2):
+            return None
+        p = self.next_addr(p)
+        i19 = at(p)
+        if not (i19 and i19.mnem == "加即" and i19.rd == dst and i19.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i20 = at(p)
+        if not (i20 and i20.mnem == "分配" and i20.rd == dst and i20.rs1 == dst):
+            return None
+        p = self.next_addr(p)
+        # 回退源：减 a,a,len1 ; 减 b,b,len2
+        i21 = at(p)
+        if not (i21 and i21.mnem == "减" and i21.rd == a and i21.rs1 == a and i21.rs2 == len1):
+            return None
+        p = self.next_addr(p)
+        i22 = at(p)
+        if not (i22 and i22.mnem == "减" and i22.rd == b and i22.rs1 == b and i22.rs2 == len2):
+            return None
+        p = self.next_addr(p)
+        # 拷贝 a：载 i,#0 ; 比 i,len1 ; 大等 D3 ; 载字 ch,[a+0] ; 存字 [dst+0],ch ;
+        #       加即 a,#1 ; 加即 dst,#1 ; 加即 i,#1 ; 跳 L3
+        i23 = at(p)
+        if not (i23 and i23.mnem == "载" and i23.imm == 0):
+            return None
+        i_reg = i23.rd
+        p = self.next_addr(p)
+        loop3 = p
+        i24 = at(p)
+        if not (i24 and i24.mnem == "比" and i24.rs1 == i_reg and i24.rs2 == len1):
+            return None
+        p = self.next_addr(p)
+        i25 = at(p)
+        if not (i25 and i25.mnem == "大等"):
+            return None
+        done3 = i25.imm
+        p = self.next_addr(p)
+        i26 = at(p)
+        if not (i26 and i26.mnem == "载字" and i26.rs1 == a and i26.rd == ch):
+            return None
+        p = self.next_addr(p)
+        i27 = at(p)
+        if not (i27 and i27.mnem == "存字" and i27.rs1 == dst and i27.rd == ch):
+            return None
+        p = self.next_addr(p)
+        i28 = at(p)
+        if not (i28 and i28.mnem == "加即" and i28.rd == a and i28.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i29 = at(p)
+        if not (i29 and i29.mnem == "加即" and i29.rd == dst and i29.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i30 = at(p)
+        if not (i30 and i30.mnem == "加即" and i30.rd == i_reg and i30.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i31 = at(p)
+        if not (i31 and i31.mnem == "跳" and i31.imm == loop3):
+            return None
+        if done3 != self.next_addr(p):
+            return None
+        # 拷贝 b：载 i,#0 ; 比 i,len2 ; 大等 D4 ; 载字 ch,[b+0] ; 存字 [dst+0],ch ;
+        #       加即 b,#1 ; 加即 dst,#1 ; 加即 i,#1 ; 跳 L4
+        p = done3
+        i32 = at(p)
+        if not (i32 and i32.mnem == "载" and i32.imm == 0 and i32.rd == i_reg):
+            return None
+        p = self.next_addr(p)
+        loop4 = p
+        i33 = at(p)
+        if not (i33 and i33.mnem == "比" and i33.rs1 == i_reg and i33.rs2 == len2):
+            return None
+        p = self.next_addr(p)
+        i34 = at(p)
+        if not (i34 and i34.mnem == "大等"):
+            return None
+        done4 = i34.imm
+        p = self.next_addr(p)
+        i35 = at(p)
+        if not (i35 and i35.mnem == "载字" and i35.rs1 == b and i35.rd == ch):
+            return None
+        p = self.next_addr(p)
+        i36 = at(p)
+        if not (i36 and i36.mnem == "存字" and i36.rs1 == dst and i36.rd == ch):
+            return None
+        p = self.next_addr(p)
+        i37 = at(p)
+        if not (i37 and i37.mnem == "加即" and i37.rd == b and i37.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i38 = at(p)
+        if not (i38 and i38.mnem == "加即" and i38.rd == dst and i38.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i39 = at(p)
+        if not (i39 and i39.mnem == "加即" and i39.rd == i_reg and i39.imm == 1):
+            return None
+        p = self.next_addr(p)
+        i40 = at(p)
+        if not (i40 and i40.mnem == "跳" and i40.imm == loop4):
+            return None
+        if done4 != self.next_addr(p):
+            return None
+        # 补 NUL 与回退：载 i,#0 ; 存字 [dst+0],i ; 减 dst,dst,len1 ; 减 dst,dst,len2
+        p = done4
+        i41 = at(p)
+        if not (i41 and i41.mnem == "载" and i41.imm == 0 and i41.rd == i_reg):
+            return None
+        p = self.next_addr(p)
+        i42 = at(p)
+        if not (i42 and i42.mnem == "存字" and i42.rs1 == dst and i42.rd == i_reg):
+            return None
+        p = self.next_addr(p)
+        i43 = at(p)
+        if not (i43 and i43.mnem == "减" and i43.rd == dst and i43.rs1 == dst and i43.rs2 == len1):
+            return None
+        p = self.next_addr(p)
+        i44 = at(p)
+        if not (i44 and i44.mnem == "减" and i44.rd == dst and i44.rs1 == dst and i44.rs2 == len2):
+            return None
+        node = A.Call(name="接", args=[self.exprs.get(a), self.exprs.get(b)], line=0)
+        self.exprs[dst] = node
+        return ("expr", node, self.next_addr(p))
 
     def _used_later(self, reg: int, pc: int) -> bool:
         """向后扫：返回值在被覆盖前有没有被读走。读走=表达式，没读=调用语句。"""

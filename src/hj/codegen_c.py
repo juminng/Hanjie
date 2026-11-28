@@ -282,6 +282,10 @@ class CodeGenC:
                 return f"((float){self.expr(node.args[0], m)})"
             if node.name == "接":
                 raise HJError("子集外：接 未接入 C 桥接（v1 仅语言层常量折叠）", node.line)
+            if node.name == "写":
+                return f"putchar({self.expr(node.args[0], m)})"
+            if node.name == "取字":
+                raise HJError("子集外：取字（动态字符串）未接入 C 桥接", node.line)
             args = ", ".join(self.expr(a, m) for a in node.args)
             return f"{self.cname[node.name]}({args})" if args else f"{self.cname[node.name]}()"
         if isinstance(node, A.Index):
