@@ -101,10 +101,33 @@ class Converter:
 
     def stmt(self, node):
         if isinstance(node, ast.Assign):
-            if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
+            if len(node.targets) != 1:
                 _err(node, "只支持单目标赋值 name = expr")
+            target = node.targets[0]
+            if isinstance(target, ast.Subscript):
+                name = target.value
+                if not isinstance(name, ast.Name):
+                    _err(node, "只支持下标的基址是名字")
+                return A.IndexAssign(
+                    name=name.id,
+                    index=self.expr(target.slice),
+                    value=self.expr(node.value),
+                    line=node.lineno,
+                )
+            if not isinstance(target, ast.Name):
+                _err(node, "只支持单目标赋值 name = expr")
+            # 数组声明：x = _hj_alloc(n)
+            if (isinstance(node.value, ast.Call)
+                    and isinstance(node.value.func, ast.Name)
+                    and node.value.func.id == "_hj_alloc"
+                    and len(node.value.args) == 1 and not node.value.keywords):
+                return A.ArrayDecl(
+                    name=target.id,
+                    size=self.expr(node.value.args[0]),
+                    line=node.lineno,
+                )
             return A.Assign(
-                name=node.targets[0].id,
+                name=target.id,
                 value=self.expr(node.value),
                 line=node.lineno,
             )
@@ -178,15 +201,24 @@ class Converter:
                 _err(node, "不支持布尔字面量")
             if isinstance(node.value, int):
                 return A.Literal(value=node.value, line=node.lineno)
+            if isinstance(node.value, float):
+                return A.Literal(value=node.value, line=node.lineno)
             if isinstance(node.value, str):
                 return A.Literal(value=node.value, line=node.lineno)
             _err(node, f"不支持的字面量 {type(node.value).__name__}")
         if isinstance(node, ast.Name):
             return A.Name(id=node.id, line=node.lineno)
+        if isinstance(node, ast.Subscript):
+            if not isinstance(node.value, ast.Name):
+                _err(node, "只支持下标的基址是名字")
+            return A.Index(value=A.Name(id=node.value.id, line=node.lineno),
+                           index=self.expr(node.slice), line=node.lineno)
         if isinstance(node, ast.BinOp):
-            op = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*"}.get(type(node.op))
+            op = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*",
+                  ast.BitAnd: "&", ast.BitOr: "|", ast.BitXor: "^",
+                  ast.RShift: ">>"}.get(type(node.op))
             if op is None:
-                _err(node, "不支持的运算符（除/余须经 _hj_div/_hj_mod）")
+                _err(node, "不支持的运算符（除/余/左移须经 _hj_div/_hj_mod/_hj_shl）")
             return A.BinOp(
                 op=op,
                 left=self.expr(node.left),
@@ -195,6 +227,8 @@ class Converter:
             )
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return A.UnaryOp(op="-", operand=self.expr(node.operand), line=node.lineno)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Invert):
+            return A.UnaryOp(op="~", operand=self.expr(node.operand), line=node.lineno)
         if isinstance(node, ast.Call):
             return self.call(node)
         if isinstance(node, ast.Compare):
@@ -219,6 +253,13 @@ class Converter:
                 right=args[1],
                 line=node.lineno,
             )
+        if name == "_hj_shl" and len(args) == 2:
+            return A.BinOp(op="<<", left=args[0], right=args[1], line=node.lineno)
+        if name == "_hj_free" and len(args) == 1:
+            return A.Call(name="释放", args=args, line=node.lineno)
+        if name in ("int", "float") and len(args) == 1:
+            return A.Call(name="化整" if name == "int" else "化浮",
+                          args=args, line=node.lineno)
         rename = {"_hj_read": "读", "_hj_readn": "串读", "_hj_byte": "取字",
                   "_hj_concat": "接", "_hj_write": "写"}
         if name in rename:

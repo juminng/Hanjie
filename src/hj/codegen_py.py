@@ -15,10 +15,25 @@ import keyword
 from . import ast_nodes as A
 from .errors import HJError
 
-BIN = {"+": "+", "-": "-", "*": "*"}
+BIN = {"+": "+", "-": "-", "*": "*", "&": "&", "|": "|", "^": "^", ">>": ">>"}
 CMP = {"==": "==", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
-RESERVED_NAMES = {"print", "abs"}
+RESERVED_NAMES = {"print", "abs", "int", "float", "len", "str", "range"} | {"sys"}
 HELPER_PREFIX = "_hj_"
+
+HELPER_SHIFT = '''\
+def _hj_shl(a, b):
+    return ((a << (b & 31)) & 0xFFFFFFFF) - 0x100000000 if (a << (b & 31)) & 0x80000000 else (a << (b & 31)) & 0xFFFFFFFF
+'''
+
+HELPER_ALLOC = '''\
+def _hj_alloc(n):
+    return [0] * n
+'''
+
+HELPER_FREE = '''\
+def _hj_free(a):
+    return None
+'''
 
 HELPER_DIV = '''\
 def _hj_div(a, b):
@@ -92,6 +107,9 @@ class CodeGenPy:
             self.lines.append("import sys")
             self.lines.append("")
         for key, text in (
+            ("shift", HELPER_SHIFT),
+            ("alloc", HELPER_ALLOC),
+            ("free", HELPER_FREE),
             ("read", HELPER_READ),
             ("readn", HELPER_READN),
             ("byte", HELPER_BYTE),
@@ -124,7 +142,8 @@ class CodeGenPy:
     def _scan_needs(self, program: A.Program) -> dict[str, bool]:
         """扫描用到哪些 I/O / 字符串辅助函数。"""
         needs = {"read": False, "readn": False, "byte": False,
-                 "write": False, "concat": False, "puts": False}
+                 "write": False, "concat": False, "puts": False,
+                 "shift": False, "alloc": False, "free": False}
         # 第一遍：收集堆串变量（与语句顺序无关）
         strheap: set[str] = set()
         stack: list = list(program.body)
@@ -175,9 +194,21 @@ class CodeGenPy:
             elif isinstance(node, A.Assign):
                 stack.append(node.value)
             elif isinstance(node, A.BinOp):
+                if node.op == "<<":
+                    needs["shift"] = True
                 stack.extend([node.left, node.right])
             elif isinstance(node, A.UnaryOp):
                 stack.append(node.operand)
+            elif isinstance(node, A.ArrayDecl):
+                needs["alloc"] = True
+                stack.append(node.size)
+            elif isinstance(node, A.Index):
+                stack.extend([node.index, node.value])
+            elif isinstance(node, A.IndexAssign):
+                stack.extend([node.index, node.value])
+            elif isinstance(node, A.Call) and node.name == "释放":
+                needs["free"] = True
+                stack.extend(node.args)
             elif isinstance(node, A.If):
                 stack.extend([node.cond, *node.then, *(node.orelse or [])])
             elif isinstance(node, A.While):
@@ -240,6 +271,12 @@ class CodeGenPy:
     def gen_stmt(self, stmt) -> None:
         if isinstance(stmt, A.Assign):
             self.emit(f"{stmt.name} = {self.expr(stmt.value)}")
+            return
+        if isinstance(stmt, A.ArrayDecl):
+            self.emit(f"{stmt.name} = _hj_alloc({self.expr(stmt.size)})")
+            return
+        if isinstance(stmt, A.IndexAssign):
+            self.emit(f"{stmt.name}[{self.expr(stmt.index)}] = {self.expr(stmt.value)}")
             return
         if isinstance(stmt, A.Print):
             if isinstance(stmt.arg, A.Name) and stmt.arg.id in getattr(self, "_strheap", set()):
@@ -332,6 +369,8 @@ class CodeGenPy:
         if isinstance(node, A.Literal):
             if isinstance(node.value, str):
                 return json.dumps(node.value, ensure_ascii=False)
+            if isinstance(node.value, float):
+                return repr(node.value)
             if not isinstance(node.value, int) or isinstance(node.value, bool):
                 raise HJError(f"子集外：字面量 {node.value!r}", node.line)
             return str(node.value)
@@ -342,11 +381,13 @@ class CodeGenPy:
                 return f"_hj_div({self.expr(node.left)}, {self.expr(node.right)})"
             if node.op == "%":
                 return f"_hj_mod({self.expr(node.left)}, {self.expr(node.right)})"
+            if node.op == "<<":
+                return f"_hj_shl({self.expr(node.left)}, {self.expr(node.right)})"
             if node.op not in BIN:
                 raise HJError(f"子集外：运算符 {node.op}", node.line)
             return f"({self.expr(node.left)} {BIN[node.op]} {self.expr(node.right)})"
-        if isinstance(node, A.UnaryOp) and node.op == "-":
-            return f"(-{self.expr(node.operand)})"
+        if isinstance(node, A.UnaryOp) and node.op in ("-", "~"):
+            return f"({node.op}{self.expr(node.operand)})"
         if isinstance(node, A.Call):
             if node.name == "读":
                 return "_hj_read()"
@@ -360,8 +401,20 @@ class CodeGenPy:
                         f"{self.expr(node.args[1])})")
             if node.name == "写":
                 return f"_hj_write({self.expr(node.args[0])})"
+            if node.name == "释放":
+                return f"_hj_free({node.args[0].id})"
+            if node.name == "化整":
+                return f"int({self.expr(node.args[0])})"
+            if node.name == "化浮":
+                return f"float({self.expr(node.args[0])})"
             args = ", ".join(self.expr(a) for a in node.args)
             return f"{node.name}({args})"
+        if isinstance(node, A.Index):
+            if not isinstance(node.value, A.Name):
+                raise HJError("子集外：下标基址只能是名字", node.line)
+            return f"{node.value.id}[{self.expr(node.index)}]"
+        if isinstance(node, (A.ArrayDecl, A.IndexAssign)):
+            raise HJError(f"子集外：{type(node).__name__} 只出现在语句位置", getattr(node, "line", 0))
         if isinstance(node, A.Compare):
             raise HJError("比较表达式只能出现在条件里", node.line)
         raise HJError(f"子集外：表达式 {type(node).__name__}", getattr(node, "line", 0))

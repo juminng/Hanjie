@@ -98,8 +98,12 @@ class TestSubsetRejections(unittest.TestCase):
             parse_py(src)
         self.assertIn(needle, str(ctx.exception))
 
-    def test_float_literal(self):
-        self.reject("def 主():\n    甲 = 1.5\n", "字面量")
+    def test_float_literal_now_allowed(self):
+        # v1.59：浮点字面量已接入 Python 桥接
+        program = parse_py("def 主():\n    甲 = 1.5\n")
+        from hj.ast_nodes import canonical as _canon
+        from hj.codegen_py import to_python as _to_py
+        self.assertEqual(_canon(parse_py(_to_py(program))), _canon(program))
 
     def test_bool_literal(self):
         self.reject("def 主():\n    甲 = True\n", "布尔")
