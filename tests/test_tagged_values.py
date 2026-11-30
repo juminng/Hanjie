@@ -51,5 +51,30 @@ class TestBareMode(unittest.TestCase):
         self.assertEqual(api.run_assembly(img).strip(), "42")
 
 
+class TestTaggedEndToEnd(unittest.TestCase):
+    """tagged 模式端到端（仅在 HJ_TAGGED=1 时运行，验证自举链在 30 位值域下正确）。"""
+
+    @unittest.skipUnless(os.environ.get("HJ_TAGGED") == "1", "需要 HJ_TAGGED=1")
+    def test_selfhost_in_tagged_mode(self):
+        import sys as _sys
+        from pathlib import Path as _Path
+        _root = _Path(__file__).resolve().parent.parent
+        if str(_root / "tests") not in _sys.path:
+            _sys.path.insert(0, str(_root / "tests"))
+        import support
+        cases = {
+            "12": "12", "1+2*3": "7",
+            "arr a, 3; a[0] = 5; a[0]": "5",
+            "def D(b) { b } D(9)": "9",
+            "def F(a) { if a < 2 { ret 1 } ret F(a - 1) + F(a - 2) } F(8)": "34",
+            "int(1.5+2.5)": "4",
+            "arr a, 600; a[599] = 7; a[599]": "7",
+            '"hi"': "hi",
+        }
+        for src, want in cases.items():
+            with self.subTest(src=src[:32]):
+                self.assertEqual(support.selfhost(src).strip(), want)
+
+
 if __name__ == "__main__":
     unittest.main()

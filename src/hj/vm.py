@@ -378,12 +378,15 @@ class VM:
         f = _funpack(r[ins.rs1])
         if f != f or f in (float("inf"), float("-inf")) or not (-2 ** 31 <= f < 2 ** 31):
             raise HJVMError(f"化整 数值不可表示: {f}")
-        r[ins.rd] = int(f) & MASK32  # 向零截断
+        r[ins.rd] = tag_int(int(f)) if self.tagged else (int(f) & MASK32)  # 向零截断
         return nxt
 
     def _op_化浮(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = _fpack(float(s32(r[ins.rs1])))
+        if self.tagged:
+            r[ins.rd] = _fpack(float(s32(untag(r[ins.rs1]))))
+        else:
+            r[ins.rd] = _fpack(float(s32(r[ins.rs1])))
         return nxt
 
     def _op_分配(self, ins, pc, nxt, out, buf):
