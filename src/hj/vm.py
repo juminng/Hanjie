@@ -225,48 +225,75 @@ class VM:
 
     def _op_加即(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = (r[ins.rs1] + s32(ins.imm)) & MASK32
+        if self.tagged:
+            r[ins.rd] = tag_int(untag(r[ins.rs1]) + s32(ins.imm))
+        else:
+            r[ins.rd] = (r[ins.rs1] + s32(ins.imm)) & MASK32
         return nxt
 
     def _op_减即(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = (r[ins.rs1] - s32(ins.imm)) & MASK32
+        if self.tagged:
+            r[ins.rd] = tag_int(untag(r[ins.rs1]) - s32(ins.imm))
+        else:
+            r[ins.rd] = (r[ins.rs1] - s32(ins.imm)) & MASK32
         return nxt
 
     def _op_乘即(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = (r[ins.rs1] * s32(ins.imm)) & MASK32
+        if self.tagged:
+            r[ins.rd] = tag_int(untag(r[ins.rs1]) * s32(ins.imm))
+        else:
+            r[ins.rd] = (r[ins.rs1] * s32(ins.imm)) & MASK32
         return nxt
 
     def _op_位与(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = r[ins.rs1] & r[ins.rs2]
+        if self.tagged:
+            r[ins.rd] = tag_int(untag(r[ins.rs1]) & untag(r[ins.rs2]))
+        else:
+            r[ins.rd] = r[ins.rs1] & r[ins.rs2]
         return nxt
 
     def _op_位或(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = r[ins.rs1] | r[ins.rs2]
+        if self.tagged:
+            r[ins.rd] = tag_int(untag(r[ins.rs1]) | untag(r[ins.rs2]))
+        else:
+            r[ins.rd] = r[ins.rs1] | r[ins.rs2]
         return nxt
 
     def _op_位异(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = r[ins.rs1] ^ r[ins.rs2]
+        if self.tagged:
+            r[ins.rd] = tag_int(untag(r[ins.rs1]) ^ untag(r[ins.rs2]))
+        else:
+            r[ins.rd] = r[ins.rs1] ^ r[ins.rs2]
         return nxt
 
     def _op_位反(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = (~r[ins.rs1]) & MASK32
+        if self.tagged:
+            r[ins.rd] = tag_int(~untag(r[ins.rs1]))
+        else:
+            r[ins.rd] = (~r[ins.rs1]) & MASK32
         return nxt
 
     def _op_左移(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = (r[ins.rs1] << (r[ins.rs2] & 31)) & MASK32
+        if self.tagged:
+            r[ins.rd] = tag_int(untag(r[ins.rs1]) << (untag(r[ins.rs2]) & 31))
+        else:
+            r[ins.rd] = (r[ins.rs1] << (r[ins.rs2] & 31)) & MASK32
         return nxt
 
     def _op_右移(self, ins, pc, nxt, out, buf):
         r = self.regs
-        # 算术右移：符号扩展
-        r[ins.rd] = (s32(r[ins.rs1]) >> (r[ins.rs2] & 31)) & MASK32
+        if self.tagged:
+            r[ins.rd] = tag_int(s32(untag(r[ins.rs1])) >> (untag(r[ins.rs2]) & 31))
+        else:
+            # 算术右移：符号扩展
+            r[ins.rd] = (s32(r[ins.rs1]) >> (r[ins.rs2] & 31)) & MASK32
         return nxt
 
     def _op_载字(self, ins, pc, nxt, out, buf):
@@ -419,12 +446,13 @@ class VM:
     def _op_读(self, ins, pc, nxt, out, buf):
         r = self.regs
         b = self.instream.read(1)
-        r[ins.rd] = b[0] if b else 0xFFFFFFFF  # EOF → -1
+        r[ins.rd] = b[0] if b else 0xFFFFFFFF  # EOF → -1（字节流，不带标签）
         return nxt
 
     def _op_写(self, ins, pc, nxt, out, buf):
         r = self.regs
-        ch = chr(r[ins.rs1] & 0xFF)  # latin-1 直通输出
+        val = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
+        ch = chr(val & 0xFF)  # latin-1 直通输出
         out.write(ch)
         buf.append(ch)
         return nxt
@@ -523,6 +551,8 @@ class VM:
         r = self.regs
         # 修复（S2）：寄存器间接跳也要校验目标落在指令区内，不允许静默越界停机
         target = r[ins.rs1]
+        if self.tagged and tag_of(target) != 0:
+            target = untag(target)
         if target not in self.insns:
             raise HJVMError(f"跳寄 的目标地址无效: {target}（指令数 {len(self.insns)}）")
         return target
@@ -568,7 +598,7 @@ class VM:
 
     def _op_印符(self, ins, pc, nxt, out, buf):
         r = self.regs
-        code = r[ins.rs1] & 0x10FFFF
+        code = (untag(r[ins.rs1]) if self.tagged else r[ins.rs1]) & 0x10FFFF
         # 修复（S3/D6）：拒绝 Unicode 代理区，避免输出层裸崩溃（UnicodeEncodeError）
         if 0xD800 <= code <= 0xDFFF:
             raise HJVMError(f"印符 非法码位 U+{code:04X}（代理区）")
