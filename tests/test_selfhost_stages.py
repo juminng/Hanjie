@@ -589,5 +589,39 @@ class TestS2FrameModel(unittest.TestCase):
                 self.assertEqual(support.selfhost(src).strip(), want)
 
 
+
+class TestS3ArrayIdentity(unittest.TestCase):
+    """S3 数组身份：每个数组独立基址槽（26 起），不再固定 [无极+12]。"""
+
+    def test_two_arrays_independent(self):
+        # 旧实现两数组共用槽 12 → 别名为同一个数组（a[0] 被 b[0] 覆盖）
+        self.assertEqual(
+            support.selfhost("arr a, 3; arr b, 3; a[0] = 1; b[0] = 2; a[0]").strip(), "1")
+        self.assertEqual(
+            support.selfhost("arr a, 3; arr b, 3; a[0] = 1; b[0] = 2; b[0]").strip(), "2")
+
+    def test_base_not_overwritten_by_variable(self):
+        # 旧实现基址在变量 d 的槽 [无极+12]，d=5 会改写基址
+        self.assertEqual(support.selfhost("arr a, 4; d = 5; a[0] = 7; a[0]").strip(), "7")
+
+    def test_sequential_read_write(self):
+        self.assertEqual(
+            support.selfhost("arr a, 3; a[0] = 1; a[1] = 2; a[2] = 3; a[0] + a[1] + a[2]").strip(), "6")
+
+    def test_array_regressions(self):
+        self.assertEqual(
+            support.selfhost("arr a, 5; a[0] = 10; a[1] = a[0] + 32; a[1]").strip(), "42")
+        self.assertEqual(support.selfhost("arr a, 600; a[599] = 7; a[599]").strip(), "7")
+        self.assertEqual(
+            support.selfhost("arr a, 10; i = 0; while i < 10 { a[i] = i * i; i = i + 1 } a[9]").strip(),
+            "81")
+
+    def test_core_regressions(self):
+        for src, want in [("12", "12"), ('"hi"', "hi"), ("def D(b) { b } D(9)", "9"),
+                          ("int(1.5+2.5)", "4"), ("def G(a) { a = 1; b = 2; c = 3; d = 4; e = 5; e } G(0)", "5")]:
+            with self.subTest(src=src[:32]):
+                self.assertEqual(support.selfhost(src).strip(), want)
+
+
 if __name__ == "__main__":
     unittest.main()
