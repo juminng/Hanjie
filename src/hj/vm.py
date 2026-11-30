@@ -390,8 +390,9 @@ class VM:
     def _op_释放(self, ins, pc, nxt, out, buf):
         r = self.regs
         # v1 占位：无空闲链表，标记语义留 P2；地址合法性只做软校验
-        if not 0 <= r[ins.rs1] < len(self.mem):
-            raise HJVMError(f"释放 的地址无效: {r[ins.rs1]}")
+        addr = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
+        if not 0 <= addr < len(self.mem):
+            raise HJVMError(f"释放 的地址无效: {addr}")
         return nxt
     def _op_加长(self, ins, pc, nxt, out, buf):
         r = self.regs
