@@ -675,5 +675,53 @@ class TestS4KeywordFeatureBits(unittest.TestCase):
         self.assertEqual(raw_mid[0], 0, "parse 状态字节")
 
 
+
+class TestS4SemanticStrictness(unittest.TestCase):
+    """S4-b：浮点拒绝 %/位运算、字符串参与算术报错、超 65535 报错（状态码 2）。"""
+
+    def assertRejected(self, src: str):
+        with self.assertRaises(Exception):
+            support.selfhost(src)
+
+    def test_float_rejects_mod(self):
+        self.assertRejected("int(1.5 % 2)")
+
+    def test_float_rejects_bitwise(self):
+        for src in ("int(3 & 2.5)", "int(3 | 2.5)", "int(3 ^ 2.5)"):
+            with self.subTest(src=src):
+                self.assertRejected(src)
+
+    def test_string_in_arithmetic_rejected(self):
+        for src in ('1 + "hi"', '"hi" * 2', '2 * "hi"'):
+            with self.subTest(src=src):
+                self.assertRejected(src)
+
+    def test_overflow_rejected(self):
+        for src in ("70000", "9999999999"):
+            with self.subTest(src=src):
+                self.assertRejected(src)
+
+    def test_valid_cases_unaffected(self):
+        cases = {
+            "7 % 2": "1",
+            "12 & 10": "8",
+            "12 | 10": "14",
+            "12 ^ 10": "6",
+            "int(1.5 + 2.5)": "4",
+            "int(1.5 * 2)": "3",
+            "65535": "65535",
+            "65534": "65534",
+            "123": "123",
+            "arr a, 3; arr b, 3; a[0]=1; b[0]=2; a[0]": "1",
+        }
+        for src, want in cases.items():
+            with self.subTest(src=src):
+                self.assertEqual(support.selfhost(src).strip(), want)
+
+    def test_recursion_regression(self):
+        self.assertEqual(
+            support.selfhost("def F(a) { if a < 2 { ret 1 } ret F(a - 1) + F(a - 2) } F(8)").strip(), "34")
+
+
 if __name__ == "__main__":
     unittest.main()
