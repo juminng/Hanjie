@@ -623,5 +623,57 @@ class TestS3ArrayIdentity(unittest.TestCase):
                 self.assertEqual(support.selfhost(src).strip(), want)
 
 
+
+class TestS4KeywordFeatureBits(unittest.TestCase):
+    """S4-a：关键字按完整特征位判定（ident 前 3 字节指纹），标识符不再被误认成关键字。"""
+
+    def test_identifiers_not_keywords(self):
+        # 旧实现按「长度 + 首字节」判定 → in/is/it 被当 if、abc 当 arr、dog 当 def、run 当 ret、where 当 while
+        cases = {
+            "in = 3; a = 8; a + 1": "9",
+            "is = 1; a = is + 1; a": "2",
+            "it = 5; a = it; a": "5",
+            "abc = 5; a = abc; a": "5",
+            "dog = 7; a = dog; a": "7",
+            "run = 4; a = run; a": "4",
+            "where = 1; a = 2; a": "2",
+            "ink = 6; a = ink; a": "6",
+        }
+        for src, want in cases.items():
+            with self.subTest(src=src):
+                self.assertEqual(support.selfhost(src).strip(), want)
+
+    def test_real_keywords_still_work(self):
+        cases = {
+            "a = 0; if a == 0 { a = 7 } a": "7",
+            "a = 0; while a < 3 { a = a + 1 } a": "3",
+            "def D(b) { b } D(9)": "9",
+            "arr a, 3; a[0] = 5; a[0]": "5",
+            "def G(a) { ret a } G(4)": "4",
+            "int(1.5 + 2.5)": "4",
+        }
+        for src, want in cases.items():
+            with self.subTest(src=src):
+                self.assertEqual(support.selfhost(src).strip(), want)
+
+    def test_two_byte_keyword_if(self):
+        # if 是 2 字节关键字：指纹只比较高 16 位（i*256+f = 26982）
+        self.assertEqual(support.selfhost("if 2 < 3 { 7 }").strip(), "7")
+        self.assertEqual(support.selfhost("a = 0; if a < 2 { a = 5 } a").strip(), "5")
+
+    def test_recursion_regression(self):
+        self.assertEqual(
+            support.selfhost("def F(a) { if a < 2 { ret 1 } ret F(a - 1) + F(a - 2) } F(8)").strip(), "34")
+
+    def test_status_byte_after_parse(self):
+        # S4-a：状态字节仍在载荷最前（0 = 成功），由 driver check_status 剥离
+        lx = raw_lex("12")
+        self.assertEqual(lx[0], 0)
+        lx = support.check_status(lx, "lex")
+        raw_mid = api.run_assembly(IMGS["boot-parse2.hj"],
+                                   input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1")
+        self.assertEqual(raw_mid[0], 0, "parse 状态字节")
+
+
 if __name__ == "__main__":
     unittest.main()
