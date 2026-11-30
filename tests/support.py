@@ -73,6 +73,7 @@ def split_pool(blob: bytes):
         pool.append(blob[p:p + ln].decode("latin-1"))
         p += ln
     p += 26                      # S2-1：形参槽表
+    p += 26                      # S7：变量类型表
     return pool, blob[p:]
 
 
