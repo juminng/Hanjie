@@ -88,7 +88,7 @@ def selfhost(src: str) -> str:
                                        input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1"), "parse")
     out = check_status(api.run_assembly(imgs["boot-codegen2.hj"], input_bytes=mid).encode("latin-1"), "codegen")
     pool, rest = split_pool(out)
-    raw = check_status(api.run_assembly(imgs["boot-asm2.hj"], input_bytes=rest).encode("latin-1"), "asm")
+    raw = check_status(api.run_assembly(imgs["boot-asm2.hj"], input_bytes=rest, bare=True).encode("latin-1"), "asm")
     words = [int.from_bytes(raw[i:i + 4], "little") for i in range(0, len(raw), 4)]
     image = api.Assembly(words=words, pool=pool, labels={}, entry=None)
     buf = _io.StringIO()

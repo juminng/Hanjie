@@ -76,6 +76,7 @@ class VM:
         step_limit: int = DEFAULT_STEP_LIMIT,
         trace: bool = False,
         instream=None,
+        bare: bool = False,
     ):
         self.asm = asm
         self.words = asm.words
@@ -101,7 +102,9 @@ class VM:
         self.stack: list[int] = []
         self.z = self.l = self.g = False
         self.instream = instream or io.BytesIO()  # 读 的字节源（默认空 = EOF）
-        self.tagged = os.environ.get("HJ_TAGGED") == "1"  # A 阶段 1 开关（默认关闭保基线）
+        self.tagged = os.environ.get("HJ_TAGGED") == "1"  # A 阶段 1 开关
+        if bare:
+            self.tagged = False
 
     # ------------------------------------------------------------ 内存
 
@@ -170,6 +173,14 @@ class VM:
     def _op_停(self, ins, pc, nxt, out, buf):
         r = self.regs
         return None
+
+    def _op_裸开(self, ins, pc, nxt, out, buf):
+        self.tagged = False
+        return nxt
+
+    def _op_裸关(self, ins, pc, nxt, out, buf):
+        self.tagged = True
+        return nxt
 
     def _op_载(self, ins, pc, nxt, out, buf):
         r = self.regs
@@ -447,7 +458,8 @@ class VM:
     def _op_读(self, ins, pc, nxt, out, buf):
         r = self.regs
         b = self.instream.read(1)
-        r[ins.rd] = b[0] if b else 0xFFFFFFFF  # EOF → -1（字节流，不带标签）
+        val = b[0] if b else 0xFFFFFFFF  # EOF → -1
+        r[ins.rd] = tag_int(val) if self.tagged else val
         return nxt
 
     def _op_写(self, ins, pc, nxt, out, buf):

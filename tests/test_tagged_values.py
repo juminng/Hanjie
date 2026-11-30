@@ -30,12 +30,25 @@ class TestTaggedHelpers(unittest.TestCase):
         self.assertEqual(vm.untag(vm.tag_int(0x40000000)), 0)
 
 
-class TestTaggedDefaultOff(unittest.TestCase):
-    """默认关闭时行为与老路径完全一致。"""
+class TestBareMode(unittest.TestCase):
+    """裸模式（A 阶段 1）：处理 32 位满载数据（指令字）时关闭 tagged。"""
 
-    def test_default_disabled(self):
-        self.assertEqual(os.environ.get("HJ_TAGGED"), None)
-        self.assertNotEqual(vm.VM.__init__.__doc__, None) if False else None
+    def test_bare_flag_disables_tagged(self):
+        from hj import api, isa
+        # 裸模式下 载 立即数不加标签：手工程序 印 输出原值
+        prog = []
+        for enc in (isa.encode("载", rd=0, imm=0x2A), isa.encode("印", rs1=0), isa.encode("停")):
+            prog.extend(enc)
+        img = api.Assembly(words=prog, pool=[], labels={}, entry=None)
+        self.assertEqual(api.run_assembly(img, bare=True).strip(), "42")
+
+    def test_bare_off_still_prints_correctly(self):
+        from hj import api, isa
+        prog = []
+        for enc in (isa.encode("载", rd=0, imm=42), isa.encode("印", rs1=0), isa.encode("停")):
+            prog.extend(enc)
+        img = api.Assembly(words=prog, pool=[], labels={}, entry=None)
+        self.assertEqual(api.run_assembly(img).strip(), "42")
 
 
 if __name__ == "__main__":

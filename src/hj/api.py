@@ -51,10 +51,11 @@ def compile_file(path: str | Path) -> tuple[Assembly, str]:
 def run_assembly(
     image: Assembly, *, entry: int | None = None, trace: bool = False,
     step_limit: int | None = None, input_bytes: bytes | None = None,
+    bare: bool = False,
 ) -> str:
     kw = {} if step_limit is None else {"step_limit": step_limit}
     instream = io.BytesIO(input_bytes) if input_bytes is not None else None
-    return VM(image, entry=entry, trace=trace, instream=instream, **kw).run(io.StringIO()).output
+    return VM(image, entry=entry, trace=trace, instream=instream, bare=bare, **kw).run(io.StringIO()).output
 
 
 def run_text(source: str, *, trace: bool = False, step_limit: int | None = None,
