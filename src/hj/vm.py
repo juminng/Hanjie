@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import io
+import os
 import struct
 import sys
 from dataclasses import dataclass
@@ -26,6 +27,30 @@ def _fpack(f: float) -> int:
 
 def _funpack(bits: int) -> float:
     return struct.unpack("<f", struct.pack("<I", bits & MASK32))[0]
+
+
+# ---------------------------------------------------------------- tagged value（A 阶段 1）
+# 32 位字内用高 2 位做类型标签：整数 = 0、地址 = 1（浮点暂不 tag，留待 NaN-boxing 阶段）。
+# 值域因此为 30 位（±5.3 亿），对自举链足够；内存 / 栈 / 寄存器宽度不变。
+TAG_INT = 0
+TAG_ADDR = 1
+MASK30 = 0x3FFFFFFF
+
+
+def tag_int(value: int) -> int:
+    return ((int(value) & MASK30) << 2) | TAG_INT
+
+
+def tag_addr(value: int) -> int:
+    return ((int(value) & MASK30) << 2) | TAG_ADDR
+
+
+def untag(value: int) -> int:
+    return (int(value) & MASK32) >> 2
+
+
+def tag_of(value: int) -> int:
+    return int(value) & 0x3
 
 
 def s32(value: int) -> int:
@@ -76,6 +101,7 @@ class VM:
         self.stack: list[int] = []
         self.z = self.l = self.g = False
         self.instream = instream or io.BytesIO()  # 读 的字节源（默认空 = EOF）
+        self.tagged = os.environ.get("HJ_TAGGED") == "1"  # A 阶段 1 开关（默认关闭保基线）
 
     # ------------------------------------------------------------ 内存
 
@@ -147,17 +173,22 @@ class VM:
 
     def _op_载(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = ins.imm & MASK32
+        if self.tagged:
+            r[ins.rd] = tag_int(ins.imm)
+        else:
+            r[ins.rd] = ins.imm & MASK32
         return nxt
 
     def _op_存(self, ins, pc, nxt, out, buf):
         r = self.regs
-        self.store_word(r[ins.rs1] + ins.imm, r[ins.rd])
+        base = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
+        self.store_word(base + ins.imm, r[ins.rd])
         return nxt
 
     def _op_取(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = self.load_word(r[ins.rs1] + ins.imm)
+        base = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
+        r[ins.rd] = self.load_word(base + ins.imm)
         return nxt
 
     def _op_移(self, ins, pc, nxt, out, buf):
@@ -167,17 +198,29 @@ class VM:
 
     def _op_加(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = (r[ins.rs1] + r[ins.rs2]) & MASK32
+        if self.tagged:
+            a, b = untag(r[ins.rs1]), untag(r[ins.rs2])
+            r[ins.rd] = tag_int((a + b))
+        else:
+            r[ins.rd] = (r[ins.rs1] + r[ins.rs2]) & MASK32
         return nxt
 
     def _op_减(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = (r[ins.rs1] - r[ins.rs2]) & MASK32
+        if self.tagged:
+            a, b = untag(r[ins.rs1]), untag(r[ins.rs2])
+            r[ins.rd] = tag_int((a - b))
+        else:
+            r[ins.rd] = (r[ins.rs1] - r[ins.rs2]) & MASK32
         return nxt
 
     def _op_乘(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = (r[ins.rs1] * r[ins.rs2]) & MASK32
+        if self.tagged:
+            a, b = untag(r[ins.rs1]), untag(r[ins.rs2])
+            r[ins.rd] = tag_int((a * b))
+        else:
+            r[ins.rd] = (r[ins.rs1] * r[ins.rs2]) & MASK32
         return nxt
 
     def _op_加即(self, ins, pc, nxt, out, buf):
@@ -228,22 +271,28 @@ class VM:
 
     def _op_载字(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = self.load_bytes(r[ins.rs1] + ins.imm, 1, "载字")
+        base = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
+        r[ins.rd] = tag_int(self.load_bytes(base + ins.imm, 1, "载字")) if self.tagged else self.load_bytes(base + ins.imm, 1, "载字")
         return nxt
 
     def _op_存字(self, ins, pc, nxt, out, buf):
         r = self.regs
-        self.store_bytes(r[ins.rs1] + ins.imm, 1, r[ins.rd], "存字")
+        base = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
+        val = untag(r[ins.rd]) if self.tagged else r[ins.rd]
+        self.store_bytes(base + ins.imm, 1, val, "存字")
         return nxt
 
     def _op_载半(self, ins, pc, nxt, out, buf):
         r = self.regs
-        r[ins.rd] = self.load_bytes(r[ins.rs1] + ins.imm, 2, "载半")
+        base = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
+        r[ins.rd] = tag_int(self.load_bytes(base + ins.imm, 2, "载半")) if self.tagged else self.load_bytes(base + ins.imm, 2, "载半")
         return nxt
 
     def _op_存半(self, ins, pc, nxt, out, buf):
         r = self.regs
-        self.store_bytes(r[ins.rs1] + ins.imm, 2, r[ins.rd], "存半")
+        base = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
+        val = untag(r[ins.rd]) if self.tagged else r[ins.rd]
+        self.store_bytes(base + ins.imm, 2, val, "存半")
         return nxt
 
     def _op_载浮(self, ins, pc, nxt, out, buf):
@@ -301,14 +350,14 @@ class VM:
 
     def _op_分配(self, ins, pc, nxt, out, buf):
         r = self.regs
-        n = r[ins.rs1] & 0x7FFFFFFF  # 尺寸按非负解释
+        n = (untag(r[ins.rs1]) if self.tagged else r[ins.rs1]) & 0x7FFFFFFF  # 尺寸按非负解释
         self.heap_top -= n
         if self.heap_top < 0:
             raise HJVMError("堆空间耗尽（分配越界）")
         # 堆与栈对撞检测：栈顶（太极）超过堆顶即视为冲突
         if self.heap_top < self.regs[isa.STACK_PTR]:
             raise HJVMError("堆与栈对撞（内存不足）")
-        r[ins.rd] = self.heap_top
+        r[ins.rd] = tag_addr(self.heap_top) if self.tagged else self.heap_top
         return nxt
 
     def _op_释放(self, ins, pc, nxt, out, buf):
@@ -383,7 +432,7 @@ class VM:
     def _op_印址(self, ins, pc, nxt, out, buf):
         r = self.regs
         # 打印内存中的 NUL 结尾字符串（latin-1 直通）
-        addr = r[ins.rs1]
+        addr = untag(r[ins.rs1]) if self.tagged else r[ins.rs1]
         if not 0 <= addr < len(self.mem):
             raise HJVMError(f"印址 的地址无效: {addr}")
         chars = []
@@ -400,7 +449,10 @@ class VM:
 
     def _op_除(self, ins, pc, nxt, out, buf):
         r = self.regs
-        a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
+        if self.tagged:
+            a, b = s32(untag(r[ins.rs1])), s32(untag(r[ins.rs2]))
+        else:
+            a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
         if b == 0:
             raise HJVMError("除零")
         # 修复（S6/B3）：|被除数|=2^31 且除数为 -1 时商超出 32 位有符号范围，必须拒绝
@@ -409,12 +461,15 @@ class VM:
         q = abs(a) // abs(b)
         if (a < 0) != (b < 0):
             q = -q
-        r[ins.rd] = q & MASK32
+        r[ins.rd] = tag_int(q) if self.tagged else (q & MASK32)
         return nxt
 
     def _op_余(self, ins, pc, nxt, out, buf):
         r = self.regs
-        a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
+        if self.tagged:
+            a, b = s32(untag(r[ins.rs1])), s32(untag(r[ins.rs2]))
+        else:
+            a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
         if b == 0:
             raise HJVMError("除零")
         if a == -0x80000000 and b == -1:
@@ -422,12 +477,15 @@ class VM:
         q = abs(a) // abs(b)
         if (a < 0) != (b < 0):
             q = -q
-        r[ins.rd] = (a - q * b) & MASK32
+        r[ins.rd] = tag_int(a - q * b) if self.tagged else ((a - q * b) & MASK32)
         return nxt
 
     def _op_比(self, ins, pc, nxt, out, buf):
         r = self.regs
-        a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
+        if self.tagged:
+            a, b = s32(untag(r[ins.rs1])), s32(untag(r[ins.rs2]))
+        else:
+            a, b = s32(r[ins.rs1]), s32(r[ins.rs2])
         self.z = a == b
         self.l = a < b
         self.g = a > b
@@ -495,7 +553,7 @@ class VM:
 
     def _op_印(self, ins, pc, nxt, out, buf):
         r = self.regs
-        text = str(s32(r[ins.rs1]))
+        text = str(s32(untag(r[ins.rs1]))) if self.tagged else str(s32(r[ins.rs1]))
         out.write(text + "\n")
         buf.append(text + "\n")
         return nxt
