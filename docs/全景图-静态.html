@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>汉界 · 全景图（静态版）</title>
+<style>
+  :root{--bg:#0f1419;--panel:#171e26;--line:#2a3542;--text:#d7e0ea;--dim:#8a9bae;--acc:#4fc3f7;--warn:#ffb74d}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.7 "Microsoft YaHei",system-ui;background:var(--bg);color:var(--text)}
+  header{padding:22px 28px 6px}
+  h1{margin:0;font-size:22px;color:var(--acc)}
+  .sub{color:var(--dim);margin:4px 0 0}
+  main{display:flex;gap:20px;padding:16px 28px 40px;align-items:flex-start}
+  nav{width:360px;flex:0 0 360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  nav ul{list-style:none;margin:0;padding-left:14px;border-left:1px solid var(--line)}
+  nav > ul{padding-left:0;border-left:none}
+  nav li{margin:2px 0}
+  .label{display:inline-block;padding:1px 6px;border-radius:4px}
+  li.dir > .label, li.root > .label{color:#90caf9;font-weight:600}
+  li.file > .label{color:#c5cae9}
+  .label:hover{background:#1e2833}
+  section{flex:1;min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:12px}
+  .card h3{margin:0 0 8px;font-size:15px;color:#b3e5fc}
+  .kv{margin:4px 0}
+  .kv b{display:inline-block;width:52px;color:var(--dim);font-weight:normal}
+  .tip{color:#c5e1a5} .note{color:var(--warn)} .deps{color:#90caf9;font-size:12px}
+  .badge{display:inline-block;padding:1px 7px;border-radius:9px;background:#1b3a4a;color:var(--acc);font-size:11px;margin-left:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>汉界 · 全景图（静态版）</h1>
+  <div class="sub">中文原生编程语言 · 编译器 · 虚拟机 · 自举链 ｜ 右侧按模块列出功能 / 技巧 / 注意 / 依赖</div>
+</header>
+<main>
+  <nav><ul><li class="dir"><span class="label">src/hj/</span>
+<ul><li class="file"><span class="label">api.py</span>
+</li>
+<li class="file"><span class="label">toolchain.py</span>
+</li>
+<li class="file"><span class="label">errors.py</span>
+</li>
+<li class="file"><span class="label">textutil.py</span>
+</li>
+<li class="file"><span class="label">lexicon.py</span>
+</li>
+<li class="file"><span class="label">lexer.py</span>
+</li>
+<li class="file"><span class="label">parser.py</span>
+</li>
+<li class="file"><span class="label">ast_nodes.py</span>
+</li>
+<li class="file"><span class="label">sema.py</span>
+</li>
+<li class="file"><span class="label">codegen_hvm.py</span>
+</li>
+<li class="file"><span class="label">isa.py</span>
+</li>
+<li class="file"><span class="label">assembler.py</span>
+</li>
+<li class="file"><span class="label">disassembler.py</span>
+</li>
+<li class="file"><span class="label">fmts.py</span>
+</li>
+<li class="file"><span class="label">vm.py</span>
+</li>
+<li class="file"><span class="label">codegen_c.py</span>
+</li>
+<li class="file"><span class="label">codegen_py.py</span>
+</li>
+<li class="file"><span class="label">parser_c.py</span>
+</li>
+<li class="file"><span class="label">parser_py.py</span>
+</li>
+<li class="file"><span class="label">codegen_hj.py</span>
+</li>
+<li class="file"><span class="label">verify_c.py</span>
+</li>
+<li class="file"><span class="label">decompiler.py</span>
+</li>
+<li class="dir"><span class="label">glyphs/</span>
+</li></ul>
+</li>
+<li class="dir"><span class="label">examples/</span>
+<ul><li class="file"><span class="label">boot-lex2.hj</span>
+</li>
+<li class="file"><span class="label">boot-parse2.hj</span>
+</li>
+<li class="file"><span class="label">boot-codegen2.hj</span>
+</li>
+<li class="file"><span class="label">boot-asm2.hj</span>
+</li>
+<li class="file"><span class="label">selfhost-enum.hj</span>
+</li></ul>
+</li>
+<li class="dir"><span class="label">tests/</span>
+<ul><li class="file"><span class="label">support.py</span>
+</li>
+<li class="file"><span class="label">test_selfhost_stages.py</span>
+</li>
+<li class="file"><span class="label">test_bootstrap_*.py</span>
+</li>
+<li class="file"><span class="label">test_tagged_values.py</span>
+</li></ul>
+</li>
+<li class="dir"><span class="label">spec/</span>
+</li>
+<li class="dir"><span class="label">docs/</span>
+</li>
+<li class="dir"><span class="label">tools/</span>
+</li>
+<li class="dir"><span class="label">data/</span>
+</li>
+<li class="dir"><span class="label">build/</span>
+</li></ul></nav>
+  <section><div class="card" id="root"><h3>汉界 HanJie<span class="badge">root</span></h3><div class="kv"><b>功能</b>中文原生编程语言 + 编译器 + 虚拟机 + 工具链</div></div><div class="card" id="api"><h3>api.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>对外 API：compile/parse/assemble/run/pack</div><div class="kv tip"><b>技巧</b>统一错误转换；run_assembly 可透传 bare</div><div class="kv note"><b>注意</b>run_text 走完整管线</div><div class="kv deps"><b>依赖</b>toolchain, lexer, parser, sema, codegen_hvm, assembler, vm</div></div><div class="card" id="toolchain"><h3>toolchain.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>工具链驱动：管线编排、hjm/hvm 打包</div><div class="kv tip"><b>技巧</b>把各阶段串成 run/build 命令</div><div class="kv deps"><b>依赖</b>api, fmts</div></div><div class="card" id="errors"><h3>errors.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>异常类型（HJError/HJVMError/HJDecodeError）</div><div class="kv note"><b>注意</b>错误信息带行列</div></div><div class="card" id="textutil"><h3>textutil.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>文本工具（缩进栈、行号列号）</div></div><div class="card" id="lexicon"><h3>lexicon.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>词典层：字表加载/唯一化/补丁/指纹</div><div class="kv tip"><b>技巧</b>词法表的唯一来源——lexer 不硬编码关键字</div><div class="kv note"><b>注意</b>改 base.hjlex 一个字节就指纹失效；补丁只能 +/-/~</div><div class="kv deps"><b>依赖</b>errors</div></div><div class="card" id="lexer"><h3>lexer.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>词法：源码 → token 流</div><div class="kv tip"><b>技巧</b>token kind 由词典类决定</div><div class="kv note"><b>注意</b>缩进敏感；BOM 在入口剥离</div><div class="kv deps"><b>依赖</b>lexicon, textutil</div></div><div class="card" id="parser"><h3>parser.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>语法：token → AST（递归下降）</div><div class="kv tip"><b>技巧</b>spec/grammar.ebnf 是权威文法</div><div class="kv note"><b>注意</b>顶层只允许 def（官方语言）</div><div class="kv deps"><b>依赖</b>ast_nodes, errors</div></div><div class="card" id="ast_nodes"><h3>ast_nodes.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>AST 节点定义（90 个节点）</div><div class="kv tip"><b>技巧</b>dataclass，统一 Node(kind, …)</div></div><div class="card" id="sema"><h3>sema.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>语义：作用域/符号表/类型初检</div><div class="kv tip"><b>技巧</b>两遍：收集声明 → 检查引用</div><div class="kv note"><b>注意</b>自举链没有 sema</div><div class="kv deps"><b>依赖</b>ast_nodes, errors</div></div><div class="card" id="codegen_hvm"><h3>codegen_hvm.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ 官方代码生成：AST → HVM 指令</div><div class="kv tip"><b>技巧</b>帧 = 4×（最大槽+1），body 后回填；主链序言</div><div class="kv note"><b>注意</b>生成顺序影响跳转；tagged 需裸开/裸关配合</div><div class="kv deps"><b>依赖</b>ast_nodes, isa</div></div><div class="card" id="isa"><h3>isa.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ 指令集：OPS 表/编码/解码/flow 校验</div><div class="kv tip"><b>技巧</b>编码 op(8)|Rd(5)|Rs1(5)|Rs2(5)|imm(9)；宽形式 op|0x80 + 载荷</div><div class="kv note"><b>注意</b>★ 新增 opcode 不能撞已有 op 的宽码（0xB0 曾是载浮宽码）</div><div class="kv deps"><b>依赖</b>errors</div></div><div class="card" id="assembler"><h3>assembler.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>汇编器：汇编文本/记录流 → 指令字 + .hjm</div><div class="kv tip"><b>技巧</b>宏展开、标签两遍、宽形式自动（imm&gt;511）</div><div class="kv note"><b>注意</b>.hjm 头部 CRC32 + 池哈希是兼容性契约</div><div class="kv deps"><b>依赖</b>isa, fmts</div></div><div class="card" id="disassembler"><h3>disassembler.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>反汇编：指令字 → 汇编文本</div><div class="kv deps"><b>依赖</b>isa</div></div><div class="card" id="fmts"><h3>fmts.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>文件格式（.hjm/.hvm/.str/.sym）</div></div><div class="card" id="vm"><h3>vm.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ 虚拟机：54+ 指令、栈/堆/帧、tagged 模式</div><div class="kv tip"><b>技巧</b>handler 字典 + _steps 表 O(1)；tagged：值=(30位&lt;&lt;2)|标签；裸开/裸关切换</div><div class="kv note"><b>注意</b>★ 读 必须返回 tagged 值；浮点化浮/化整 要转标签</div><div class="kv deps"><b>依赖</b>isa</div></div><div class="card" id="codegen_c"><h3>codegen_c.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>AST → C（TCC 可编译）</div><div class="kv tip"><b>技巧</b>子集映射</div><div class="kv note"><b>注意</b>C int 32 位有符号，语义需对齐</div><div class="kv deps"><b>依赖</b>ast_nodes</div></div><div class="card" id="codegen_py"><h3>codegen_py.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>AST → Python</div><div class="kv tip"><b>技巧</b>生成可读 Python</div><div class="kv note"><b>注意</b>Python 的 / 是浮点除，需转 //</div><div class="kv deps"><b>依赖</b>ast_nodes</div></div><div class="card" id="parser_c"><h3>parser_c.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>C → AST（转译器前端）</div><div class="kv note"><b>注意</b>不支持宏/指针算术</div><div class="kv deps"><b>依赖</b>ast_nodes, lexer</div></div><div class="card" id="parser_py"><h3>parser_py.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>Python → AST</div><div class="kv note"><b>注意</b>缩进敏感</div><div class="kv deps"><b>依赖</b>ast_nodes, lexer</div></div><div class="card" id="codegen_hj"><h3>codegen_hj.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>汉界 → 汉界（格式化）</div><div class="kv deps"><b>依赖</b>ast_nodes</div></div><div class="card" id="verify_c"><h3>verify_c.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>C 桥接语义校验</div><div class="kv note"><b>注意</b>CI 用</div><div class="kv deps"><b>依赖</b>ast_nodes</div></div><div class="card" id="decompiler"><h3>decompiler.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>字节码 → 汉界源码（反编译）</div><div class="kv tip"><b>技巧</b>数据流重建 + 模式识别</div><div class="kv note"><b>注意</b>无法还原原变量名（用 v0/v1）</div><div class="kv deps"><b>依赖</b>isa, fmts</div></div><div class="card" id="lex2"><h3>boot-lex2.hj<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ v3 词法器</div><div class="kv tip"><b>技巧</b>状态字节首写；token=kind+载荷；字符串 4+len:u16+bytes</div><div class="kv note"><b>注意</b>★ 未识别字节必须前进（旧指兜底）否则死循环</div></div><div class="card" id="parse2"><h3>boot-parse2.hj<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ v3 语法器（AST + 元数据段）</div><div class="kv tip"><b>技巧</b>元数据段：状态+池表+参槽26+类型26+根+节点；错误标记 出局[1790]</div><div class="kv note"><b>注意</b>★ 出局区划：1730 数槽/1790 错误/1800 指纹/2320 函数/2380 类型</div></div><div class="card" id="codegen2"><h3>boot-codegen2.hj<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ v3 代码生成（12B 记录流）</div><div class="kv tip"><b>技巧</b>帧回填；S5 待补表延迟回填；字符串构造 96</div><div class="kv note"><b>注意</b>★ 出区划：4200 状态/4246 参槽/4272 待补/4300 池缓存/6300 长度/6360 类型/6400 宽形式</div></div><div class="card" id="asm2"><h3>boot-asm2.hj<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ v3 汇编器（记录 → 指令字）</div><div class="kv tip"><b>技巧</b>12B 解析；宽形式；op 白名单 48..109；哨兵 0x7F000000</div><div class="kv note"><b>注意</b>★ 长期缺 84(存字) 分支（v2.12 补）；字表上限 4000</div></div><div class="card" id="enum"><h3>selfhost-enum.hj<span class="badge">file</span></h3><div class="kv"><b>功能</b>枚举用例生成器</div><div class="kv tip"><b>技巧</b>输出 &lt;expr&gt;|&lt;expect&gt;</div><div class="kv note"><b>注意</b>215 例</div></div><div class="card" id="support"><h3>support.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ 测试公共设施</div><div class="kv tip"><b>技巧</b>selfhost（自举链驱动）、check_status、split_pool、astof</div><div class="kv note"><b>注意</b>★ split_pool 跳 52 字节（参槽26+类型26），必须与 parse2 同步</div></div><div class="card" id="stages"><h3>test_selfhost_stages.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>★ 阶段 golden（S1–S7）</div><div class="kv tip"><b>技巧</b>含 tagged + 类型系统回归</div><div class="kv note"><b>注意</b>旧字节级测试已退役（15 skip）</div></div><div class="card" id="bootstrap"><h3>test_bootstrap_*.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>自举链各段</div><div class="kv tip"><b>技巧</b>lex/parse/codegen/asm/control/func/recursion/full</div></div><div class="card" id="tagged"><h3>test_tagged_values.py<span class="badge">file</span></h3><div class="kv"><b>功能</b>tagged 值（A 阶段 1）</div><div class="kv tip"><b>技巧</b>tag/untag/bare + 端到端（skipUnless）</div></div></section>
+</main>
+</body>
+</html>

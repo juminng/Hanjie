@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>汉界 · 全景图</title>
 <style>
-  :root{--bg:#0f1419;--panel:#171e26;--line:#2a3542;--text:#d7e0ea;--dim:#8a9bae;--acc:#4fc3f7;--warn:#ffb74d;--ok:#81c784}
+  :root{--bg:#0f1419;--panel:#171e26;--line:#2a3542;--text:#d7e0ea;--dim:#8a9bae;--acc:#4fc3f7;--warn:#ffb74d}
   *{box-sizing:border-box}
   body{margin:0;font:14px/1.6 "Microsoft YaHei",system-ui;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
   #side{width:380px;min-width:260px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
@@ -14,103 +14,112 @@
   .node{padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap}
   .node:hover{background:#1e2833}
   .node.sel{background:#1b3a4a;outline:1px solid var(--acc)}
-  .node .kind{color:var(--dim);font-size:11px;margin-left:6px}
+  .node .cnt{color:var(--dim);font-size:11px;margin-left:6px}
   .node.dir{color:#90caf9}
   .node.root{font-weight:bold;color:var(--acc)}
   .node.file{color:#c5cae9}
-  .node.hidden{display:none}
   #main{flex:1;overflow:auto;padding:22px 28px}
   h1{margin:0 0 6px;font-size:22px;color:var(--acc)}
   .sub{color:var(--dim);margin-bottom:18px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:14px}
   .card h3{margin:0 0 8px;font-size:15px;color:#b3e5fc}
   .kv{margin:4px 0}
-  .kv b{display:inline-block;width:64px;color:var(--dim);font-weight:normal}
+  .kv b{display:inline-block;width:56px;color:var(--dim);font-weight:normal}
   .tip{color:#c5e1a5}
   .note{color:var(--warn)}
   .deps{color:#90caf9;font-size:12px}
-  .path{color:var(--dim);font-size:12px}
   .badge{display:inline-block;padding:1px 7px;border-radius:9px;background:#1b3a4a;color:var(--acc);font-size:11px;margin-left:8px}
   .legend{color:var(--dim);font-size:12px;padding:8px;border-top:1px solid var(--line)}
-  a{color:var(--acc)}
+  #err{display:none;position:fixed;left:0;right:0;bottom:0;background:#5d1f1f;color:#ffcdd2;padding:8px 12px;font:12px monospace;z-index:99}
 </style>
 </head>
 <body>
 <div id="side">
   <div id="search"><input id="q" placeholder="搜索模块 / 功能 / 技巧…"></div>
   <div id="tree"></div>
-  <div class="legend">点击节点查看详情 ｜ 目录可折叠</div>
+  <div class="legend">点击节点查看详情</div>
 </div>
 <div id="main">
   <h1>汉界 · 全景图</h1>
-  <div class="sub">中文原生编程语言 · 编译器 · 虚拟机 · 自举链 · 单击左侧任意模块查看功能 / 技巧 / 坑</div>
+  <div class="sub">中文原生编程语言 · 编译器 · 虚拟机 · 自举链 · 单击左侧模块查看功能 / 技巧 / 坑</div>
   <div id="detail"></div>
 </div>
+<div id="err"></div>
 <script>
-const NODES = [["root", null, "汉界 HanJie", "root", "中文原生编程语言 + 编译器 + 虚拟机 + 工具链", "", "", ""], ["src", "root", "src/hj/", "dir", "官方实现（Python 3.12 单包，30 文件）", "", "", ""], ["api", "src", "api.py", "file", "对外 API：compile/parse/assemble/run/pack", "统一错误转换；run_assembly 可透传 bare", "run_text 走完整管线（lexer→parser→sema→codegen→asm→vm）", "toolchain, lexer, parser, sema, codegen_hvm, assembler, vm"], ["toolchain", "src", "toolchain.py", "file", "工具链驱动：管线编排、hjm/hvm 打包", "把各阶段串成 run/build 命令", "", "api, fmts"], ["errors", "src", "errors.py", "file", "异常类型（HJError/HJVMError/HJDecodeError…）", "", "错误信息带行列（textutil 提供）", ""], ["textutil", "src", "textutil.py", "file", "文本工具（缩进栈、行号列号）", "", "", ""], ["lexicon", "src", "lexicon.py", "file", "词典层：字表加载/唯一化/补丁/指纹", "词法表的唯一来源——lexer 不硬编码关键字", "改 base.hjlex 一个字节就指纹失效；补丁只能 +/-/~", "errors"], ["lexer", "src", "lexer.py", "file", "词法：源码 → token 流", "token kind 由词典类决定", "缩进敏感；BOM 在入口剥离", "lexicon, textutil"], ["parser", "src", "parser.py", "file", "语法：token → AST（递归下降）", "spec/grammar.ebnf 是权威文法", "顶层只允许 def（官方语言），与迷你语言不同", "ast_nodes, errors"], ["ast_nodes", "src", "ast_nodes.py", "file", "AST 节点定义（90 个节点）", "dataclass，统一 Node(kind, …)", "", ""], ["sema", "src", "sema.py", "file", "语义：作用域/符号表/类型初检", "两遍：收集声明 → 检查引用", "自举链没有 sema（语义检查内联在 parse2）", "ast_nodes, errors"], ["codegen_hvm", "src", "codegen_hvm.py", "file", "★ 官方代码生成：AST → HVM 指令", "帧 = 4×(最大槽+1)，body 后回填；主链序言", "生成顺序影响跳转（按下标）；tagged 需裸开/裸关配合", "ast_nodes, isa"], ["isa", "src", "isa.py", "file", "★ 指令集：OPS 表/编码/解码/flow 校验", "编码 op(8)|Rd(5)|Rs1(5)|Rs2(5)|imm(9)；宽形式 op|0x80 + 载荷", "★ 新增 opcode 不能撞已有 op 的宽码（0xB0 曾是载浮宽码）", "errors"], ["assembler", "src", "assembler.py", "file", "汇编器：汇编文本/记录流 → 指令字 + .hjm", "宏展开、标签两遍、宽形式自动（imm>511）", ".hjm 头部 CRC32 + 池哈希是兼容性契约", "isa, fmts"], ["disassembler", "src", "disassembler.py", "file", "反汇编：指令字 → 汇编文本", "", "", "isa"], ["fmts", "src", "fmts.py", "file", "文件格式（.hjm/.hvm/.str/.sym）", "", "", ""], ["vm", "src", "vm.py", "file", "★ 虚拟机：54+ 指令、栈/堆/帧、tagged 模式", "handler 字典 + _steps 表 O(1)；tagged：值=(30位<<2)|标签；裸开/裸关切换", "★ 读 必须返回 tagged 值；浮点化浮/化整 要转标签", "isa"], ["codegen_c", "src", "codegen_c.py", "file", "AST → C（TCC 可编译）", "子集映射", "C int 32 位有符号，语义需对齐（verify_c 校验）", "ast_nodes"], ["codegen_py", "src", "codegen_py.py", "file", "AST → Python", "生成可读 Python", "Python 的 / 是浮点除，需转 //", "ast_nodes"], ["parser_c", "src", "parser_c.py", "file", "C → AST（转译器前端）", "", "不支持宏/指针算术", "ast_nodes, lexer"], ["parser_py", "src", "parser_py.py", "file", "Python → AST", "", "缩进敏感", "ast_nodes, lexer"], ["codegen_hj", "src", "codegen_hj.py", "file", "汉界 → 汉界（格式化/规范化）", "", "", "ast_nodes"], ["verify_c", "src", "verify_c.py", "file", "C 桥接语义校验", "", "CI 用", "ast_nodes"], ["decompiler", "src", "decompiler.py", "file", "字节码 → 汉界源码（反编译）", "数据流重建 + 模式识别", "无法还原原变量名（用 v0/v1）", "isa, fmts"], ["glyphs", "src", "glyphs/", "dir", "字形/字库子系统（软著材料支撑）", "", "与编译管线解耦；缺 fontTools 时降级", ""], ["examples", "root", "examples/", "dir", "自举链（汉界写汉界）+ 示例", "", "", ""], ["lex2", "examples", "boot-lex2.hj", "file", "★ v3 词法器", "状态字节首写；token=kind+载荷；字符串 4+len:u16+bytes", "★ 未识别字节必须前进（旧指兜底）否则死循环", ""], ["parse2", "examples", "boot-parse2.hj", "file", "★ v3 语法器（AST + 元数据段）", "元数据段：状态+池表+参槽26+类型26+根+节点；错误标记 出局[1790]", "★ 出局区划：1730 数槽/1790 错误/1800 指纹/2320 函数/2380 类型", ""], ["codegen2", "examples", "boot-codegen2.hj", "file", "★ v3 代码生成（12B 记录流）", "帧回填；S5 待补表延迟回填；字符串构造 96", "★ 出区划：4200 状态/4246 参槽/4272 待补/4300 池缓存/6300 长度/6360 类型/6400 宽形式", ""], ["asm2", "examples", "boot-asm2.hj", "file", "★ v3 汇编器（记录 → 指令字）", "12B 解析；宽形式；op 白名单 48..109；哨兵 0x7F000000", "★ 长期缺 84(存字) 分支（v2.12 补）；字表上限 4000", ""], ["enum", "examples", "selfhost-enum.hj", "file", "枚举用例生成器", "输出 <expr>|<expect>", "215 例", ""], ["bootv1", "examples", "boot-lex/parse/codegen/asm.hj", "file", "v1 自举链（历史存档）", "", "", ""], ["tests", "root", "tests/", "dir", "451+ 项单元测试（53 个测试文件）", "", "", ""], ["support", "tests", "support.py", "file", "★ 测试公共设施", "selfhost（自举链驱动）、check_status、split_pool、astof", "★ split_pool 跳 52 字节（参槽26+类型26），必须与 parse2 同步", ""], ["stages", "tests", "test_selfhost_stages.py", "file", "★ 阶段 golden（S1–S7）", "含 tagged + 类型系统回归", "旧字节级测试已退役（15 skip）", ""], ["bootstrap", "tests", "test_bootstrap_*.py", "file", "自举链各段", "lex/parse/codegen/asm/control/func/recursion/full", "", ""], ["tagged", "tests", "test_tagged_values.py", "file", "tagged 值（A 阶段 1）", "tag/untag/bare + 端到端（skipUnless）", "", ""], ["boundaries", "tests", "test_boundaries.py", "file", "边界（字面量/寄存器/跳转/池）", "", "", ""], ["spec", "root", "spec/", "dir", "规范（10 份，可独立阅读）", "grammar/isa/bytecode/frames/lexicon/glyphs…", "", ""], ["docs", "root", "docs/", "dir", "设计文档与决策", "协议v3/S2/S3/S7/A阶段1/决策记录/攻防汇总", "", ""], ["tools", "root", "tools/", "dir", "构建/辅助脚本（90+）", "make_snapshot、softreg_build_docs、词表生成…", "", ""], ["data", "root", "data/", "dir", "数据（词典基线/原始字库/字体）", "base.hjlex 有指纹保护", "", ""], ["build", "root", "build/", "dir", "产物（不入库，除少量配置）", "audit/dist/msix/snapshot", "", ""]];
-const byId = {}; NODES.forEach(n => byId[n.id] = n);
-const children = {}; NODES.forEach(n => { if (n.parent) (children[n.parent] = children[n.parent] || []).push(n); });
-const collapsed = new Set();
-
-function buildTree(parent, depth, container) {
-  (children[parent] || []).forEach(n => {
-    const div = document.createElement('div');
-    div.className = 'node ' + n.kind;
-    div.dataset.id = n.id;
-    div.style.paddingLeft = (depth * 14 + 4) + 'px';
-    const hasKids = children[n.id];
-    div.innerHTML = (n.kind === 'dir' || n.kind === 'root' ? (collapsed.has(n.id) ? '▸ ' : '▾ ') : '· ')
-      + n.label + (hasKids ? ' <span class="kind">' + (hasKids.length) + '</span>' : '');
-    div.onclick = (e) => {
-      e.stopPropagation();
-      if (n.kind === 'dir' || n.kind === 'root') {
-        if (collapsed.has(n.id)) collapsed.delete(n.id); else collapsed.add(n.id);
-        render();
-      }
-      select(n.id);
-    };
-    container.appendChild(div);
-    if ((n.kind === 'dir' || n.kind === 'root') && !collapsed.has(n.id)) buildTree(n.id, depth + 1, container);
-  });
-}
-
-function render(filter) {
-  const t = document.getElementById('tree');
-  t.innerHTML = '';
-  buildTree('root', 0, t);
-  if (filter) {
-    const q = filter.toLowerCase();
-    const matched = new Set();
-    NODES.forEach(n => {
-      const hay = (n.label + ' ' + n.summary + ' ' + n.tips + ' ' + n.notes).toLowerCase();
-      if (hay.includes(q)) {
-        matched.add(n.id);
-        let p = n.parent;
-        while (p) { matched.add(p); p = byId[p]?.parent; }
-      }
-    });
-    NODES.forEach(n => { if (!matched.has(n.id)) { const el = t.querySelector('[data-id="' + n.id + '"]'); if (el) el.classList.add('hidden'); } });
+window.onerror = function (msg, url, line) {
+  var e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = 'JS 错误: ' + msg + ' @' + line;
+};
+(function () {
+  var NODES = [["root", null, "\u6c49\u754c HanJie", "root", "\u4e2d\u6587\u539f\u751f\u7f16\u7a0b\u8bed\u8a00 + \u7f16\u8bd1\u5668 + \u865a\u62df\u673a + \u5de5\u5177\u94fe", "", "", ""], ["src", "root", "src/hj/", "dir", "\u5b98\u65b9\u5b9e\u73b0\uff08Python 3.12 \u5355\u5305\uff0c30 \u6587\u4ef6\uff09", "", "", ""], ["api", "src", "api.py", "file", "\u5bf9\u5916 API\uff1acompile/parse/assemble/run/pack", "\u7edf\u4e00\u9519\u8bef\u8f6c\u6362\uff1brun_assembly \u53ef\u900f\u4f20 bare", "run_text \u8d70\u5b8c\u6574\u7ba1\u7ebf\uff08lexer\u2192parser\u2192sema\u2192codegen\u2192asm\u2192vm\uff09", "toolchain, lexer, parser, sema, codegen_hvm, assembler, vm"], ["toolchain", "src", "toolchain.py", "file", "\u5de5\u5177\u94fe\u9a71\u52a8\uff1a\u7ba1\u7ebf\u7f16\u6392\u3001hjm/hvm \u6253\u5305", "\u628a\u5404\u9636\u6bb5\u4e32\u6210 run/build \u547d\u4ee4", "", "api, fmts"], ["errors", "src", "errors.py", "file", "\u5f02\u5e38\u7c7b\u578b\uff08HJError/HJVMError/HJDecodeError\u2026\uff09", "", "\u9519\u8bef\u4fe1\u606f\u5e26\u884c\u5217\uff08textutil \u63d0\u4f9b\uff09", ""], ["textutil", "src", "textutil.py", "file", "\u6587\u672c\u5de5\u5177\uff08\u7f29\u8fdb\u6808\u3001\u884c\u53f7\u5217\u53f7\uff09", "", "", ""], ["lexicon", "src", "lexicon.py", "file", "\u8bcd\u5178\u5c42\uff1a\u5b57\u8868\u52a0\u8f7d/\u552f\u4e00\u5316/\u8865\u4e01/\u6307\u7eb9", "\u8bcd\u6cd5\u8868\u7684\u552f\u4e00\u6765\u6e90\u2014\u2014lexer \u4e0d\u786c\u7f16\u7801\u5173\u952e\u5b57", "\u6539 base.hjlex \u4e00\u4e2a\u5b57\u8282\u5c31\u6307\u7eb9\u5931\u6548\uff1b\u8865\u4e01\u53ea\u80fd +/-/~", "errors"], ["lexer", "src", "lexer.py", "file", "\u8bcd\u6cd5\uff1a\u6e90\u7801 \u2192 token \u6d41", "token kind \u7531\u8bcd\u5178\u7c7b\u51b3\u5b9a", "\u7f29\u8fdb\u654f\u611f\uff1bBOM \u5728\u5165\u53e3\u5265\u79bb", "lexicon, textutil"], ["parser", "src", "parser.py", "file", "\u8bed\u6cd5\uff1atoken \u2192 AST\uff08\u9012\u5f52\u4e0b\u964d\uff09", "spec/grammar.ebnf \u662f\u6743\u5a01\u6587\u6cd5", "\u9876\u5c42\u53ea\u5141\u8bb8 def\uff08\u5b98\u65b9\u8bed\u8a00\uff09\uff0c\u4e0e\u8ff7\u4f60\u8bed\u8a00\u4e0d\u540c", "ast_nodes, errors"], ["ast_nodes", "src", "ast_nodes.py", "file", "AST \u8282\u70b9\u5b9a\u4e49\uff0890 \u4e2a\u8282\u70b9\uff09", "dataclass\uff0c\u7edf\u4e00 Node(kind, \u2026)", "", ""], ["sema", "src", "sema.py", "file", "\u8bed\u4e49\uff1a\u4f5c\u7528\u57df/\u7b26\u53f7\u8868/\u7c7b\u578b\u521d\u68c0", "\u4e24\u904d\uff1a\u6536\u96c6\u58f0\u660e \u2192 \u68c0\u67e5\u5f15\u7528", "\u81ea\u4e3e\u94fe\u6ca1\u6709 sema\uff08\u8bed\u4e49\u68c0\u67e5\u5185\u8054\u5728 parse2\uff09", "ast_nodes, errors"], ["codegen_hvm", "src", "codegen_hvm.py", "file", "\u2605 \u5b98\u65b9\u4ee3\u7801\u751f\u6210\uff1aAST \u2192 HVM \u6307\u4ee4", "\u5e27 = 4\u00d7\uff08\u6700\u5927\u69fd+1\uff09\uff0cbody \u540e\u56de\u586b\uff1b\u4e3b\u94fe\u5e8f\u8a00", "\u751f\u6210\u987a\u5e8f\u5f71\u54cd\u8df3\u8f6c\uff08\u6309\u4e0b\u6807\uff09\uff1btagged \u9700\u88f8\u5f00/\u88f8\u5173\u914d\u5408", "ast_nodes, isa"], ["isa", "src", "isa.py", "file", "\u2605 \u6307\u4ee4\u96c6\uff1aOPS \u8868/\u7f16\u7801/\u89e3\u7801/flow \u6821\u9a8c", "\u7f16\u7801 op(8)|Rd(5)|Rs1(5)|Rs2(5)|imm(9)\uff1b\u5bbd\u5f62\u5f0f op|0x80 + \u8f7d\u8377", "\u2605 \u65b0\u589e opcode \u4e0d\u80fd\u649e\u5df2\u6709 op \u7684\u5bbd\u7801\uff080xB0 \u66fe\u662f\u8f7d\u6d6e\u5bbd\u7801\uff09", "errors"], ["assembler", "src", "assembler.py", "file", "\u6c47\u7f16\u5668\uff1a\u6c47\u7f16\u6587\u672c/\u8bb0\u5f55\u6d41 \u2192 \u6307\u4ee4\u5b57 + .hjm", "\u5b8f\u5c55\u5f00\u3001\u6807\u7b7e\u4e24\u904d\u3001\u5bbd\u5f62\u5f0f\u81ea\u52a8\uff08imm>511\uff09", ".hjm \u5934\u90e8 CRC32 + \u6c60\u54c8\u5e0c\u662f\u517c\u5bb9\u6027\u5951\u7ea6", "isa, fmts"], ["disassembler", "src", "disassembler.py", "file", "\u53cd\u6c47\u7f16\uff1a\u6307\u4ee4\u5b57 \u2192 \u6c47\u7f16\u6587\u672c", "", "", "isa"], ["fmts", "src", "fmts.py", "file", "\u6587\u4ef6\u683c\u5f0f\uff08.hjm/.hvm/.str/.sym\uff09", "", "", ""], ["vm", "src", "vm.py", "file", "\u2605 \u865a\u62df\u673a\uff1a54+ \u6307\u4ee4\u3001\u6808/\u5806/\u5e27\u3001tagged \u6a21\u5f0f", "handler \u5b57\u5178 + _steps \u8868 O(1)\uff1btagged\uff1a\u503c=(30\u4f4d<<2)|\u6807\u7b7e\uff1b\u88f8\u5f00/\u88f8\u5173\u5207\u6362", "\u2605 \u8bfb \u5fc5\u987b\u8fd4\u56de tagged \u503c\uff1b\u6d6e\u70b9\u5316\u6d6e/\u5316\u6574 \u8981\u8f6c\u6807\u7b7e", "isa"], ["codegen_c", "src", "codegen_c.py", "file", "AST \u2192 C\uff08TCC \u53ef\u7f16\u8bd1\uff09", "\u5b50\u96c6\u6620\u5c04", "C int 32 \u4f4d\u6709\u7b26\u53f7\uff0c\u8bed\u4e49\u9700\u5bf9\u9f50\uff08verify_c \u6821\u9a8c\uff09", "ast_nodes"], ["codegen_py", "src", "codegen_py.py", "file", "AST \u2192 Python", "\u751f\u6210\u53ef\u8bfb Python", "Python \u7684 / \u662f\u6d6e\u70b9\u9664\uff0c\u9700\u8f6c //", "ast_nodes"], ["parser_c", "src", "parser_c.py", "file", "C \u2192 AST\uff08\u8f6c\u8bd1\u5668\u524d\u7aef\uff09", "", "\u4e0d\u652f\u6301\u5b8f/\u6307\u9488\u7b97\u672f", "ast_nodes, lexer"], ["parser_py", "src", "parser_py.py", "file", "Python \u2192 AST", "", "\u7f29\u8fdb\u654f\u611f", "ast_nodes, lexer"], ["codegen_hj", "src", "codegen_hj.py", "file", "\u6c49\u754c \u2192 \u6c49\u754c\uff08\u683c\u5f0f\u5316/\u89c4\u8303\u5316\uff09", "", "", "ast_nodes"], ["verify_c", "src", "verify_c.py", "file", "C \u6865\u63a5\u8bed\u4e49\u6821\u9a8c", "", "CI \u7528", "ast_nodes"], ["decompiler", "src", "decompiler.py", "file", "\u5b57\u8282\u7801 \u2192 \u6c49\u754c\u6e90\u7801\uff08\u53cd\u7f16\u8bd1\uff09", "\u6570\u636e\u6d41\u91cd\u5efa + \u6a21\u5f0f\u8bc6\u522b", "\u65e0\u6cd5\u8fd8\u539f\u539f\u53d8\u91cf\u540d\uff08\u7528 v0/v1\uff09", "isa, fmts"], ["glyphs", "src", "glyphs/", "dir", "\u5b57\u5f62/\u5b57\u5e93\u5b50\u7cfb\u7edf\uff08\u8f6f\u8457\u6750\u6599\u652f\u6491\uff09", "", "\u4e0e\u7f16\u8bd1\u7ba1\u7ebf\u89e3\u8026\uff1b\u7f3a fontTools \u65f6\u964d\u7ea7", ""], ["examples", "root", "examples/", "dir", "\u81ea\u4e3e\u94fe\uff08\u6c49\u754c\u5199\u6c49\u754c\uff09+ \u793a\u4f8b", "", "", ""], ["lex2", "examples", "boot-lex2.hj", "file", "\u2605 v3 \u8bcd\u6cd5\u5668", "\u72b6\u6001\u5b57\u8282\u9996\u5199\uff1btoken=kind+\u8f7d\u8377\uff1b\u5b57\u7b26\u4e32 4+len:u16+bytes", "\u2605 \u672a\u8bc6\u522b\u5b57\u8282\u5fc5\u987b\u524d\u8fdb\uff08\u65e7\u6307\u515c\u5e95\uff09\u5426\u5219\u6b7b\u5faa\u73af", ""], ["parse2", "examples", "boot-parse2.hj", "file", "\u2605 v3 \u8bed\u6cd5\u5668\uff08AST + \u5143\u6570\u636e\u6bb5\uff09", "\u5143\u6570\u636e\u6bb5\uff1a\u72b6\u6001+\u6c60\u8868+\u53c2\u69fd26+\u7c7b\u578b26+\u6839+\u8282\u70b9\uff1b\u9519\u8bef\u6807\u8bb0 \u51fa\u5c40[1790]", "\u2605 \u51fa\u5c40\u533a\u5212\uff1a1730 \u6570\u69fd/1790 \u9519\u8bef/1800 \u6307\u7eb9/2320 \u51fd\u6570/2380 \u7c7b\u578b", ""], ["codegen2", "examples", "boot-codegen2.hj", "file", "\u2605 v3 \u4ee3\u7801\u751f\u6210\uff0812B \u8bb0\u5f55\u6d41\uff09", "\u5e27\u56de\u586b\uff1bS5 \u5f85\u8865\u8868\u5ef6\u8fdf\u56de\u586b\uff1b\u5b57\u7b26\u4e32\u6784\u9020 96", "\u2605 \u51fa\u533a\u5212\uff1a4200 \u72b6\u6001/4246 \u53c2\u69fd/4272 \u5f85\u8865/4300 \u6c60\u7f13\u5b58/6300 \u957f\u5ea6/6360 \u7c7b\u578b/6400 \u5bbd\u5f62\u5f0f", ""], ["asm2", "examples", "boot-asm2.hj", "file", "\u2605 v3 \u6c47\u7f16\u5668\uff08\u8bb0\u5f55 \u2192 \u6307\u4ee4\u5b57\uff09", "12B \u89e3\u6790\uff1b\u5bbd\u5f62\u5f0f\uff1bop \u767d\u540d\u5355 48..109\uff1b\u54e8\u5175 0x7F000000", "\u2605 \u957f\u671f\u7f3a 84(\u5b58\u5b57) \u5206\u652f\uff08v2.12 \u8865\uff09\uff1b\u5b57\u8868\u4e0a\u9650 4000", ""], ["enum", "examples", "selfhost-enum.hj", "file", "\u679a\u4e3e\u7528\u4f8b\u751f\u6210\u5668", "\u8f93\u51fa <expr>|<expect>", "215 \u4f8b", ""], ["tests", "root", "tests/", "dir", "451+ \u9879\u5355\u5143\u6d4b\u8bd5\uff0853 \u4e2a\u6d4b\u8bd5\u6587\u4ef6\uff09", "", "", ""], ["support", "tests", "support.py", "file", "\u2605 \u6d4b\u8bd5\u516c\u5171\u8bbe\u65bd", "selfhost\uff08\u81ea\u4e3e\u94fe\u9a71\u52a8\uff09\u3001check_status\u3001split_pool\u3001astof", "\u2605 split_pool \u8df3 52 \u5b57\u8282\uff08\u53c2\u69fd26+\u7c7b\u578b26\uff09\uff0c\u5fc5\u987b\u4e0e parse2 \u540c\u6b65", ""], ["stages", "tests", "test_selfhost_stages.py", "file", "\u2605 \u9636\u6bb5 golden\uff08S1\u2013S7\uff09", "\u542b tagged + \u7c7b\u578b\u7cfb\u7edf\u56de\u5f52", "\u65e7\u5b57\u8282\u7ea7\u6d4b\u8bd5\u5df2\u9000\u5f79\uff0815 skip\uff09", ""], ["bootstrap", "tests", "test_bootstrap_*.py", "file", "\u81ea\u4e3e\u94fe\u5404\u6bb5", "lex/parse/codegen/asm/control/func/recursion/full", "", ""], ["tagged", "tests", "test_tagged_values.py", "file", "tagged \u503c\uff08A \u9636\u6bb5 1\uff09", "tag/untag/bare + \u7aef\u5230\u7aef\uff08skipUnless\uff09", "", ""], ["spec", "root", "spec/", "dir", "\u89c4\u8303\uff0810 \u4efd\uff0c\u53ef\u72ec\u7acb\u9605\u8bfb\uff09", "grammar/isa/bytecode/frames/lexicon/glyphs\u2026", "", ""], ["docs", "root", "docs/", "dir", "\u8bbe\u8ba1\u6587\u6863\u4e0e\u51b3\u7b56", "\u534f\u8baev3/S2/S3/S7/A\u9636\u6bb51/\u51b3\u7b56\u8bb0\u5f55/\u653b\u9632\u6c47\u603b", "", ""], ["tools", "root", "tools/", "dir", "\u6784\u5efa/\u8f85\u52a9\u811a\u672c\uff0890+\uff09", "make_snapshot\u3001softreg_build_docs\u3001\u8bcd\u8868\u751f\u6210\u2026", "", ""], ["data", "root", "data/", "dir", "\u6570\u636e\uff08\u8bcd\u5178\u57fa\u7ebf/\u539f\u59cb\u5b57\u5e93/\u5b57\u4f53\uff09", "base.hjlex \u6709\u6307\u7eb9\u4fdd\u62a4", "", ""], ["build", "root", "build/", "dir", "\u4ea7\u7269\uff08\u4e0d\u5165\u5e93\uff0c\u9664\u5c11\u91cf\u914d\u7f6e\uff09", "audit/dist/msix/snapshot", "", ""]];
+  var byId = {}, children = {}, collapsed = {};
+  var i, n;
+  for (i = 0; i < NODES.length; i++) { byId[NODES[i][0]] = NODES[i]; }
+  for (i = 0; i < NODES.length; i++) {
+    n = NODES[i];
+    if (n[1]) { (children[n[1]] = children[n[1]] || []).push(n); }
   }
-}
-
-function select(id) {
-  document.querySelectorAll('.node.sel').forEach(e => e.classList.remove('sel'));
-  const el = document.querySelector('[data-id="' + id + '"]');
-  if (el) el.classList.add('sel');
-  const n = byId[id];
-  if (!n) return;
-  const d = document.getElementById('detail');
-  d.innerHTML = '<div class="card"><h3>' + n.label + ' <span class="badge">' + n.kind + '</span></h3>'
-    + '<div class="kv"><b>功能</b>' + (n.summary || '—') + '</div>'
-    + (n.tips ? '<div class="kv tip"><b>技巧</b>' + n.tips + '</div>' : '')
-    + (n.notes ? '<div class="kv note"><b>注意</b>' + n.notes + '</div>' : '')
-    + (n.deps ? '<div class="kv deps"><b>依赖</b>' + n.deps + '</div>' : '')
-    + '</div>';
-}
-
-document.getElementById('q').addEventListener('input', e => { render(e.target.value); });
-render();
-select('root');
+  function tree(parent, depth, box) {
+    var list = children[parent] || [];
+    for (var k = 0; k < list.length; k++) {
+      var n = list[k];
+      var div = document.createElement('div');
+      div.className = 'node ' + n[3];
+      div.setAttribute('data-id', n[0]);
+      div.style.paddingLeft = (depth * 14 + 4) + 'px';
+      var kids = children[n[0]];
+      var mark = (n[3] === 'dir' || n[3] === 'root') ? (collapsed[n[0]] ? '\u25B8 ' : '\u25BE ') : '\u00B7 ';
+      div.textContent = mark + n[2] + (kids ? ' (' + kids.length + ')' : '');
+      (function (id, kind) {
+        div.onclick = function (ev) {
+          ev.stopPropagation();
+          if (kind === 'dir' || kind === 'root') {
+            collapsed[id] = !collapsed[id];
+            render();
+          }
+          select(id);
+        };
+      })(n[0], n[3]);
+      box.appendChild(div);
+      if ((n[3] === 'dir' || n[3] === 'root') && !collapsed[n[0]]) { tree(n[0], depth + 1, box); }
+    }
+  }
+  function render(filter) {
+    var box = document.getElementById('tree');
+    box.innerHTML = '';
+    tree('root', 0, box);
+    if (filter) {
+      var q = filter.toLowerCase();
+      var all = box.getElementsByClassName('node');
+      for (var k = 0; k < all.length; k++) {
+        var el = all[k];
+        var d = byId[el.getAttribute('data-id')];
+        var hay = (d[2] + ' ' + d[4] + ' ' + d[5] + ' ' + d[6]).toLowerCase();
+        el.style.display = hay.indexOf(q) >= 0 ? '' : 'none';
+      }
+    }
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function select(id) {
+    var old = document.getElementsByClassName('sel');
+    for (var k = 0; k < old.length; k++) { old[k].className = old[k].className.replace(' sel', ''); }
+    var el = document.querySelector('[data-id="' + id + '"]');
+    if (el) { el.className += ' sel'; }
+    var n = byId[id];
+    if (!n) { return; }
+    var html = '<div class="card"><h3>' + esc(n[2]) + ' <span class="badge">' + esc(n[3]) + '</span></h3>';
+    html += '<div class="kv"><b>功能</b>' + esc(n[4]) + '</div>';
+    if (n[5]) { html += '<div class="kv tip"><b>技巧</b>' + esc(n[5]) + '</div>'; }
+    if (n[6]) { html += '<div class="kv note"><b>注意</b>' + esc(n[6]) + '</div>'; }
+    if (n[7]) { html += '<div class="kv deps"><b>依赖</b>' + esc(n[7]) + '</div>'; }
+    html += '</div>';
+    document.getElementById('detail').innerHTML = html;
+  }
+  document.getElementById('q').oninput = function () { render(this.value); };
+  render();
+  select('root');
+})();
 </script>
 </body>
 </html>
