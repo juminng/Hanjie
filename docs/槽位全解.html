@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>槽位全解</title>
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --panel:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --fs:16px; }
+  body.dark { --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --panel:#161b22; --accent:#58a6ff; --code-bg:#161b22; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-size:var(--fs); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  header { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; color:var(--accent); }
+  header .sub { color:var(--muted); font-size:12px; }
+  header .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  header input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); font-size:13px; width:220px; }
+  header button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); cursor:pointer; font-size:13px; }
+  header button:hover { border-color:var(--accent); color:var(--accent); }
+  .layout { display:flex; align-items:flex-start; }
+  nav { width:320px; flex:0 0 320px; position:sticky; top:56px; max-height:calc(100vh - 56px); overflow-y:auto; padding:12px; border-right:1px solid var(--line); font-size:13px; }
+  nav .ch { margin:2px 0 10px; }
+  nav .ch-link { display:block; font-weight:600; color:var(--fg); text-decoration:none; padding:3px 6px; border-radius:4px; }
+  nav .ch-link:hover { background:var(--panel); color:var(--accent); }
+  nav .secs { padding-left:10px; border-left:1px solid var(--line); margin-left:6px; }
+  nav .sec-link { display:block; color:var(--muted); text-decoration:none; padding:2px 6px; border-radius:4px; }
+  nav .sec-link:hover { background:var(--panel); color:var(--accent); }
+  main { flex:1; min-width:0; padding:20px 36px 80px; max-width:980px; }
+  .chapter h2 { font-size:22px; color:var(--accent); border-bottom:2px solid var(--line); padding-bottom:6px; margin:34px 0 16px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:16px 0; background:var(--panel); }
+  .card h3 { margin:0 0 10px; font-size:17px; }
+  .card strong { color:var(--accent); }
+  .card code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .card pre.code { background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow-x:auto; }
+  .card pre.code code { background:none; padding:0; }
+  table.grid { border-collapse:collapse; width:100%; margin:10px 0; font-size:.94em; }
+  table.grid th, table.grid td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  table.grid th { background:var(--code-bg); font-weight:600; }
+  table.grid tr:hover td { background:var(--code-bg); }
+  blockquote { margin:10px 0; padding:8px 14px; border-left:3px solid var(--accent); background:var(--code-bg); border-radius:0 6px 6px 0; color:var(--muted); }
+  hr { border:none; border-top:1px solid var(--line); margin:24px 0; }
+  .hidden { display:none !important; }
+  #top { position:fixed; right:18px; bottom:18px; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; font-size:18px; display:none; }
+  #progress { position:fixed; left:0; top:0; height:3px; background:var(--accent); width:0; z-index:30; }
+  @media (max-width:860px) { nav { display:none; } main { padding:14px 16px 60px; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <h1>槽位全解</h1>
+  <span class="sub">有限资源 · 编号 · 类型约束 · 边界检查</span>
+  <div class="tools">
+    <input id="q" placeholder="搜索（如 帧槽、边界、冻结）">
+    <button id="theme">深色</button>
+    <button id="fs-up">A+</button>
+    <button id="fs-down">A-</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"><div class="ch"><a href="#ch0" class="ch-link">第一章：槽位是什么？——从停车场说起</a><div class="secs"><a href="#ch0-0" class="sec-link">1.1 一个停车场，三个问题</a><a href="#ch0-1" class="sec-link">1.2 槽位的三个属性</a><a href="#ch0-2" class="sec-link">1.3 为什么需要槽位？</a></div></div><div class="ch"><a href="#ch1" class="ch-link">第二章：汉界里的三张槽位地图</a><div class="secs"><a href="#ch1-0" class="sec-link">2.1 地图一：词典槽位（语义层）——一个字能在哪些位置出现</a><a href="#ch1-1" class="sec-link">2.2 地图二：帧槽位（运行时）——变量住在哪个抽屉</a><a href="#ch1-2" class="sec-link">2.3 地图三：数组分区槽位（编译器内部）——<code>出局</code> 和 <code>出</code> 的高位区划</a></div></div><div class="ch"><a href="#ch2" class="ch-link">第三章：槽位有哪些限制？——硬约束清单</a><div class="secs"><a href="#ch2-0" class="sec-link">3.1 词典槽位的限制</a><a href="#ch2-1" class="sec-link">3.2 帧槽位的限制</a><a href="#ch2-2" class="sec-link">3.3 数组分区槽位的限制</a></div></div><div class="ch"><a href="#ch3" class="ch-link">第四章：规则之内，能怎么灵活变通？</a><div class="secs"><a href="#ch3-0" class="sec-link">4.1 词典槽位的灵活空间</a><a href="#ch3-1" class="sec-link">4.2 帧槽位的灵活空间</a><a href="#ch3-2" class="sec-link">4.3 数组分区槽位的灵活空间</a></div></div><div class="ch"><a href="#ch4" class="ch-link">第五章：自己设计一套槽位规则（方法论）</a><div class="secs"><a href="#ch4-0" class="sec-link">5.1 六步法</a><a href="#ch4-1" class="sec-link">5.2 实战：给汉界加一个"数组元素槽"</a></div></div><div class="ch"><a href="#ch5" class="ch-link">第六章：深度垂直——真实系统里的槽位</a><div class="secs"><a href="#ch5-0" class="sec-link">6.1 CPU：寄存器槽</a><a href="#ch5-1" class="sec-link">6.2 编译器：栈槽复用</a><a href="#ch5-2" class="sec-link">6.3 操作系统：文件描述符槽</a><a href="#ch5-3" class="sec-link">6.4 数据库：页槽与行槽</a><a href="#ch5-4" class="sec-link">6.5 神经网络：位置编码槽</a><a href="#ch5-5" class="sec-link">6.6 网络：TCP 连接槽</a></div></div><div class="ch"><a href="#ch6" class="ch-link">第七章：槽位设计的三条铁律</a><div class="secs"><a href="#ch6-0" class="sec-link">铁律一：槽位必须有边界检查</a><a href="#ch6-1" class="sec-link">铁律二：槽位含义一旦发布就冻结</a><a href="#ch6-2" class="sec-link">铁律三：槽位分配必须有文档</a></div></div><div class="ch"><a href="#ch7" class="ch-link">加料篇一：槽位、变量、地址——三个最容易混淆的概念</a><div class="secs"><a href="#ch7-0" class="sec-link">1. 变量是"名字"，槽位是"位置"，地址是"坐标"</a><a href="#ch7-1" class="sec-link">2. 槽位的"生命周期"比变量短</a><a href="#ch7-2" class="sec-link">3. 槽位的"别名"问题</a></div></div><div class="ch"><a href="#ch8" class="ch-link">加料篇二：汉界的槽位踩坑实录（完整时间线）</a><div class="secs"><a href="#ch8-0" class="sec-link">案例一：数组槽与变量槽重叠（S3 之前）</a><a href="#ch8-1" class="sec-link">案例二：双数组别名（S3）</a><a href="#ch8-2" class="sec-link">案例三：形参槽号带标志位（S2）</a><a href="#ch8-3" class="sec-link">案例四：长字符串覆盖错误标记（v2.13）</a><a href="#ch8-4" class="sec-link">案例五：宽码冲突（v2.10）</a><a href="#ch8-5" class="sec-link">五个案例的共同点</a></div></div><div class="ch"><a href="#ch9" class="ch-link">加料篇三：自定义槽位规则的完整代码示例</a><div class="secs"><a href="#ch9-0" class="sec-link">第一步：定义槽位的语义</a><a href="#ch9-1" class="sec-link">第二步：分配与写入</a><a href="#ch9-2" class="sec-link">第三步：边界检查（关键）</a><a href="#ch9-3" class="sec-link">第四步：读取与验证</a><a href="#ch9-4" class="sec-link">第五步：测试（必须有越界测试）</a><a href="#ch9-5" class="sec-link">第六步：文档</a></div></div><div class="ch"><a href="#ch10" class="ch-link">加料篇四：更多领域的槽位地图</a><div class="secs"><a href="#ch10-0" class="sec-link">4.1 GPU：warp 与共享内存槽</a><a href="#ch10-1" class="sec-link">4.2 Redis：数据库槽（16 个）</a><a href="#ch10-2" class="sec-link">4.3 Kafka：分区槽</a><a href="#ch10-3" class="sec-link">4.4 浏览器：DOM 节点槽</a><a href="#ch10-4" class="sec-link">4.5 数据库：MVCC 版本槽</a></div></div><div class="ch"><a href="#ch11" class="ch-link">加料篇五：槽位的哲学——为什么"有限"是好事</a><div class="secs"><a href="#ch11-0" class="sec-link">5.1 槽位是"选择"的具象化</a><a href="#ch11-1" class="sec-link">5.2 槽位是"抽象"的入口</a><a href="#ch11-2" class="sec-link">5.3 槽位是"兼容性"的战场</a></div></div></nav>
+  <main id="main"><section class="chapter" id="ch0"><h2>第一章：槽位是什么？——从停车场说起</h2><article class="card" id="ch0-0"><h3>1.1 一个停车场，三个问题</h3><p>想象你负责管理一个地下停车场。你需要回答三个问题：</p>
+<ol><li><strong>有多少个车位？</strong>（容量）</li><li><strong>每个车位编号几号？</strong>（标识）</li><li><strong>什么车能停哪个位？</strong>（类型限制）</li></ol>
+<p>这三个问题，就是<strong>槽位</strong>（slot）的全部本质：</p>
+<blockquote><p><strong>槽位 = 有限资源 + 编号 + 类型约束。</strong></p></blockquote>
+<p>停车场有 100 个车位（容量 100），编号 1-100（标识），有的车位是"电动车专用"（类型约束：只能停电动车）。司机找车位时，先看"有没有空位"（容量检查），再看"我的车能不能停这个位"（类型检查），最后把车开进去（写入）。</p>
+<p><strong>槽位不是"变量"</strong>，这是最容易混淆的地方。变量是"名字"，槽位是"物理位置"。变量名 <code>speed</code> 只是一个标签，它最终要绑定到某个槽位（内存地址或寄存器）。就像"我的车"是概念，停在 B3-021 才是<strong>落实</strong>。</p></article><article class="card" id="ch0-1"><h3>1.2 槽位的三个属性</h3><table class="grid"><thead><tr><th>属性</th><th>停车场</th><th>编译器</th><th>数据库</th></tr></thead><tbody><tr><td><strong>编号</strong>（identity）</td><td>车位号 B3-021</td><td>槽号 18（变量 s）</td><td>行号 + 页号</td></tr><tr><td><strong>容量</strong>（capacity）</td><td>100 个位</td><td>26 个变量槽（a-z）</td><td>页内 100 行</td></tr><tr><td><strong>类型</strong>（type）</td><td>电动车位/普通位</td><td>整数槽/字符串槽</td><td>定长/变长</td></tr></tbody></table>
+<p><strong>关键洞察</strong>：槽位的"编号"和"类型"是两套独立的约束。编号决定"位置在哪"，类型决定"什么内容合法"。<strong>两者混淆是很多 bug 的来源</strong>——比如把地址当整数存进整数槽（汉界 A 阶段 1 的 tagged value 就是为了解决这个）。</p></article><article class="card" id="ch0-2"><h3>1.3 为什么需要槽位？</h3><p>如果没有槽位（无限资源、无限编号），世界会怎样？</p>
+<ul><li><strong>停车场没有车位号</strong>：你回来找不到自己的车；</li><li><strong>编译器不用槽</strong>：变量直接扔进一个无边界的内存池——程序跑几次就内存耗尽；</li><li><strong>CPU 没有寄存器槽</strong>：所有运算都走内存，速度慢 10 倍以上。</li></ul>
+<p>槽位是<strong>把无限需求映射到有限资源</strong>的基本手段。它的代价是：<strong>你必须规划、检查、维护</strong>。而这三件事，恰好就是编译器里最容易出错的地方。</p>
+<hr></article></section><section class="chapter" id="ch1"><h2>第二章：汉界里的三张槽位地图</h2><article class="card" id="ch1-0"><h3>2.1 地图一：词典槽位（语义层）——一个字能在哪些位置出现</h3><p><strong>问题</strong>：汉字 <code>大</code> 在源码里是"大于"运算符，在汇编里是 <code>0x13</code> 分支指令。同一个字，两种意思。怎么保证不混淆？</p>
+<p><strong>汉界的解法</strong>：<strong>槽位（slot）</strong>——字出现在什么"句法位置"。汉界定义了五类槽位：</p>
+<table class="grid"><thead><tr><th>槽位</th><th>含义</th><th>例子</th></tr></thead><tbody><tr><td><code>src.stmt</code></td><td>源码语句位</td><td>语句开头的字（如 <code>若</code>）</td></tr><tr><td><code>src.op</code></td><td>源码运算符位</td><td>二元运算符（如 <code>加</code>、<code>大</code>）</td></tr><tr><td><code>src.name</code></td><td>源码名字位</td><td>标识符、变量名</td></tr><tr><td><code>src.conn</code></td><td>源码连接词位</td><td>结构连接词（如 <code>的</code>、<code>与</code>、<code>则</code>）</td></tr><tr><td><code>asm.op</code></td><td>汇编助记符位</td><td>汇编指令（如 <code>加</code> = <code>0x09</code>）</td></tr></tbody></table>
+<p><strong>核心规则</strong>：<strong>唯一化只在同一槽位内求交</strong>。</p>
+<p>意思是：<code>大</code> 在 <code>src.op</code> 里是"大于"，在 <code>asm.op</code> 里是 <code>0x13</code>——<strong>两者不冲突</strong>，因为它们不在同一个槽位。你永远不会在同一个上下文里既把它当运算符又当指令。</p>
+<p><strong>类比</strong>：这就像"王"字。在"国王"里是君主，在"王八"里是爬行动物，在姓氏"王"里是姓。<strong>同一个字，不同语境不同义</strong>——但每个语境里只有一种解释。跨语境求"唯一含义"是伪命题。</p>
+<p><strong>槽位的"码类"（cls）</strong>：每个词条还有类别标签：</p>
+<table class="grid"><thead><tr><th>类别</th><th>含义</th><th>例子</th><th>状态</th></tr></thead><tbody><tr><td><code>I</code></td><td>指令码</td><td><code>加</code> = 0x09</td><td><strong>冻结</strong>（不能改）</td></tr><tr><td><code>N</code></td><td>名词码</td><td><code>主</code> = entry</td><td>版本化（可随补丁生长）</td></tr><tr><td><code>Q</code></td><td>限定码</td><td><code>大</code> = <code>&gt;</code></td><td>版本化</td></tr><tr><td><code>S</code></td><td>结构码</td><td><code>若</code> = if</td><td>版本化</td></tr></tbody></table>
+<p><strong>为什么指令码必须冻结？</strong> 因为字节码是<strong>持久化格式</strong>——<code>.bin</code> 文件会被存盘、被反汇编、被别的工具读。如果某天你把 0x09 从"加"改成"减"，所有历史 <code>.bin</code> 文件都会<strong>静默变义</strong>——程序能跑，但结果全错。这种 bug 比崩溃更可怕，因为<strong>没有报错</strong>。</p></article><article class="card" id="ch1-1"><h3>2.2 地图二：帧槽位（运行时）——变量住在哪个抽屉</h3><p><strong>问题</strong>：函数里写了 <code>a = 1</code>、<code>b = 2</code>……这些变量存在哪？怎么保证函数 A 的 <code>a</code> 不会覆盖函数 B 的 <code>a</code>？</p>
+<p><strong>汉界的解法</strong>：<strong>栈帧 + 槽号</strong>。</p>
+<pre class="code"><code>帧 = 4 字节 × (最大槽号 + 1)
+变量 a → 槽 0 → 地址 [帧指针 + 0*4]
+变量 b → 槽 1 → 地址 [帧指针 + 1*4]
+...
+变量 z → 槽 25 → 地址 [帧指针 + 25*4]</code></pre>
+<p><strong>帧指针</strong>（汉界里叫"无极"，寄存器 r31）指向当前函数帧的起点。访问变量 = <code>[帧指针 + 槽号 × 4]</code>。</p>
+<p><strong>为什么槽号从 0 开始按字母顺序？</strong> 因为最简单——<code>a</code> 是 97（ASCII），槽号 = 字母编码 - 97。不需要哈希、不需要查表。代价是：<strong>26 个变量上限</strong>，且变量名必须是单字母（迷你语言的限制）。</p>
+<p><strong>数组的槽位</strong>：数组的基址也占一个槽，但<strong>从 26 开始</strong>（避开变量）。所以变量占 0-25，数组占 26、27、28…… 这个设计是 S3「数组身份」阶段做的修复——<strong>最初数组基址固定存在变量 d 的槽（12），结果 <code>d = 5</code> 就把数组基址改掉了</strong>。</p>
+<p><strong>形参的槽位</strong>：函数的形参也要占槽，存在一张"形参槽表"（26 字节）。参数传进来时，按表把值写进对应槽。表里 255 表示"这个槽没有形参"。</p></article><article class="card" id="ch1-2"><h3>2.3 地图三：数组分区槽位（编译器内部）——<code>出局</code> 和 <code>出</code> 的高位区划</h3><p><strong>问题</strong>：自举链的编译器是汉界写的，它只有大数组可用（没有类、没有结构体）。所有中间数据（AST、token 表、错误标记、函数表）都得塞进 <code>出局</code> 这一个数组。怎么保证它们不打架？</p>
+<p><strong>汉界的解法</strong>：<strong>高位分区</strong>——把数组切成若干段，每段一个用途。</p>
+<p><code>出局</code> 数组（2800 槽）的分区：</p>
+<table class="grid"><thead><tr><th>区间</th><th>用途</th></tr></thead><tbody><tr><td>0</td><td>节点计数</td></tr><tr><td>1-1749</td><td>AST 节点（3 字节/节点）</td></tr><tr><td>1730-1755</td><td>数槽表（数组名 → 基址槽）</td></tr><tr><td><strong>1790</strong></td><td><strong>错误标记</strong></td></tr><tr><td>1800-2300</td><td>标识符指纹（前 3 字节）</td></tr><tr><td>2320-2345</td><td>被调用函号表</td></tr><tr><td>2350-2375</td><td>已定义函号表</td></tr><tr><td>2380-2405</td><td>变量类型表</td></tr></tbody></table>
+<p><strong>这就是"槽位"最原始的形态</strong>：没有类型系统、没有结构体，<strong>全靠约定和文档</strong>。</p>
+<p><strong>类比</strong>：这像<strong>合租公寓的水电表</strong>。每家每户的表是分开的，但如果你把自家电器接到邻居的插座（越界写入），邻居的电表就跳了（数据被覆盖）——而你完全不知道。</p>
+<hr></article></section><section class="chapter" id="ch2"><h2>第三章：槽位有哪些限制？——硬约束清单</h2><article class="card" id="ch2-0"><h3>3.1 词典槽位的限制</h3><table class="grid"><thead><tr><th>限制</th><th>数值/规则</th><th>违反后果</th></tr></thead><tbody><tr><td>槽位种类</td><td>五类（stmt/op/name/conn/asm.op）</td><td>新增槽位要改规范（<code>spec/lexicon.md</code>）</td></tr><tr><td>同槽唯一</td><td>同一槽位内同形只能有一个 active 义项</td><td>重复登记 → 加载时报歧义（<code>HJAmbiguous</code>）</td></tr><tr><td>码类冻结</td><td><code>I</code>（指令码）一旦发布不可改</td><td>历史 <code>.bin</code> 静默变义</td></tr><tr><td>身份不可改</td><td>词条的 <code>id</code>（如 <code>Q.大</code>）不能改</td><td>补丁校验失败（指纹不符）</td></tr><tr><td>补丁来源</td><td>补丁必须打在指定基线指纹上</td><td>指纹不对 → 拒绝应用</td></tr></tbody></table>
+<p><strong>这些限制"什么时候成立"？</strong></p>
+<ul><li><strong>同槽唯一</strong>：只在<strong>同一槽位内</strong>成立。<code>大</code> 在 <code>src.op</code> 和 <code>asm.op</code> 各有一个义项，<strong>不违反</strong>唯一性。</li><li><strong>指令码冻结</strong>：只在<strong>发布之后</strong>成立。开发期改 0x09 的含义没问题（反正还没人用）；一旦有 <code>.bin</code> 文件存世，就永久冻结。</li><li><strong>补丁校验</strong>：只在<strong>使用补丁机制</strong>时成立。你直接改 <code>base.hjlex</code> 文件也能改，但指纹会变，测试会失败。</li></ul></article><article class="card" id="ch2-1"><h3>3.2 帧槽位的限制</h3><table class="grid"><thead><tr><th>限制</th><th>数值</th><th>违反后果</th></tr></thead><tbody><tr><td>变量槽数</td><td>26（a-z）</td><td>超出字母范围的变量名 → 语法错误</td></tr><tr><td>数组槽起点</td><td>26</td><td>数组槽与变量槽重叠 → 变量覆盖数组基址（S3 修过）</td></tr><tr><td>帧大小</td><td>4 × (最大槽号+1)</td><td>帧太小 → 变量越界写坏相邻帧</td></tr><tr><td>形参槽表</td><td>26 字节，255 = 无参</td><td>槽号 ≥ 256 → 表越界</td></tr><tr><td>形参标志位</td><td>函号低 6 位</td><td>忘记 <code>&amp; 63</code> → 数组越界（踩过）</td></tr></tbody></table>
+<p><strong>限制成立的条件</strong>：</p>
+<ul><li><strong>26 个变量上限</strong>：只在<strong>迷你语言</strong>（自举链）成立。官方语言用哈希槽，上限高得多。</li><li><strong>数组槽从 26 起</strong>：只在<strong>声明了数组的程序</strong>里成立。无数组的程序数组槽不会用到，不影响。</li><li><strong>帧大小回填</strong>：只在<strong>函数体生成完之后</strong>生效。生成过程中帧大小是占位值（0 或旧值），此时跳转/调用不会用到它。</li></ul></article><article class="card" id="ch2-2"><h3>3.3 数组分区槽位的限制</h3><table class="grid"><thead><tr><th>限制</th><th>数值</th><th>违反后果</th></tr></thead><tbody><tr><td><code>出局</code> 总容量</td><td>2800</td><td>超出 → 堆越界（VM 报错）</td></tr><tr><td>AST 节点区</td><td>1-1749</td><td>节点数 &gt; 580 → 覆盖数槽表</td></tr><tr><td>数槽表</td><td>1730-1755（26 槽）</td><td>数组数 &gt; 26 → 覆盖错误标记</td></tr><tr><td>错误标记</td><td>1790</td><td>被覆盖 → 状态码变垃圾（v2.13 踩过）</td></tr><tr><td>标识符指纹区</td><td>1800-2300</td><td>token 数 &gt; 500 → 覆盖函数表</td></tr><tr><td>函数表</td><td>2320-2375</td><td>函数数 &gt; 26 → 覆盖类型表</td></tr><tr><td>类型表</td><td>2380-2405</td><td>槽数 &gt; 26 → 越界</td></tr></tbody></table>
+<p><strong>最危险的三条</strong>：</p>
+<ol><li><strong>AST 节点数无上限检查</strong> → 大程序会覆盖后面的区（v2.13 的长字符串就踩了这个）；</li><li><strong><code>尾[深]</code> 越界</strong> → 写到了 1790（错误标记区）；</li><li><strong>token 数无上限</strong> → 覆盖函数表。</li></ol>
+<p><strong>这些限制"什么时候成立"？</strong></p>
+<ul><li><strong>只在数组容量被撑爆时</strong>成立。小程序（节点少、token 少）永远碰不到。</li><li><strong>但"小程序"的边界很难预估</strong>——一个 300 字符的字符串就能让 token 数暴涨（每个字符一个 token）。这就是为什么<strong>边界检查不能省</strong>。</li></ul>
+<hr></article></section><section class="chapter" id="ch3"><h2>第四章：规则之内，能怎么灵活变通？</h2><article class="card" id="ch3-0"><h3>4.1 词典槽位的灵活空间</h3><table class="grid"><thead><tr><th>灵活点</th><th>怎么做</th><th>为什么安全</th></tr></thead><tbody><tr><td><strong>加新字</strong></td><td>往 <code>base.hjlex</code> 加一行（或用补丁 <code>+</code>）</td><td>新增不影响旧程序</td></tr><tr><td><strong>预留占位</strong></td><td>状态设 <code>reserved</code>：字形和码位已登记，但语法不启用</td><td>防止被别处抢注，不改变现有行为</td></tr><tr><td><strong>退役旧字</strong></td><td>状态设 <code>retired</code>：不再出现在解析表里</td><td>旧程序如果用到它 → 报错，而不是静默错</td></tr><tr><td><strong>新槽位</strong></td><td>改 <code>spec/lexicon.md</code> 加 <code>src.xxx</code></td><td>只在需要新语境时；成本高（改规范+实现+测试）</td></tr><tr><td><strong>换释义文案</strong></td><td>改 <code>sense</code> 字段（给人看的说明）</td><td>不影响机器码</td></tr></tbody></table>
+<p><strong>关键区分</strong>：<code>sense</code>（人看的释义）可以随便改；<code>code</code>（机器表示）一旦发布不能改。<strong>给人和给机器的字段，灵活度完全不同</strong>。</p></article><article class="card" id="ch3-1"><h3>4.2 帧槽位的灵活空间</h3><table class="grid"><thead><tr><th>灵活点</th><th>怎么做</th><th>限制</th></tr></thead><tbody><tr><td><strong>槽号重排</strong></td><td>自定义"变量名 → 槽号"映射</td><td>只在迷你语言里可行（官方语言用哈希）</td></tr><tr><td><strong>数组槽起点</strong></td><td>26 之后任意选</td><td>不能和变量槽重叠</td></tr><tr><td><strong>帧复用</strong></td><td>函数返回后帧空间可被下一个函数复用</td><td>需要栈指针正确回退</td></tr><tr><td><strong>参数槽共享</strong></td><td>多个形参可以共用槽（后赋值的覆盖先赋值的）</td><td>只在参数不再使用时安全</td></tr><tr><td><strong>扩展槽数</strong></td><td>官方语言可扩展；迷你语言受限于字母表</td><td>迷你语言：26 个变量是硬上限</td></tr></tbody></table>
+<p><strong>一个实际上可做的变通</strong>：迷你语言里变量只有 a-z，但你可以<strong>用数组模拟更多变量</strong>——<code>arr v, 10</code> 之后 <code>v[0]</code> 到 <code>v[9]</code> 就是 10 个"变量"，只是要记住下标含义。<strong>用槽位换命名空间</strong>，这是嵌入式和资源受限场景的常见技巧。</p></article><article class="card" id="ch3-2"><h3>4.3 数组分区槽位的灵活空间</h3><p>这是汉界里<strong>最灵活</strong>的地方，因为它是"自己画的图"：</p>
+<table class="grid"><thead><tr><th>灵活点</th><th>怎么做</th></tr></thead><tbody><tr><td><strong>扩容量</strong></td><td><code>数组 出局, 2800</code> → 3200（只要堆够）</td></tr><tr><td><strong>挪区间</strong></td><td>把类型表从 2380 挪到 2500（避开新加的数据）</td></tr><tr><td><strong>加新段</strong></td><td>在末尾划一段给新用途（如 S7 加类型表 2380-2405）</td></tr><tr><td><strong>稀疏表</strong></td><td>只记录"特殊位置"（S8 宽形式：只记 4000 个槽中的一个）</td></tr><tr><td><strong>池缓存扩容</strong></td><td>48 字节 → 2000 字节（长字符串需要）</td></tr></tbody></table>
+<p><strong>实际例子</strong>：S7 类型系统加进来时，我们就是<strong>在 2380-2405 划了新段</strong>，同时把 <code>出</code> 数组从 4400 扩到 6400（给池缓存腾 2000 字节）。这套操作的关键是：<strong>改分区必须同步改三处</strong>——生成端（写入）、读取端（读顺序）、测试（跳过字节数）。</p>
+<hr></article></section><section class="chapter" id="ch4"><h2>第五章：自己设计一套槽位规则（方法论）</h2><article class="card" id="ch4-0"><h3>5.1 六步法</h3><p><strong>第一步：划分资源</strong>——哪些东西需要槽位？</p>
+<p>问自己：什么是"有限且需要编号"的？变量、数组、函数、字符串、错误标记……每一个都是候选。</p>
+<p><strong>第二步：编号策略</strong>——顺序、哈希、还是混合？</p>
+<table class="grid"><thead><tr><th>策略</th><th>优点</th><th>缺点</th><th>适用</th></tr></thead><tbody><tr><td>顺序（a=0, b=1）</td><td>简单、可预测</td><td>名字受限（只能是单字母）</td><td>教学语言</td></tr><tr><td>哈希（hash(name) % N）</td><td>名字任意</td><td>可能碰撞、不可预测</td><td>通用语言</td></tr><tr><td>稀疏表（只记特殊位置）</td><td>省空间</td><td>查表慢</td><td>稀有事件</td></tr></tbody></table>
+<p><strong>第三步：容量规划</strong>——上限从哪来？</p>
+<p>三种来源：</p>
+<ol><li><strong>物理限制</strong>：32 位机的地址空间</li><li><strong>设计选择</strong>：迷你语言 26 个变量（字母表长度）</li><li><strong>自适应</strong>：按需分配（malloc）</li></ol>
+<p><strong>第四步：边界检查</strong>——防越界覆盖</p>
+<p><strong>这是最重要的一步</strong>。汉界踩过的坑：</p>
+<ul><li>数组 20 槽不够用 → 扩到 40；</li><li>token 数无上限 → 覆盖函数表；</li><li><code>尾[深]</code> 越界 → 覆盖错误标记。</li></ul>
+<p><strong>铁律</strong>：<strong>任何"写入槽位"的代码，必须能回答"越界了怎么办"</strong>。是报错（最好）、截断（次好）、还是静默覆盖（最糟，禁止）？</p>
+<p><strong>第五步：版本化</strong>——加槽不改已发布含义</p>
+<p>给每个槽位记录"引入版本"。新槽位可以加，<strong>旧槽位的含义永不改变</strong>。这样旧数据（如 <code>.bin</code> 文件）永远能正确读取。</p>
+<p><strong>第六步：文档与测试</strong></p>
+<ul><li>文档：每个区间的用途、容量、边界（汉界写在 <code>docs/</code> 和代码注释里）；</li><li>测试：每个槽位至少一个"越界测试"（证明越界会报错，而不是静默覆盖）。</li></ul></article><article class="card" id="ch4-1"><h3>5.2 实战：给汉界加一个"数组元素槽"</h3><p>假设你想让数组的每个元素也能有独立"身份"（比如区分 <code>a[0]</code> 和 <code>a[1]</code> 的类型），怎么做？</p>
+<ol><li><strong>划分</strong>：数组元素本身不需要独立槽（下标就是身份），但<strong>元素类型表</strong>需要；</li><li><strong>编号</strong>：<code>元素类型[数组槽][下标]</code>——二维，但汉界没有二维数组，用一维映射：<code>类型表[数组槽 * 256 + 下标]</code>；</li><li><strong>容量</strong>：数组槽最多 26 个，下表最多 256 个 → 26 × 256 = 6656 槽；</li><li><strong>边界</strong>：检查 <code>数组槽 &lt; 26</code> 和 <code>下标 &lt; 256</code>；</li><li><strong>版本</strong>：标注"这是 v2.19 引入的"；</li><li><strong>文档/测试</strong>：<code>docs/S9元素类型.md</code> + <code>test_element_types.py</code>。</li></ol>
+<p><strong>这就是一次完整的槽位设计</strong>——从需求到落地，六步。</p>
+<hr></article></section><section class="chapter" id="ch5"><h2>第六章：深度垂直——真实系统里的槽位</h2><article class="card" id="ch5-0"><h3>6.1 CPU：寄存器槽</h3><p>CPU 的寄存器是<strong>最贵的槽位</strong>——每个寄存器用触发器实现，成本极高。32 个寄存器（x86）或 31 个（ARM）是几十年的平衡点。</p>
+<p><strong>槽位冲突</strong>：编译器要决定"哪个变量放哪个寄存器"。这不是随便放的——<strong>同时活着的变量不能共用同一个寄存器</strong>。这个问题叫<strong>寄存器分配</strong>，是 NP 难问题，工业编译器用<strong>图着色</strong>近似解。</p></article><article class="card" id="ch5-1"><h3>6.2 编译器：栈槽复用</h3><p>函数 A 执行完，它的栈帧就被释放，下一个函数 B 可以<strong>复用</strong>同一块栈槽。这叫<strong>栈槽复用</strong>（stack slot reuse）。</p>
+<p><strong>限制</strong>：复用的前提是 A 已经返回。如果 A 的指针逃逸出去（比如把局部变量地址传给别的函数），B 复用就会写坏 A 的数据。<strong>这就是"悬垂指针"的来源</strong>。</p></article><article class="card" id="ch5-2"><h3>6.3 操作系统：文件描述符槽</h3><p>Linux 的文件描述符（fd）就是槽位：0 是 stdin、1 是 stdout、2 是 stderr、3 以上是打开的文件。<strong>fd 是槽位编号</strong>，进程的"fd 表"就是槽位表。</p>
+<p><strong>限制</strong>：fd 数量有上限（默认 1024，可调）。超出 → <code>EMFILE</code> 错误。<strong>槽位耗尽</strong>是服务器故障的常见原因。</p></article><article class="card" id="ch5-3"><h3>6.4 数据库：页槽与行槽</h3><p>数据库把数据存在<strong>页</strong>（page，通常 8KB）里，每页有固定数量的<strong>行槽</strong>（slot）。行槽的编号叫 <strong>slot number</strong>，配合页号就能定位一行：<code>(page_id, slot_id)</code>。</p>
+<p><strong>灵活点</strong>：行槽可以<strong>重用</strong>——删掉一行后，槽位标记为"空闲"，下一条新行可以占用。这叫<strong>槽位重用</strong>（slot reuse），是数据库 MVCC（多版本并发控制）的基础。</p></article><article class="card" id="ch5-4"><h3>6.5 神经网络：位置编码槽</h3><p>Transformer 处理序列时，需要告诉模型"这个词在第几个位置"——这就是<strong>位置槽</strong>（position slot）。最早的方案是<strong>绝对位置编码</strong>（第 i 个位置用固定的正弦函数编码），后来有<strong>相对位置</strong>（记住两个词的相对距离）、<strong>旋转位置编码</strong>（RoPE）等。</p>
+<p><strong>槽位视角</strong>：位置编码就是"给每个 token 一个槽位编号"，模型根据编号调整注意力权重。<strong>槽位不够（序列太长）→ 模型性能下降</strong>——这解释了为什么大模型都有"上下文长度上限"。</p></article><article class="card" id="ch5-5"><h3>6.6 网络：TCP 连接槽</h3><p>服务器为每个连接分配一个<strong>连接槽</strong>（socket + 缓冲区）。并发连接数 = 槽位数。<strong>槽位耗尽</strong>（C10K 问题）推动了 epoll、io_uring 等技术的诞生。</p>
+<hr></article></section><section class="chapter" id="ch6"><h2>第七章：槽位设计的三条铁律</h2><article class="card" id="ch6-0"><h3>铁律一：槽位必须有边界检查</h3><p><strong>任何写入都必须检查边界</strong>。不是"建议"，是"必须"。汉界 v2.13 的长字符串 bug 就是活生生的例子：<code>尾[深]</code> 越界写到了错误标记区，状态码变成 83（字符 'S'），调试了两天。</p>
+<p><strong>反例</strong>：C 语言的 <code>strcpy</code> 不检查目标缓冲区大小 → 缓冲区溢出是安全漏洞的头号来源。</p></article><article class="card" id="ch6-1"><h3>铁律二：槽位含义一旦发布就冻结</h3><p>字节码、文件格式、协议——只要"有数据存世"，含义就不能改。<strong>改了就静默变义</strong>。</p>
+<p><strong>正确做法</strong>：新增槽位（旧槽位含义不变），或者加版本号（v1 读旧、v2 读新）。</p></article><article class="card" id="ch6-2"><h3>铁律三：槽位分配必须有文档</h3><p><strong>看不见的约定，迟早变成看不见的 bug</strong>。汉界把所有分区写进 <code>docs/全景图.md</code> 的表格，就是为了让下一个人（或者三个月后的自己）能看懂。</p>
+<p><strong>反例</strong>：很多老旧项目的"魔法数字"（<code>if x == 13</code>）——没人知道 13 是什么，改错就崩。</p>
+<hr></article></section><section class="chapter" id="ch7"><h2>加料篇一：槽位、变量、地址——三个最容易混淆的概念</h2><article class="card" id="ch7-0"><h3>1. 变量是"名字"，槽位是"位置"，地址是"坐标"</h3><p>先看这三句话：</p>
+<ul><li><strong>变量</strong>是<strong>名字</strong>：<code>speed</code> 是给程序员看的标签；</li><li><strong>槽位</strong>是<strong>位置</strong>：函数帧里的第 3 个格子（槽号 2）；</li><li><strong>地址</strong>是<strong>坐标</strong>：内存里的 <code>0x7fff1234</code>。</li></ul>
+<p>三者的关系是：<strong>变量 → 槽位</strong>（编译期决定）、<strong>槽位 → 地址</strong>（运行时计算）。</p>
+<p><strong>类比</strong>：变量像<strong>快递收件人</strong>（张三），槽位像<strong>小区的 3 号柜</strong>，地址像<strong>柜子的物理坐标</strong>（B 区第 3 排第 5 个）。快递员（编译器）先查"张三是几号柜"（变量到槽位），再算"3 号柜在哪"（槽位到地址）。</p>
+<p><strong>为什么这个区分重要？</strong> 因为三者可以<strong>独立变化</strong>：</p>
+<ul><li>改了变量名（<code>speed</code> → <code>velocity</code>），槽位可能不变；</li><li>槽号重排（a-z 变成哈希），地址全变；</li><li>帧重定位（栈下沉），地址全变，但槽号不变。</li></ul>
+<p><strong>理解这个，你就能看懂很多编译器优化</strong>：寄存器分配是"变量 → 寄存器槽"的映射；栈槽复用是"槽位 → 复用"；重定位是"槽位 → 地址"的延迟计算。</p></article><article class="card" id="ch7-1"><h3>2. 槽位的"生命周期"比变量短</h3><p>变量在<strong>源码</strong>里一直有名字；槽位只在<strong>函数执行期间</strong>存在。</p>
+<pre class="code"><code>定义 foo():
+    a = 1        # a 的槽位在 foo 的帧建立后才有效
+    bar()        # 调用 bar 时，bar 有自己的帧，foo 的槽位暂时&quot;冻结&quot;
+    b = a + 1    # 回到 foo，槽位恢复</code></pre>
+<p><strong>关键</strong>：<code>bar()</code> 执行期间，<code>foo</code> 的帧还在（栈里占着），但<strong>不会有人动它</strong>。这就是"调用栈"的栈结构——<strong>后进先出</strong>。</p>
+<p><strong>类比</strong>：槽位像<strong>酒店房间</strong>。你入住（函数被调用）时房间归你；你去餐厅吃饭（调用别的函数）时房间还在，但别人不会进去；你退房（函数返回）后，房间可能被别人住（槽位复用）。</p></article><article class="card" id="ch7-2"><h3>3. 槽位的"别名"问题</h3><p>同一个槽位可以有多个名字吗？可以——但很危险。</p>
+<pre class="code"><code>定义 foo(x):
+    a = x        # a 和 x 可能不同槽
+    a = a + 1    # 同一个槽，值变了</code></pre>
+<p>如果编译器图省事，让 <code>a</code> 和 <code>x</code> <strong>共用槽</strong>（因为 x 之后不用了），这叫<strong>槽位复用</strong>（slot reuse）。它能省内存，但<strong>一旦 x 在后面又被用到，就会读到被 a 覆盖的值</strong>。</p>
+<p><strong>汉界的做法</strong>：<strong>保守，不复用</strong>。每个变量一个槽（a-z 各占一个），形参也各占一个。代价是帧大一点，好处是<strong>永远不会有"别名覆盖"的 bug</strong>。</p>
+<hr></article></section><section class="chapter" id="ch8"><h2>加料篇二：汉界的槽位踩坑实录（完整时间线）</h2><article class="card" id="ch8-0"><h3>案例一：数组槽与变量槽重叠（S3 之前）</h3><p><strong>现象</strong>：<code>arr a, 3; d = 5; a[0] = 7; a[0]</code> → 输出 7？还是 5？实际是<strong>写穿</strong>。</p>
+<p><strong>根因</strong>：最初数组的基址固定存在<strong>变量 d 的槽</strong>（槽号 3，地址 <code>[帧+12]</code>）。<code>d = 5</code> 就把数组基址改成了 5，之后 <code>a[0] = 7</code> 写到地址 <code>5 + 0*4 = 5</code>——<strong>内存地址 5</strong>，不是数组的堆地址。</p>
+<p><strong>修复</strong>：数组基址从<strong>槽 26 开始</strong>（避开 0-25 的变量槽），并引入"数槽表"记录"数组名 → 基址槽"。</p>
+<p><strong>教训</strong>：<strong>槽位之间必须有"隔离带"</strong>。变量槽和数组槽如果混在一起，任何一个变量的赋值都可能覆盖另一个的数据结构。</p></article><article class="card" id="ch8-1"><h3>案例二：双数组别名（S3）</h3><p><strong>现象</strong>：<code>arr a, 3; arr b, 3; a[0] = 1; b[0] = 2; a[0]</code> → 输出 2（应该是 1）。</p>
+<p><strong>根因</strong>：第一个修复只解决了"变量覆盖"，但<strong>两个数组还是共用一个槽</strong>——<code>arr b</code> 覆盖了 <code>arr a</code> 的基址槽。所以 <code>b[0] = 2</code> 写的是同一个数组。</p>
+<p><strong>修复</strong>：引入"数槽表"（<code>出局[1730+名槽]</code>），<strong>每个数组一个独立的基址槽</strong>，从 26 开始递增。</p>
+<p><strong>教训</strong>：<strong>"有槽"不等于"有身份"</strong>。槽位必须按"实体"分配，而不是按"类型"分配。这是<strong>槽位粒度</strong>问题——粒度太粗（所有数组共一个槽）就会互相踩。</p></article><article class="card" id="ch8-2"><h3>案例三：形参槽号带标志位（S2）</h3><p><strong>现象</strong>：函数参数传值错乱，有时读到的参数是 0 或垃圾。</p>
+<p><strong>根因</strong>：<code>def</code> 节点用 <code>函号 + 64</code> 表示"有参函数"（64 = 0x40 = 二进制第 7 位）。查形参槽表时用了 <code>出局[4246 + 码]</code> 而不是 <code>出局[4246 + (码 &amp; 63)]</code>——<strong>标志位没清</strong>，索引从 4246 直接跳到 4310（4246+64），越界读到垃圾。</p>
+<p><strong>修复</strong>：<code>码 &amp; 63</code> 清掉标志位。</p>
+<p><strong>教训</strong>：<strong>标志位和索引不能混用</strong>。当你把"有没有参数"编码进"函数编号"的高位，所有用到编号的地方都必须先"掩码"。</p></article><article class="card" id="ch8-3"><h3>案例四：长字符串覆盖错误标记（v2.13）</h3><p><strong>现象</strong>：300 字符的字符串，parse 状态变成 83（字符 'S'）。</p>
+<p><strong>根因</strong>：<code>出局[尾[深] * 3 + 3] = 计3</code> 里 <code>尾[深]</code> 越界（深 超过数组容量 20），取到垃圾值 596，算出下标 1791——<strong>正好覆盖错误标记 1790</strong>。</p>
+<p><strong>修复</strong>：<code>首/尾/栈</code> 数组从 20 扩到 40。</p>
+<p><strong>教训</strong>：<strong>数组下标必须检查</strong>。越界不会崩溃，会静默覆盖相邻数据——这比崩溃可怕得多。</p></article><article class="card" id="ch8-4"><h3>案例五：宽码冲突（v2.10）</h3><p><strong>现象</strong>：新增"裸开/裸关"指令后，31 个测试失败。</p>
+<p><strong>根因</strong>：新指令选了 opcode 0xB0/0xB1，而 0xB0 正好是"载浮"的宽码（<code>0x30 | 0x80</code>）——<strong>同一个字节有两种解释</strong>。</p>
+<p><strong>修复</strong>：改用 0xF0/0xF1。</p>
+<p><strong>教训</strong>：<strong>槽位编号必须全局唯一</strong>。宽码是"编号的变形"，加新指令前要<strong>列出所有已有编号及其变形</strong>。</p></article><article class="card" id="ch8-5"><h3>五个案例的共同点</h3><table class="grid"><thead><tr><th>案例</th><th>槽位问题</th><th>根因类型</th></tr></thead><tbody><tr><td>一</td><td>变量槽 vs 数组槽重叠</td><td>隔离不足</td></tr><tr><td>二</td><td>两数组共用一个槽</td><td>粒度太粗</td></tr><tr><td>三</td><td>标志位污染索引</td><td>编码混淆</td></tr><tr><td>四</td><td>越界覆盖相邻区</td><td>边界缺失</td></tr><tr><td>五</td><td>宽码与操作码冲突</td><td>编号冲突</td></tr></tbody></table>
+<p><strong>一句话总结</strong>：槽位的五大坑——<strong>隔离、粒度、编码、边界、唯一性</strong>。这五条守住了，槽位就不会出事。</p>
+<hr></article></section><section class="chapter" id="ch9"><h2>加料篇三：自定义槽位规则的完整代码示例</h2><article class="card" id="ch9-0"><h3>第一步：定义槽位的语义</h3><pre class="code"><code>池槽表：出[7000 + 池编号] = 该串在池中的起始偏移
+池内容：出[8000 ...] = 实际的字节
+池计数：出[6999]</code></pre></article><article class="card" id="ch9-1"><h3>第二步：分配与写入</h3><pre class="code"><code># 分配一个池槽
+定义 池分配(出, 串起, 串长):
+    号 = 出[6999]
+    出[7000 + 号] = 串起
+    出[6999] = 号 + 1
+    返 号</code></pre></article><article class="card" id="ch9-2"><h3>第三步：边界检查（关键）</h3><pre class="code"><code>定义 池分配(出, 串起, 串长):
+    号 = 出[6999]
+    若 号 &gt;= 100:                  # 上限 100 个串
+        出[1790] = 2                # 错误标记
+        返 255
+    若 串起 + 串长 &gt; 2000:         # 池越界
+        出[1790] = 2
+        返 255
+    出[7000 + 号] = 串起
+    出[6999] = 号 + 1
+    返 号</code></pre></article><article class="card" id="ch9-3"><h3>第四步：读取与验证</h3><pre class="code"><code>定义 池取(出, 号):
+    若 号 &gt;= 出[6999]:
+        出[1790] = 2               # 未分配的槽
+        返 0
+    返 出[7000 + 号]</code></pre></article><article class="card" id="ch9-4"><h3>第五步：测试（必须有越界测试）</h3><pre class="code"><code># 正常
+池分配(0, 100)
+# 越界：分配第 101 个
+循环 101 次: 池分配(...)
+断言 出[1790] == 2</code></pre></article><article class="card" id="ch9-5"><h3>第六步：文档</h3><p>在 <code>docs/</code> 写清楚：区间 7000-7099 是池槽表，8000+ 是池内容，6999 是计数。<strong>任何人改这里之前必须看这段</strong>。</p>
+<p><strong>这就是一次完整的槽位设计</strong>——定义、分配、边界、读取、测试、文档，六步一个不能少。</p>
+<hr></article></section><section class="chapter" id="ch10"><h2>加料篇四：更多领域的槽位地图</h2><article class="card" id="ch10-0"><h3>4.1 GPU：warp 与共享内存槽</h3><p>GPU 的<strong>warp</strong>（32 个线程一组）是槽位——每个 warp 占用一个"调度槽"。共享内存（shared memory）也是槽位：每个 block 分到一块，块结束后释放。</p>
+<p><strong>限制</strong>：每个 SM（流处理器）能同时驻留的 warp 数有限（如 64 个）。<strong>warp 槽耗尽</strong> → 新 block 排队等待。这就是 GPU 程序"占用率"（occupancy）低的常见原因。</p></article><article class="card" id="ch10-1"><h3>4.2 Redis：数据库槽（16 个）</h3><p>Redis 默认有 16 个<strong>数据库</strong>（编号 0-15），每个是一个"键空间槽"。<code>SELECT 3</code> 就是切到 3 号槽。</p>
+<p><strong>限制</strong>：16 是配置项（<code>databases</code>），改大要重启。<strong>为什么默认 16</strong>？因为 Redis 作者认为"大多数应用不需要多库"——<strong>槽位数量本身是一种设计声明</strong>。</p></article><article class="card" id="ch10-2"><h3>4.3 Kafka：分区槽</h3><p>Kafka 的<strong>分区</strong>（partition）就是槽位：每个 topic 分成 N 个分区，消息按 key 哈希落到某个分区。<strong>分区数决定并行度</strong>（每个分区一个消费者）。</p>
+<p><strong>限制</strong>：分区数只能增不能减（消息顺序保证依赖分区）。<strong>这是"槽位只能扩展不能收缩"的经典例子</strong>——加槽安全（新消息去新槽），减槽危险（已有消息没法迁移）。</p></article><article class="card" id="ch10-3"><h3>4.4 浏览器：DOM 节点槽</h3><p>浏览器的 DOM 树里，每个节点占一个"节点槽"（内存里的对象）。<strong>节点槽泄漏</strong>（创建了不释放）是前端性能问题的头号原因。</p>
+<p><strong>限制</strong>：浏览器有内存上限（几百 MB 到几 GB）。<strong>为什么前端要关心"虚拟列表"</strong>？因为一万个 DOM 节点会占一万个槽，滚动时只渲染可见的几十个（<strong>槽位复用</strong>）。</p></article><article class="card" id="ch10-4"><h3>4.5 数据库：MVCC 版本槽</h3><p>PostgreSQL 的每行有多个"版本槽"（xmin/xmax）——一个事务改了行，旧版本还在（供其它事务读），新版本生成。<strong>版本槽的回收</strong>（VACUUM）是数据库运维的核心工作。</p>
+<p><strong>类比</strong>：这像<strong>图书馆的多版本借阅</strong>。你借走的是旧版，同时新版本上架——直到没人借旧版，才能把旧版撤下（VACUUM）。</p>
+<hr></article></section><section class="chapter" id="ch11"><h2>加料篇五：槽位的哲学——为什么"有限"是好事</h2><article class="card" id="ch11-0"><h3>5.1 槽位是"选择"的具象化</h3><p><strong>槽位数量有限</strong>，这看起来是限制，其实是<strong>强迫你选择</strong>。</p>
+<ul><li>26 个变量槽 → 你被迫给变量起有意义的名字（a、b、c 不够用）；</li><li>32 个寄存器 → 编译器被迫做寄存器分配（哪些变量最"值钱"）；</li><li>16 个 Redis 库 → 你被迫想清楚"哪个应用用哪个库"。</li></ul>
+<p><strong>有限的槽位，逼出清晰的设计</strong>。这就是"约束驱动设计"。</p></article><article class="card" id="ch11-1"><h3>5.2 槽位是"抽象"的入口</h3><p>抽象的本质是<strong>忽略细节</strong>。槽位就是最基础的抽象——你不需要知道内存地址是十几位二进制，只需要知道"槽 3"。</p>
+<p><strong>从槽位到指针、到对象、到数据库主键</strong>，都是"给位置起名字"的层层抽象。理解槽位，就理解了抽象的第一步。</p></article><article class="card" id="ch11-2"><h3>5.3 槽位是"兼容性"的战场</h3><p><strong>已发布的槽位含义永远不能改</strong>——这条铁律贯穿所有系统：</p>
+<ul><li>字节码的 opcode（汉界）</li><li>文件格式的字段（CRC 头）</li><li>网络协议的字段（HTTP header）</li><li>数据库的列序（不能随意加列到中间）</li></ul>
+<p><strong>为什么？</strong> 因为<strong>有数据存世</strong>。一旦有人存了旧数据，你改含义就是"静默破坏"。这就是"向后兼容"的本质——<strong>槽位含义的冻结</strong>。</p>
+<hr></article></section></main>
+</div>
+<button id="top" title="回到顶部">↑</button>
+<script>
+(function () {
+  var q=document.getElementById('q'),cards=document.querySelectorAll('.card'),links=document.querySelectorAll('.sec-link');
+  q.addEventListener('input',function(){
+    var kw=this.value.trim().toLowerCase();
+    for(var i=0;i<cards.length;i++){var c=cards[i];var hit=kw===''||c.textContent.toLowerCase().indexOf(kw)>=0;c.classList.toggle('hidden',!hit);}
+    for(var j=0;j<links.length;j++){var t=document.querySelector(links[j].getAttribute('href'));if(t&&t.classList.contains('hidden'))links[j].classList.add('hidden');else links[j].classList.remove('hidden');}
+  });
+  document.getElementById('theme').addEventListener('click',function(){document.body.classList.toggle('dark');this.textContent=document.body.classList.contains('dark')?'浅色':'深色';});
+  var size=16,root=document.documentElement;
+  document.getElementById('fs-up').addEventListener('click',function(){size=Math.min(22,size+1);root.style.setProperty('--fs',size+'px');});
+  document.getElementById('fs-down').addEventListener('click',function(){size=Math.max(12,size-1);root.style.setProperty('--fs',size+'px');});
+  var top=document.getElementById('top');
+  window.addEventListener('scroll',function(){var h=document.documentElement.scrollHeight-window.innerHeight;document.getElementById('progress').style.width=(h>0?window.scrollY/h*100:0)+'%';top.style.display=window.scrollY>400?'block':'none';});
+  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+  window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#8b1a1a;color:#fff;padding:8px;font:12px monospace;z-index:99';d.textContent='JS 错误（内容仍可读）: '+m+' @'+l;document.body.appendChild(d);};
+})();
+</script>
+</body>
+</html>
