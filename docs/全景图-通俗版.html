@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>汉界全景图 · 通俗版</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --line: #d0d7de;
+    --panel: #f6f8fa; --accent: #0969da; --code-bg: #f6f8fa; --warn: #9a6700;
+    --green: #1a7f37; --fs: 16px;
+  }
+  body.dark {
+    --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --line: #30363d;
+    --panel: #161b22; --accent: #58a6ff; --code-bg: #161b22; --warn: #d29922;
+    --green: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg); font-size: var(--fs);
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    line-height: 1.75;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20; background: var(--bg);
+    border-bottom: 1px solid var(--line); padding: 10px 18px;
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  }
+  header h1 { font-size: 17px; margin: 0; color: var(--accent); }
+  header .sub { color: var(--muted); font-size: 12px; }
+  header .tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  header input {
+    padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--panel); color: var(--fg); font-size: 13px; width: 200px;
+  }
+  header button {
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--panel); color: var(--fg); cursor: pointer; font-size: 13px;
+  }
+  header button:hover { border-color: var(--accent); color: var(--accent); }
+  .layout { display: flex; align-items: flex-start; }
+  nav {
+    width: 320px; flex: 0 0 320px; position: sticky; top: 56px;
+    max-height: calc(100vh - 56px); overflow-y: auto; padding: 12px;
+    border-right: 1px solid var(--line); font-size: 13px;
+  }
+  nav .ch { margin: 2px 0 10px; }
+  nav .ch-link { display: block; font-weight: 600; color: var(--fg); text-decoration: none; padding: 3px 6px; border-radius: 4px; }
+  nav .ch-link:hover { background: var(--panel); color: var(--accent); }
+  nav .secs { padding-left: 10px; border-left: 1px solid var(--line); margin-left: 6px; }
+  nav .sec-link { display: block; color: var(--muted); text-decoration: none; padding: 2px 6px; border-radius: 4px; }
+  nav .sec-link:hover { background: var(--panel); color: var(--accent); }
+  main { flex: 1; min-width: 0; padding: 20px 36px 80px; max-width: 980px; }
+  .chapter h2 {
+    font-size: 22px; color: var(--accent); border-bottom: 2px solid var(--line);
+    padding-bottom: 6px; margin: 34px 0 16px;
+  }
+  .card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px;
+    margin: 16px 0; background: var(--panel);
+  }
+  .card h3 { margin: 0 0 10px; font-size: 17px; color: var(--fg); }
+  .card p { margin: 8px 0; }
+  .card strong { color: var(--accent); }
+  .card code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  .card pre.code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+  .card pre.code code { background: none; padding: 0; }
+  .card ul, .card ol { margin: 6px 0; padding-left: 22px; }
+  .card li { margin: 3px 0; }
+  table.grid { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.94em; }
+  table.grid th, table.grid td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+  table.grid th { background: var(--code-bg); font-weight: 600; }
+  table.grid tr:hover td { background: var(--code-bg); }
+  blockquote { margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--code-bg); border-radius: 0 6px 6px 0; color: var(--muted); }
+  blockquote p { margin: 4px 0; }
+  hr { border: none; border-top: 1px solid var(--line); margin: 24px 0; }
+  .hidden { display: none !important; }
+  #top {
+    position: fixed; right: 18px; bottom: 18px; width: 42px; height: 42px;
+    border-radius: 50%; border: 1px solid var(--line); background: var(--panel);
+    color: var(--fg); cursor: pointer; font-size: 18px; display: none;
+  }
+  #progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--accent); width: 0; z-index: 30; }
+  @media (max-width: 860px) {
+    nav { display: none; }
+    main { padding: 14px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <h1>汉界全景图 · 通俗版</h1>
+  <span class="sub">问题驱动 + 生活比喻 + 口诀 + 陷阱 + 一句话总结</span>
+  <div class="tools">
+    <input id="q" placeholder="搜索关键词（如 tagged、回填、数组）">
+    <button id="theme">深色</button>
+    <button id="fs-up">A+</button>
+    <button id="fs-down">A-</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"><div class="ch"><a href="#ch0" class="ch-link">序章：三个词，先弄明白</a><div class="secs"><a href="#ch0-0" class="sec-link">词一：编译器——它是"翻译官"</a><a href="#ch0-1" class="sec-link">词二：虚拟机——它是"假想的电脑"</a><a href="#ch0-2" class="sec-link">词三：自举——它是"自己举自己"</a></div></div><div class="ch"><a href="#ch1" class="ch-link">第一章：前端——把文字变成结构</a><div class="secs"><a href="#ch1-0" class="sec-link">1.1 词典：为什么不能把关键字写死在代码里？</a><a href="#ch1-1" class="sec-link">1.2 词法：为什么"空格"这么重要？</a><a href="#ch1-2" class="sec-link">1.3 语法：为什么"括号不匹配"是致命伤？</a><a href="#ch1-3" class="sec-link">1.4 AST：为什么"树"是程序最好的表示？</a><a href="#ch1-4" class="sec-link">1.5 语义：为什么"能编译"不等于"有意义"？</a></div></div><div class="ch"><a href="#ch2" class="ch-link">第二章：中端——从树到指令</a><div class="secs"><a href="#ch2-0" class="sec-link">2.1 指令集：为什么"32 位"这么重要？</a><a href="#ch2-1" class="sec-link">2.2 汇编器：为什么"两遍"是标配？</a><a href="#ch2-2" class="sec-link">2.3 反汇编：为什么"逆向"比"正向"难？</a><a href="#ch2-3" class="sec-link">2.4 文件格式：为什么"文件头"是必需的？</a><a href="#ch2-4" class="sec-link">2.5 代码生成：为什么"变量放哪里"是门大学问？</a></div></div><div class="ch"><a href="#ch3" class="ch-link">第三章：执行层——把指令跑起来</a><div class="secs"><a href="#ch3-0" class="sec-link">3.1 虚拟机：为什么"取指-译码-执行"是永恒循环？</a><a href="#ch3-1" class="sec-link">3.2 对外 API：为什么"入口"要少而稳？</a><a href="#ch3-2" class="sec-link">3.3 工具链：为什么"流水线"比"单干"好？</a><a href="#ch3-3" class="sec-link">3.4 错误处理：为什么"报错要报位置"？</a><a href="#ch3-4" class="sec-link">3.5 桥接（C/Python）：为什么要"翻译到别的语言"？</a></div></div><div class="ch"><a href="#ch4" class="ch-link">第四章：自举链——用汉界写汉界</a><div class="secs"><a href="#ch4-0" class="sec-link">4.1 自举词法器：为什么"读一个字节都要小心"？</a><a href="#ch4-1" class="sec-link">4.2 自举语法器：为什么"分区"是生存法则？</a><a href="#ch4-2" class="sec-link">4.3 自举代码生成：为什么"回填"是必需的？</a><a href="#ch4-3" class="sec-link">4.4 自举汇编器：为什么"校验"比"生成"更重要？</a><a href="#ch4-4" class="sec-link">4.5 枚举测试：为什么"自动生成用例"很值？</a></div></div><div class="ch"><a href="#ch5" class="ch-link">第五章：测试与工具——怎么证明"它是对的"</a><div class="secs"><a href="#ch5-0" class="sec-link">5.1 测试设施：为什么"跑通"不等于"对"？</a><a href="#ch5-1" class="sec-link">5.2 阶段测试：为什么要"逐段钉住"？</a><a href="#ch5-2" class="sec-link">5.3 规范与决策记录：为什么"写下来"比"记在脑子里"强？</a><a href="#ch5-3" class="sec-link">5.4 工具脚本：为什么"自动化"是效率的放大器？</a></div></div><div class="ch"><a href="#ch6" class="ch-link">第六章：协议、技术债与学习路径</a><div class="secs"><a href="#ch6-0" class="sec-link">6.1 协议分区表：为什么"看不见的约定"最危险？</a><a href="#ch6-1" class="sec-link">6.2 tagged 值：为什么"地址 ≠ 整数"值得大动干戈？</a><a href="#ch6-2" class="sec-link">6.3 技术债：为什么"承认没做完"是成熟标志？</a><a href="#ch6-3" class="sec-link">6.4 学习路径：一个中学生怎么入门？</a></div></div><div class="ch"><a href="#ch7" class="ch-link">补充：延伸思考（每节的"再深一层"）</a><div class="secs"><a href="#ch7-0" class="sec-link">词一补：编译器四步的历史</a><a href="#ch7-1" class="sec-link">词二补：为什么 Java 能赢？</a><a href="#ch7-2" class="sec-link">词三补：自举的经典故事</a><a href="#ch7-3" class="sec-link">1.4 AST 补：树的遍历为什么重要</a><a href="#ch7-4" class="sec-link">1.5 语义补：符号表就像户口本</a><a href="#ch7-5" class="sec-link">2.2 汇编器补：为什么宏是双刃剑</a><a href="#ch7-6" class="sec-link">2.3 反汇编补：为什么反编译很难</a><a href="#ch7-7" class="sec-link">2.4 文件格式补：为什么要有魔数</a><a href="#ch7-8" class="sec-link">3.2 API 补：语义化版本号</a><a href="#ch7-9" class="sec-link">3.3 工具链补：增量编译</a><a href="#ch7-10" class="sec-link">3.4 错误处理补：错误等级</a><a href="#ch7-11" class="sec-link">3.5 桥接补：FFI 是什么</a><a href="#ch7-12" class="sec-link">5.1 测试设施补：mock 与桩</a><a href="#ch7-13" class="sec-link">5.3 规范补：RFC 的诞生</a><a href="#ch7-14" class="sec-link">6.1 协议分区补：内存对齐</a><a href="#ch7-15" class="sec-link">6.2 tagged 值补：为什么 64 位机更"慷慨"</a></div></div></nav>
+  <main id="main"><section class="chapter" id="ch0"><h2>序章：三个词，先弄明白</h2><article class="card" id="ch0-0"><h3>词一：编译器——它是"翻译官"</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>你写的程序是"人话"，电脑只认"电信号"（0 和 1）；</li><li>编译器是中间的翻译官，把你的程序翻译成电脑能执行的东西；</li><li>翻译不是一步到位，要分四步：认字（词法）、断句（语法）、查意思（语义）、写译文（代码生成）。</li></ol>
+<p><strong>打个比方</strong>：你给一位只懂摩尔斯电码的朋友写信。你不会直接敲电码（太累、老出错），而是用中文写好，再请翻译逐字转成电码。翻译会先检查你的错别字（词法），再看句子通不通（语法），再看意思合不合理——"我吃了一个桌子"这种话，词和句都对，但意思不通（语义）。最后才动手转码（代码生成）。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>认字 → 断句 → 查意 → 写码；</li><li>每一步都可能出错，出错要报"第几行第几列"；</li><li>编译器不聪明，它只会<strong>按规则干活</strong>。</li></ul>
+<p><strong>拓展知识</strong>：编译器有多"笨"？它连"你想干什么"都不知道——它只知道"这条语法规则要求这里必须是数字"。所以程序员的最高境界是<strong>说清楚</strong>，而不是"让编译器猜"。</p>
+<p><strong>一句话总结</strong>：编译器是一个<strong>分四步走的翻译官</strong>，每一步只干一件事，干完交给下一步。</p></article><article class="card" id="ch0-1"><h3>词二：虚拟机——它是"假想的电脑"</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>不同电脑（Intel、ARM、龙芯）的"机器话"不一样；</li><li>如果直接翻译成某一种机器话，换台电脑就白翻译了；</li><li>虚拟机的办法是：先翻译成一种"通用中间话"（字节码），再由虚拟机负责把它"现场翻译"给真实电脑。</li></ol>
+<p><strong>打个比方</strong>：这就像<strong>直播带货</strong>。主播（程序员）说普通话（源码），但观众来自五湖四海（不同 CPU）。如果让主播学八种方言，太累；不如找个翻译（虚拟机），主播说普通话，翻译现场转成当地方言。<strong>"一次编写，到处运行"</strong> 就是这个意思。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>源码 → 字节码 → 虚拟机执行；</li><li>虚拟机是"用软件模拟的 CPU"；</li><li>换电脑不用重编译，只要装虚拟机。</li></ul>
+<p><strong>对比表</strong>：</p>
+<table class="grid"><thead><tr><th>方式</th><th>优点</th><th>缺点</th><th>代表</th></tr></thead><tbody><tr><td>直接编译成机器码</td><td>快</td><td>换 CPU 要重编译</td><td>C、C++</td></tr><tr><td>编译成字节码 + 虚拟机</td><td>跨平台</td><td>慢一点</td><td>Java、Python、汉界</td></tr></tbody></table>
+<p><strong>一句话总结</strong>：虚拟机是<strong>程序的"通用翻译官"</strong>，让同一份程序在任何电脑上都能跑。</p></article><article class="card" id="ch0-2"><h3>词三：自举——它是"自己举自己"</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>自举就是"用这门语言自己，写这门语言的编译器"；</li><li>第一步必须用别的语言（比如 Python）写一个初版；</li><li>初版能编译了，就可以用新语言写编译器，再让它编译自己。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>教孩子自己系鞋带</strong>。你（Python）先帮他系（初版编译器），他学会了（自举版编译器），以后就自己系了。自举是语言"成年"的标志——C、Go、Rust 都经历过。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>先用别人的语言，再用自己的语言；</li><li>自举成功 = 语言的"成人礼"；</li><li>汉界的自举链只有四个文件：词法、语法、代码生成、汇编。</li></ul>
+<p><strong>一句话总结</strong>：自举是<strong>语言长大成人的仪式</strong>，证明它有能力"养活自己"。</p>
+<hr></article></section><section class="chapter" id="ch1"><h2>第一章：前端——把文字变成结构</h2><article class="card" id="ch1-0"><h3>1.1 词典：为什么不能把关键字写死在代码里？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>关键字（<code>如果</code>、<code>循环</code>）不是代码，是一张"字表"；</li><li>字表放在单独的<strong>文件</strong>里，程序运行时去查它；</li><li>想改字表（加新词、退役旧词），改文件就行，<strong>不用改程序</strong>。</li></ol>
+<p><strong>打个比方</strong>：把词法器想象成一位<strong>认字的老先生</strong>。如果老先生把"关键字"全背在脑子里（硬编码），你告诉他"从今天起'如果'改叫'假如'"，他得重新学一遍。但如果老先生手边有一本<strong>字典</strong>（词典文件），你改字典就行——老先生只需要会"查字典"这个动作。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>字表是数据，不是代码；</li><li>查字典比背字典灵活；</li><li>改字表不改程序，风险最小。</li></ul>
+<p><strong>对比表</strong>：</p>
+<table class="grid"><thead><tr><th>做法</th><th>改关键字的代价</th><th>能多人协作吗</th><th>能追溯历史吗</th></tr></thead><tbody><tr><td>硬编码在代码里</td><td>改代码 + 重编译 + 重测试</td><td>冲突多</td><td>靠 git 猜</td></tr><tr><td>独立字表 + 补丁</td><td>只改数据文件</td><td>补丁可合并</td><td>有指纹可查</td></tr></tbody></table>
+<p><strong>常见陷阱</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：以为改了字表就立刻生效——汉界有<strong>指纹校验</strong>（sha256），改一个字节指纹就变，必须重新算指纹；</li><li><strong>陷阱 2</strong>：直接改基线字表——规范要求<strong>只能打补丁</strong>（<code>+</code> 新增、<code>~</code> 修改并写理由、<code>-</code> 删除），不能随便动基线；</li><li><strong>陷阱 3</strong>：以为字表只是"关键字列表"——它其实还记录<strong>类别</strong>（是运算符还是关键字）、<strong>槽位</strong>（避免同形冲突）、<strong>身份</strong>（编号）。</li></ul>
+<p><strong>拓展知识</strong>：这种"数据与逻辑分离"的思想叫<strong>声明式设计</strong>（declarative design）。编译器领域的 <code>lex</code>/<code>flex</code> 工具就是让你用正则写词法规则，工具自动生成代码。汉界更进一步，把"字"的语义类别也放进数据——所以同一个中文词，既可以当关键字，也可以当标识符，靠槽位裁决。</p>
+<p><strong>一句话总结</strong>：词典是<strong>字表与查字规则分离</strong>的产物，改词不动程序。</p></article><article class="card" id="ch1-1"><h3>1.2 词法：为什么"空格"这么重要？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>词法分析把一串字符切成一个个"词"（token）；</li><li>每个词带三样东西：<strong>类别</strong>（数字/标识符/符号/字符串）、<strong>内容</strong>、<strong>位置</strong>（第几行第几列）；</li><li>位置是给报错用的——"第 3 行第 5 列"比"有错"好用一万倍。</li></ol>
+<p><strong>打个比方</strong>：这就像<strong>你把一句中文拆成词</strong>：「我爱吃苹果」→「我 / 爱 / 吃 / 苹果」。但编程语言更严格：<code>12abc</code> 不是一个词，而是"数字 12"加"标识符 abc"，词法分析必须知道<strong>边界在哪</strong>。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>逐字符扫描，遇到分隔符就断词；</li><li>缩进也是语法（汉界、Python 靠缩进表示层级）；</li><li>不认识的字符必须"前进一格"，绝不允许原地打转。</li></ul>
+<p><strong>常见陷阱（血泪）</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：遇到不认识的字符不前进 → <strong>死循环</strong>。我们踩过：171 个无法识别的字节，词法器原地转圈直到步数超限。修复：记"旧指针"，失败就强制前进；</li><li><strong>陷阱 2</strong>：字符串没闭合 → 读到文件末尾还在找引号。修复：检查边界，越界就报错；</li><li><strong>陷阱 3</strong>：缩进不匹配 → 报"44 个空格对不上任何外层块"。这是缩进栈没对齐，必须报错而不是猜。</li></ul>
+<p><strong>拓展知识</strong>：词法分析的理论基础是<strong>有限状态自动机</strong>。它的关键性质是"每读一个字符，状态就变一次，而且只能往前走"。一旦允许"往回退"或"原地不动"，就可能不终止。这份文档里所有"死循环"的 bug，本质都是"状态机忘了前进"。</p>
+<p><strong>一句话总结</strong>：词法是<strong>把字符流切成带位置的词</strong>，前进性（progress）是它的生命线。</p></article><article class="card" id="ch1-2"><h3>1.3 语法：为什么"括号不匹配"是致命伤？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>词法只管"每个词都认识"，不管"词之间的顺序对不对"；</li><li>语法分析负责把词组织成一棵<strong>树</strong>——因为程序结构本来就是嵌套的；</li><li>树的每个节点代表一个"结构"，比如 <code>if</code> 节点、<code>加</code> 节点。</li></ol>
+<p><strong>打个比方</strong>：语法分析像<strong>给孩子看积木说明书</strong>。说明书不是一堆积木块（词），而是一棵"哪个块插在哪个块上"的结构树。<code>if (条件) { 干什么 }</code> 就是"如果块"下面挂着"条件块"和一个"块"。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>递归下降：每种结构写一个函数，函数互相调用；</li><li>表达式里能再套表达式（<code>1 + (2 * (3 + 4))</code>）；</li><li>顶层只允许函数定义（官方语言），这是设计选择。</li></ul>
+<p><strong>对比表</strong>：</p>
+<table class="grid"><thead><tr><th>方法</th><th>怎么理解</th><th>优点</th><th>缺点</th></tr></thead><tbody><tr><td>自顶向下（递归下降）</td><td>从整体到局部</td><td>好写、好读</td><td>左递归会死循环</td></tr><tr><td>自底向上（LR）</td><td>从局部到整体</td><td>能力强</td><td>难手写</td></tr></tbody></table>
+<p><strong>陷阱</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：把官方语言和自举链的迷你语言搞混——它们的语法<strong>不同</strong>（官方有类、模块，迷你语言只有整数/数组/简单函数）；</li><li><strong>陷阱 2</strong>：左递归文法（<code>表达式 = 表达式 + 数字</code>）直接递归下降会栈溢出，要改写成循环；</li><li><strong>陷阱 3</strong>：把"语法错"和"语义错"混为一谈——<code>1 + "你好"</code> 语法没错，是语义错（类型不允许）。</li></ul>
+<p><strong>拓展知识</strong>：<code>if/while/def</code> 这些块结构，在语法树里就是"父节点带若干子节点"。遍历这棵树时，<strong>深度优先</strong>是最自然的——先处理父节点，再递归处理子节点。代码生成、反编译、优化都依赖这个遍历顺序。</p>
+<p><strong>一句话总结</strong>：语法是<strong>把词组织成结构树</strong>，递归下降是最好懂的实现。</p></article><article class="card" id="ch1-3"><h3>1.4 AST：为什么"树"是程序最好的表示？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>AST（抽象语法树）是程序结构的<strong>树形表示</strong>；</li><li>所有 AST 节点长得一样（<code>kind</code> 区分类型），所以遍历代码只有一份；</li><li>代码生成、优化、反编译，全都在这棵树上干活。</li></ol>
+<p><strong>打个比方</strong>：AST 像<strong>乐高积木的统一接口</strong>。如果每块积木的凸点/凹槽尺寸都不同，你就没法随便拼；统一接口后，你想搭什么就搭什么。AST 的"统一接口"就是 <code>Node(kind, ...)</code>。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>类型统一，遍历简单；</li><li>结构嵌套，天然递归；</li><li>改代码 = 改树，改完重新生成。</li></ul>
+<p><strong>拓展知识</strong>：AST 是"树形中间表示"（IR）的一种。更复杂的编译器还有<strong>控制流图</strong>（CFG，节点是"基本块"）和<strong>三地址码</strong>（每条指令最多三个操作数）。汉界为了简单，直接从 AST 生成指令，没有引入更复杂的中间层——<strong>简单是教学语言的美德</strong>。</p>
+<p><strong>一句话总结</strong>：AST 是<strong>程序的骨架</strong>，统一接口让所有工具都能"读懂"它。</p></article><article class="card" id="ch1-4"><h3>1.5 语义：为什么"能编译"不等于"有意义"？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>语法只检查"结构对不对"，不管"意思通不通"；</li><li>语义分析维护<strong>符号表</strong>：哪些名字定义了、什么类型、在哪个作用域；</li><li>发现"用了未定义的变量"、"类型不匹配"就报错。</li></ol>
+<p><strong>打个比方</strong>：语法分析像检查"句子成分齐全"（主谓宾都在），语义分析像检查"意思通不通"——"桌子吃了饭"成分齐全，但荒谬。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>两遍法：先收集声明，再检查引用；</li><li>为什么要两遍？因为可以"先用后定义"；</li><li>符号表是"名字 → 信息"的登记簿。</li></ul>
+<p><strong>常见陷阱</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：只扫一遍就报"未定义"——前向引用（先调用后定义的函数）会误报；</li><li><strong>陷阱 2</strong>：作用域搞错——函数里的变量和全局变量同名时不冲突，各在各的"层"里。</li></ul>
+<p><strong>拓展知识</strong>：语义分析还能干很多事：类型推导、常量折叠（编译期算 <code>1+2=3</code>）、死代码消除、内联展开——这些叫<strong>编译优化</strong>，是编译器最考验功力的部分。<strong>一个 bug 在语义阶段被发现，成本比在运行时发现低 100 倍</strong>。</p>
+<p><strong>一句话总结</strong>：语义是<strong>给语法树"查意思"</strong>，两遍法保证先用后定义也能识别。</p>
+<hr></article></section><section class="chapter" id="ch2"><h2>第二章：中端——从树到指令</h2><article class="card" id="ch2-0"><h3>2.1 指令集：为什么"32 位"这么重要？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>虚拟机执行的每一条指令，都是固定 <strong>32 位</strong>（4 字节）；</li><li>32 位里塞下了：操作码（8 位）、三个寄存器号（各 5 位）、立即数（9 位）；</li><li>固定长度让虚拟机能用"地址 + 位移"直接取指令，比解析文本快几十倍。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>把一份快递单压缩成一张贴纸</strong>。贴纸上固定位置印着：收件人（8 位）、体积（5 位）、重量（5 位）、备注（9 位）。快递员不需要"读"文字，只要按位置"抠"数字——快且不会看错。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>定长指令，定长取指；</li><li>寄存器是"超高速小格子"，内存是"大仓库"；</li><li>立即数超范围时用"宽形式"（两个字）。</li></ul>
+<p><strong>对比表</strong>：</p>
+<table class="grid"><thead><tr><th>风格</th><th>指令长度</th><th>代表</th><th>优点</th><th>缺点</th></tr></thead><tbody><tr><td>定长（RISC）</td><td>固定 32 位</td><td>ARM、RISC-V</td><td>解码快</td><td>占空间</td></tr><tr><td>变长（CISC）</td><td>1-15 字节</td><td>x86</td><td>省空间</td><td>解码复杂</td></tr></tbody></table>
+<p><strong>常见陷阱（血泪）</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：<strong>宽码冲突</strong>。宽形式是"操作码 | 0x80"，我们新增"裸开/裸关"时选了 0xB0，结果 0xB0 正好是"载浮"的宽码 → 31 个测试瞬间失败。改成 0xF0/0xF1 才对；</li><li><strong>陷阱 2</strong>：寄存器号越界（&gt;31）会解出乱码指令；</li><li><strong>陷阱 3</strong>：跳转目标必须落在"指令边界"上，落在指令中间会解码失败。</li></ul>
+<p><strong>拓展知识</strong>：真实 CPU 的寄存器只有几十个（x86 有 16 个，ARM 有 31 个），因为它们要用触发器实现，成本极高。变量多到放不下时，编译器要做<strong>寄存器分配</strong>——这是 NP 难问题，工业编译器都用启发式算法。</p>
+<p><strong>一句话总结</strong>：指令集是<strong>定长编码的契约</strong>，宽码与寄存器边界是两条不能碰的红线。</p></article><article class="card" id="ch2-1"><h3>2.2 汇编器：为什么"两遍"是标配？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>汇编代码里有跳转（"跳到 done"），但读到时还不知道 done 在哪；</li><li>所以扫两遍：第一遍记下每个标签的位置，第二遍才真正生成；</li><li>汉界的汇编器还能"宏展开"（大立即数自动拆成多条）。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>编辑一本书</strong>——第一遍标好每章页数（做目录），第二遍才把正文里的"见第 37 页"换成真实页码。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>第一遍：只记标签；</li><li>第二遍：生成 + 填地址；</li><li>宏展开：一条伪指令变多条真指令。</li></ul>
+<p><strong>陷阱</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：忘了处理"往回跳"（标签在前面出现）——两遍法天然解决；</li><li><strong>陷阱 2</strong>：宽形式与记录字节数混淆——记录是 12 字节，指令是 4 字节，别搞混。</li></ul>
+<p><strong>一句话总结</strong>：汇编是<strong>两遍扫描的翻译工</strong>，标签和宏是它的两个招牌动作。</p></article><article class="card" id="ch2-2"><h3>2.3 反汇编：为什么"逆向"比"正向"难？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>正向是"知道动作，生成指令"；逆向是"看到指令，猜动作"；</li><li>难点在<strong>歧义</strong>：某个字可能是指令，也可能只是数据；</li><li>解法是从<strong>入口</strong>开始按控制流走，走不到的地方标记为数据。</li></ol>
+<p><strong>打个比方</strong>：反汇编像<strong>把压缩过的音乐还原成乐谱</strong>——得先知道哪里是主旋律、哪里是伴奏，直接逐音符翻译只会得到噪音。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>从入口走控制流；</li><li>走不到的是数据；</li><li>反编译 = 反汇编 + 结构重建。</li></ul>
+<p><strong>拓展知识</strong>：反编译是逆向工程的核心，也是"防逆向"的假想敌。Java 的 <code>.class</code> 能反编译回源码（保留结构信息多），C 编译后的机器码几乎无法还原（优化把结构丢光了）。汉界的字节码"保留得忠实"，所以反编译效果不错——这是教学语言的意外好处。</p>
+<p><strong>一句话总结</strong>：反汇编是<strong>从字节猜意图</strong>，控制流遍历是唯一可靠的路径。</p></article><article class="card" id="ch2-3"><h3>2.4 文件格式：为什么"文件头"是必需的？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>编译好的程序要存文件，必须能<strong>验明正身</strong>；</li><li>文件头里放：魔数（识别类型）、版本、长度、CRC32 校验、常量池哈希；</li><li>读文件先验头，坏了立刻报错，而不是读到一半才崩。</li></ol>
+<p><strong>打个比方</strong>：文件头像<strong>快递的封条和清单</strong>。封条坏了（CRC 不对）说明途中被拆过；清单对不上（池哈希不符）说明里面被换过。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>先验头，再读体；</li><li>XOR/CRC 查损坏，SHA 防伪造；</li><li>池和代码必须"配套"。</li></ul>
+<p><strong>拓展知识</strong>：CRC32 用多项式除法生成校验值，能发现绝大多数随机错误；SHA-256 更强大，几乎不可能伪造。你的 <code>.zip</code>、<code>.png</code>、<code>.mp4</code> 全靠这类校验保证"文件没坏"。</p>
+<p><strong>一句话总结</strong>：文件头是<strong>数据的身份证</strong>，校验是完整性的保险。</p></article><article class="card" id="ch2-4"><h3>2.5 代码生成：为什么"变量放哪里"是门大学问？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>变量不能乱放，要按"槽号"顺序排在函数帧里；</li><li>帧大小 = 4 ×（最大槽号 + 1），但生成时不知道用了多少槽；</li><li>所以先占位，等函数体生成完再"回填"。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>给一群人安排座位</strong>。你先按"最多可能来多少人"预留座位（占位），等人都到齐了，再写死"实际用了几个座"（回填）。座位表就是"帧"，座位号就是"槽号"。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>变量按名字顺序落槽；</li><li>帧大小先占位后回填；</li><li>主链序言必须放在函数体之前。</li></ul>
+<p><strong>常见陷阱（血泪）</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：主链序言位置错 → 函数帧和主链帧打架 → "值栈下溢"。修复：主链序言放所有函数体之前；</li><li><strong>陷阱 2</strong>：形参槽号 0x40 标志位（64）没清除 → 数组越界。修复：<code>码 &amp; 63</code>；</li><li><strong>陷阱 3</strong>：函数体内变量的槽号从 0 开始，会覆盖主链变量——必须用"帧"隔离。</li></ul>
+<p><strong>拓展知识</strong>：帧模型是<strong>调用约定</strong>的核心。真实约定规定：参数放哪、返回值放哪、谁清理栈、哪些寄存器"调用者保存"。汉界的约定最简单：参数放寄存器、返回值放甲、帧由被调用者建立。<strong>简单换性能</strong>，教学语言够用。</p>
+<p><strong>一句话总结</strong>：代码生成是<strong>给变量安排座位</strong>，回填和帧隔离是它的两个关键动作。</p>
+<hr></article></section><section class="chapter" id="ch3"><h2>第三章：执行层——把指令跑起来</h2><article class="card" id="ch3-0"><h3>3.1 虚拟机：为什么"取指-译码-执行"是永恒循环？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>虚拟机的主循环永远做三件事：取一条指令、看懂它、做它；</li><li>关键难点不是"做什么"，而是"怎么保证不跑偏"（PC 校验）、"怎么保证不越界"（内存检查）、"怎么保证不死循环"（步数上限）；</li><li>汉界还做了 <strong>tagged 值</strong>——让"地址 65533"和"整数 65533"在物理上就不同。</li></ol>
+<p><strong>打个比方</strong>：虚拟机像<strong>一位照着菜谱做菜的厨师</strong>。菜谱（字节码）他一条条看：第一步切菜、第二步下锅。如果他看错行（PC 跑偏）、拿错锅（地址越界）、或者陷进"再炒一遍"的死循环，一桌菜就毁了。所以要有"只看当前这一行"（PC 校验）和"锅只有这些"（边界检查）的规矩。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>取指、译码、执行，周而复始；</li><li>PC 必须在指令边界上；</li><li>步数超限就是死循环的报警器。</li></ul>
+<p><strong>对比表</strong>（三种"值"的表示）：</p>
+<table class="grid"><thead><tr><th>表示方式</th><th>一个 32 位字</th><th>优点</th><th>缺点</th></tr></thead><tbody><tr><td>纯位型</td><td>65533 既可能是整数也可能是地址</td><td>简单</td><td><strong>无法区分</strong></td></tr><tr><td>tagged 值</td><td>低 2 位是标签，剩下 30 位是值</td><td>物理上不混淆</td><td>范围缩水、要 mask</td></tr><tr><td>NaN-boxing</td><td>用浮点 NaN 空间编码其它类型</td><td>64 位机优雅</td><td>32 位机难做</td></tr></tbody></table>
+<p><strong>常见陷阱（血泪）</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：<code>读</code> 返回裸字节 → 与 tagged 值混用时被 <code>untag</code> 误解（12 变 3）→ 词法全错。修复：<code>读</code> 也返回 tagged 值；</li><li><strong>陷阱 2</strong>：<code>比</code> 指令会写结果寄存器 → 把跨越它的地址值覆盖了。修复：用不冲突的临时寄存器；</li><li><strong>陷阱 3</strong>：浮点没有 tagged 处理 → <code>化浮</code> 输入错、<code>化整</code> 输出错。修复：化浮先 untag、化整后 tag。</li></ul>
+<p><strong>拓展知识</strong>：tagged value 是 JS、Python、Lua 虚拟机的基石。真正的挑战是<strong>性能</strong>——每次算术都要 mask。JIT 编译器用"类型推断"消除开销：能证明是整数，就不用每次都摘标签。<strong>这就是为什么 JIT 比解释器快几十倍</strong>。</p>
+<p><strong>一句话总结</strong>：虚拟机是<strong>照菜谱做菜的厨师</strong>，PC、边界、标签是他保命的三个规矩。</p></article><article class="card" id="ch3-1"><h3>3.2 对外 API：为什么"入口"要少而稳？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>项目内部有几十个函数，外部使用者不该直接碰；</li><li><code>api.py</code> 是唯一窗口，只暴露少数几个：编译、执行、打包；</li><li>内部怎么改都行，只要窗口不变。</li></ol>
+<p><strong>打个比方</strong>：API 像<strong>公司的前台</strong>。客户不直接进车间找工人，只跟前台说"我要什么"。前台可以换人、换流程，客户不用知道。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>一个入口，多种用途；</li><li>内部再乱，外面不乱；</li><li>错误统一包装。</li></ul>
+<p><strong>拓展知识</strong>：这是<strong>门面模式</strong>（facade pattern）。好库的"冰山原则"：露出水面的（API）简单稳定，水下的（实现）再复杂也行。GitHub 上那些"值得信赖"的库，都是把内部藏得很深。</p>
+<p><strong>一句话总结</strong>：API 是<strong>对外的唯一窗口</strong>，稳定的入口比炫技的实现值钱。</p></article><article class="card" id="ch3-2"><h3>3.3 工具链：为什么"流水线"比"单干"好？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>编译要跑好几个阶段，每个阶段都从头干太浪费；</li><li>工具链把各阶段串成流水线，中间结果自动传递；</li><li>上层只看到 <code>run</code>（编译并执行）和 <code>build</code>（只生成文件）两个命令。</li></ol>
+<p><strong>打个比方</strong>：流水线像<strong>装配车间</strong>——原料从一端进，依次经过各个工位，成品从另一端出。每道工序只做一件事，做完交给下一道。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>每阶段只干一件事；</li><li>中间结果不落盘（能省就省）；</li><li>出错时能指出"哪一段"。</li></ul>
+<p><strong>拓展知识</strong>：工业界（GCC、LLVM）也是流水线：预处理 → 编译 → 汇编 → 链接。LLVM 更是把"前端"和"后端"彻底分开，中间用统一的 IR 连接——所以 Clang 和 Rustc 能共用后端。<strong>前后端分离是现代编译器的标准架构</strong>。</p>
+<p><strong>一句话总结</strong>：工具链是<strong>编译的流水线</strong>，分工越清晰，出错越容易定位。</p></article><article class="card" id="ch3-3"><h3>3.4 错误处理：为什么"报错要报位置"？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>"语法错误"这四个字对用户毫无帮助；</li><li>必须说清"第几行、第几列、附近是什么"；</li><li>所以错误对象里永远带位置信息。</li></ol>
+<p><strong>打个比方</strong>：这就像导航报错——只会说"路线出错"没用，得说"在建设路第三个路口左转失败"。<strong>位置是修复的起点</strong>。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>行号列号必须有；</li><li>说清"期望什么"和"实际什么"；</li><li>第一个错误之外，尽量多报几个（但别刷屏）。</li></ul>
+<p><strong>拓展知识</strong>：错误恢复是编译器的进阶话题。简单做法是"第一个错就停"；高级做法是"跳过错误继续分析，一次报出所有问题"——这需要<strong>同步点</strong>（比如遇到分号就恢复）。Rust 编译器还附"修复建议"，这已经是人机交互设计。</p>
+<p><strong>一句话总结</strong>：错误信息是<strong>给用户的导航</strong>，没有位置信息的报错等于没说。</p></article><article class="card" id="ch3-4"><h3>3.5 桥接（C/Python）：为什么要"翻译到别的语言"？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>汉界自己有虚拟机，为什么还要生成 C 或 Python？</li><li>三个理由：<strong>交叉验证</strong>（两边结果一致才放心）、<strong>移植</strong>（借别人的工具链）、<strong>教学对照</strong>（生成人能读的代码）；</li><li>桥接的关键是<strong>语义对齐</strong>——C 的 int 和 Python 的除法，跟 VM 都不一样。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>用两种语言写同一份合同</strong>——中文版和英文版对照，任何一边有歧义，一比对就露馅。交叉验证就是编译器的"双语合同"。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>生成对方语言，借力对方生态；</li><li>语义不同要"翻译"，不能直接照搬；</li><li>两边结果一致，才算验证通过。</li></ul>
+<p><strong>拓展知识</strong>：这叫<strong>源码到源码编译</strong>（source-to-source compilation）。著名的例子：TypeScript → JavaScript、C++ → C（早期 cfront）、CoffeeScript → JavaScript。它能快速借力成熟生态——<strong>不用自己造轮子</strong>。</p>
+<p><strong>一句话总结</strong>：桥接是<strong>用别人的语言验证自己</strong>，语义对齐是成败关键。</p>
+<hr></article></section><section class="chapter" id="ch4"><h2>第四章：自举链——用汉界写汉界</h2><article class="card" id="ch4-0"><h3>4.1 自举词法器：为什么"读一个字节都要小心"？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>自举词法器<strong>自己就是汉界程序</strong>，它不能借用任何官方实现；</li><li>它从标准输入读源码，逐字节扫描，输出 token 流；</li><li>每个 token 前面有一个"类别"字节——这就是它的"词性标签"。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>让一个刚学会认字的孩子去当图书管理员</strong>。他不能查电脑系统（官方词法库），只能靠自己的眼睛（字节扫描）和一本简单的规则手册（token 格式）。每本书（token）他都要贴上标签（类别）、量好厚度（长度）、写清位置。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>先读长度，再读内容；</li><li>每个 token 开头是类别；</li><li>不认识的字节必须"前进一格"。</li></ul>
+<p><strong>常见陷阱（贯穿项目）</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：遇到无法识别的字符原地重试 → <strong>死循环</strong>（171 个未知字节 × 无限重试）。修复：记"旧指针"，失败就前进；</li><li><strong>陷阱 2</strong>：字符串没闭合 → 读到内存末尾。修复：检查边界；</li><li><strong>陷阱 3</strong>：浮点用位型存 → 自举链没有浮点运算，存不了。修复：用"分子/分母"（<code>1.5</code> → <code>15/10</code>）表示。</li></ul>
+<p><strong>拓展知识</strong>：这种"用文本/字节格式传数据"的做法叫<strong>序列化</strong>。真实世界有 JSON（人可读）、Protobuf（紧凑）、MessagePack（二进制）。自举链选了最简单的"定长+长度前缀"——<strong>因为它自己解析起来最省事</strong>。自举场景的第一原则永远是"简单优先"。</p>
+<p><strong>一句话总结</strong>：自举词法是<strong>用字节流讲自己的语言</strong>，前进性是它的生命线。</p></article><article class="card" id="ch4-1"><h3>4.2 自举语法器：为什么"分区"是生存法则？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>自举语法器只有几个大数组可用（没有类、没有字典）；</li><li>所有中间数据都塞进大数组的不同<strong>区间</strong>，每段有固定用途；</li><li>一旦区间重叠，数据就会互相覆盖——这是最隐蔽的 bug。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>一间宿舍住很多人</strong>：必须在墙上贴好"1 号床到 4 号床是 A 的，5 号到 8 号是 B 的"。如果没贴清楚，A 睡到 B 的床上，两人就会吵架（数据互相覆盖）。<code>出局</code> 数组的"分区表"就是那张贴纸。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>每个区间写进文档；</li><li>数组下标必须做边界检查；</li><li>错误标记(1790)是全村的"报警器"，绝不能踩。</li></ul>
+<p><strong>常见陷阱（v2.13 血泪）</strong>：</p>
+<ul><li>长字符串（300 字符）解析时状态码变成 83（字符 'S'）；</li><li>追查发现：<code>出局[尾[深] * 3 + 3]</code> 里 <code>尾[深]</code> 越界成 596，正好覆盖 <code>出局[1790]</code> 错误标记；</li><li>修复：<code>首/尾/栈</code> 三个数组从 20 扩到 40。</li></ul>
+<p><strong>拓展知识</strong>：这叫<strong>手工内存布局</strong>。真编译器（GCC）会精确算偏移、用位域省空间；汉界的做法"土"但有效——<strong>把每个区间的用途白纸黑字写下来</strong>，比隐式约定安全一百倍。<strong>看不见的约定，迟早会变成看不见的 bug</strong>。</p>
+<p><strong>一句话总结</strong>：自举语法器是<strong>分房住的宿舍</strong>，分区表就是它的生存法则。</p></article><article class="card" id="ch4-2"><h3>4.3 自举代码生成：为什么"回填"是必需的？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>生成代码时有三种"事后才知道"的值：函数入口、帧大小、跳转目标；</li><li>所以先生成"占位"指令，等目标出现再回头改（<strong>回填</strong>）；</li><li>前向引用（先调用后定义）需要"延迟回填表"——等所有函数都生成完再统一补。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>装修时预埋电线</strong>。墙还没刷（目标代码还没生成）时，先在墙里埋好管子（占位记录）；等墙面完成，再把插座装上（回填真实地址）。如果先装插座再刷墙，插座就被埋了。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>未知就占位，已知就回填；</li><li>前向引用放"待补表"，最后统一补；</li><li>回填的目标是"记录"，不是"压址"。</li></ul>
+<p><strong>常见陷阱（血泪）</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：把"压址记录"当成回填目标 → 返回地址被函数入口覆盖 → 所有调用堆栈错乱。修复：回填"跳 F"那条记录；</li><li><strong>陷阱 2</strong>：字符串构造"逐字节展开" → 200 字符生成 405 条记录，超过 512 条就触发宽形式 → 记录下标 ≠ 指令下标 → 崩溃。这个还<strong>没完全解决</strong>（技术债）。</li></ul>
+<p><strong>拓展知识</strong>：这叫 <strong>backpatching</strong>（回填）。汇编器、链接器、JIT 都大量用它。更极端的情况是<strong>重定位表</strong>：可执行文件里记着"这里有地址待填"，加载时才填——这就是 DLL 和动态链接的原理。</p>
+<p><strong>一句话总结</strong>：自举代码生成是<strong>预埋电线</strong>，回填对象和占位边界都不能错。</p></article><article class="card" id="ch4-3"><h3>4.4 自举汇编器：为什么"校验"比"生成"更重要？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>汇编器是"最后一道关"——它把 12 字节记录变成 32 位指令字；</li><li>如果它接受了非法记录，生成出来就是垃圾指令，运行时才崩、错误上下文全丢；</li><li>所以它宁可"错杀"（输出哨兵值终止），也不放过任何可疑记录。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>机场安检</strong>。安检员（汇编器）的职责不是"让所有人快点走"，而是"一个可疑的都不放过"。放过去一个（非法记录），飞出去就出大事（VM 崩溃）。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>字节数整除 12；</li><li>操作码在白名单内；</li><li>寄存器 ≤ 31、保留为 0、尾字节 0x0A；</li><li>任何一项失败 → 哨兵 <code>0x7F000000</code>。</li></ul>
+<p><strong>常见陷阱（重要）</strong>：</p>
+<ul><li><strong>陷阱 1</strong>：自举链长期<strong>缺少"存字"（84）分支</strong>——因为早期从没用过字节操作。后来加字符串构造需要逐字节写，asm2 遇到 84 就输出 0，字符串全空。补上后立刻正常；</li><li><strong>陷阱 2</strong>：宽形式判断漏判——<code>存字</code> 的偏移大于 511 时也要宽形式，最初只在"补"里判断，漏了"记"时就大的情况。</li></ul>
+<p><strong>拓展知识</strong>：这是<strong>防御性编程</strong>的典范。编译器界的名言：<strong>"错误要尽早发现"</strong>——能在汇编阶段发现的，绝不留到运行时。这背后是经济学：越晚发现的 bug，修复成本越高（运行时 bug 可能是线上事故）。</p>
+<p><strong>一句话总结</strong>：自举汇编器是<strong>机场安检</strong>，宁可错杀不可放过，哨兵是它的最后一道防线。</p></article><article class="card" id="ch4-4"><h3>4.5 枚举测试：为什么"自动生成用例"很值？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>手工写几百条测试太累、容易漏；</li><li>让程序按规则"批量生成"用例（表达式 + 期望值），测试脚本逐条比对；</li><li>这既是测试，也是"活文档"——看一眼就知道支持什么。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>出考卷</strong>。老师（生成器）按题型模板自动出 215 道题（用例），学生（自举链）逐题作答，老师再对答案。手写 215 道题会累死，模板出题又快又全。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>生成器写规则，用例自动出；</li><li>每条用例带"期望值"；</li><li>用例文件入库，作为回归基线。</li></ul>
+<p><strong>拓展知识</strong>：这叫<strong>属性测试</strong>（property-based testing）的简化版。更高级的工具（Haskell 的 QuickCheck）会自动生成随机输入，检查"无论输入什么，输出都满足某个性质"。汉界的做法更朴素：枚举已知的合法组合——<strong>对教学语言够用，而且可控</strong>。</p>
+<p><strong>一句话总结</strong>：枚举测试是<strong>自动出考卷</strong>，比手写更全、比随机更稳。</p>
+<hr></article></section><section class="chapter" id="ch5"><h2>第五章：测试与工具——怎么证明"它是对的"</h2><article class="card" id="ch5-0"><h3>5.1 测试设施：为什么"跑通"不等于"对"？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>自举链是四个程序串成的流水线，任何一环错，最后都错；</li><li><code>support.py</code> 提供"分段驱动"：一段一段跑，每段先查状态字节；</li><li>状态字节是保险丝——0 是成功，非 0 立刻报"哪一段错了"。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>四节车厢的火车</strong>。跑完全程才发现出轨，你根本不知道是哪节车厢的问题。分段检查就是"每节车厢过站都检查一次"——哪节出问题立刻能定位。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>每段先看首字节状态；</li><li><code>split_pool</code> 跳过元数据段（现在是 52 字节 = 26+26）；</li><li>协议加字段，这个数字必须同步加。</li></ul>
+<p><strong>常见陷阱（血泪）</strong>：</p>
+<ul><li>加了"类型表"（26 字节）却忘了改 <code>split_pool</code> → 所有测试瞬间失败。<strong>协议扩展的联动点，比代码本身更容易漏</strong>。</li></ul>
+<p><strong>一句话总结</strong>：测试设施是<strong>逐节检查的列车员</strong>，状态字节是它的报警铃。</p></article><article class="card" id="ch5-1"><h3>5.2 阶段测试：为什么要"逐段钉住"？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>端到端测试只能告诉你"整个链条错了"；</li><li>阶段测试单独跑每个阶段，输出和"期望值"对比；</li><li>早期用"逐字节对比"最严格，但协议一改全部失效——后来改成"结构断言"。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>体检分科</strong>。只做"全身综合体检"（端到端）发现有问题，你还得挂号一个个科室查（阶段测试）。逐字节对比像"每个指标都精确到小数点后十位"，一点小变化就报警；结构断言像"只要关键指标在正常范围就放行"。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>结构对、行为对 = 通过；</li><li>锚定"契约"，不锁"实现细节"；</li><li>测试脆弱性：太具体的测试会让重构寸步难行。</li></ul>
+<p><strong>拓展知识</strong>：这是<strong>测试脆弱性</strong>问题。过度具体的测试（比如断言完整 HTML 字符串）让重构寸步难行；过度宽松会漏掉真正的问题。好的测试应该<strong>锚定契约</strong>——比如"状态码必须是 0"，而不是"第 28 个字节是 0"。</p>
+<p><strong>一句话总结</strong>：阶段测试是<strong>分科体检</strong>，锚定契约比锁死字节更经得起演进。</p></article><article class="card" id="ch5-2"><h3>5.3 规范与决策记录：为什么"写下来"比"记在脑子里"强？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>规范写"应该怎样"，代码写"实际怎样"，不一致就是 bug；</li><li>决策记录写"为什么这样做"、"试过什么别的"、"踩过什么坑"；</li><li>两者合起来，项目就有了"记忆"。</li></ol>
+<p><strong>打个比方</strong>：规范像<strong>菜谱</strong>（这道菜应该怎么做），决策记录像<strong>厨师日记</strong>（上次为什么少放盐、哪种替代食材不行）。<strong>菜谱教你做对，日记教你少走弯路</strong>。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>改协议必须同步改规范；</li><li>决策记录写"为什么"，不只写"是什么"；</li><li>每条记录要有"踩坑 + 验证方式"。</li></ul>
+<p><strong>拓展知识</strong>：这叫 <strong>ADR</strong>（架构决策记录）。业界标准是每条几百字：背景、决策、后果、替代方案。它的价值在<strong>避免重复犯错</strong>——人最容易忘的，就是"为什么当时不那样做"。</p>
+<p><strong>一句话总结</strong>：规范是菜谱、决策记录是厨师日记，合起来才是项目的记忆。</p></article><article class="card" id="ch5-3"><h3>5.4 工具脚本：为什么"自动化"是效率的放大器？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>每次提交前要跑测试、打快照、更新文档——全手工太累且容易忘；</li><li>工具脚本各管一件事，一条命令搞定；</li><li>自动化不仅快，而且<strong>可重复</strong>——每次结果一致。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>流水线工人换成机器人</strong>。人干同样的事，今天心情好明天累，结果有波动；机器人每次都一样。<strong>可重复性比速度更重要</strong>。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>能自动化的不手工；</li><li>每次重大改动手动打快照（存档）；</li><li>脚本入库，换机器也能跑。</li></ul>
+<p><strong>拓展知识</strong>：自动化是 <strong>DevOps</strong> 的核心。CI/CD（持续集成/持续交付）就是把"构建、测试、发布"全自动化。它的前提是<strong>环境可复现</strong>——这也是为什么工具脚本要入库、要写死依赖版本。</p>
+<p><strong>一句话总结</strong>：工具脚本是<strong>项目里的机器人</strong>，自动化换来的是一致性。</p>
+<hr></article></section><section class="chapter" id="ch6"><h2>第六章：协议、技术债与学习路径</h2><article class="card" id="ch6-0"><h3>6.1 协议分区表：为什么"看不见的约定"最危险？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>自举链没有类、没有结构体，所有数据塞在大数组的不同区间；</li><li>每个区间有固定用途（错题本、目录、报警器…）；</li><li>一旦有人越界，就会覆盖别人的区域——而且<strong>不报错</strong>。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>合租公寓的水电表</strong>。每家每户的表是分开的，但如果你把自家电器接到邻居的插座上（越界写入），邻居的电表就跳了（数据被覆盖）——而你完全不知道。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>区间表写进文档、写进测试；</li><li>数组下标做边界检查；</li><li>错误标记（1790）是全村报警器，绝不能踩。</li></ul>
+<p><strong>一句话总结</strong>：分区表是<strong>合租公寓的水电表</strong>，看不见的约定迟早变成看不见的 bug。</p></article><article class="card" id="ch6-1"><h3>6.2 tagged 值：为什么"地址 ≠ 整数"值得大动干戈？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>32 位里，<code>65533</code> 的位型既可以是整数也可以是地址——机器分不清；</li><li>tagged 值用<strong>低 2 位</strong>当标签：00=整数、01=地址；</li><li>代价是值域缩到 30 位、每次算术要 mask——所以做成可开关。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>给行李贴标签</strong>。机场所有箱子形状一样（32 位），但贴上"易碎"（整数）和"贵重"（地址）标签后，搬运工就绝不会搞错。贴标签要花时间（mask），但错拿一次（把地址当整数算）的代价大得多。</p>
+<p><strong>口诀</strong>：</p>
+<ul><li>标签在低 2 位；</li><li>摘标签 → 计算 → 贴标签；</li><li>浮点走"裸值"通道，只在浮点指令间流动。</li></ul>
+<p><strong>拓展知识</strong>：真正的 64 位机用 <strong>NaN-boxing</strong> 更优雅（利用浮点 NaN 空间编码整数），32 位机受位数限制只能低 2 位标签。<strong>这就是"机器字长决定架构选择"的经典例子</strong>。</p>
+<p><strong>一句话总结</strong>：tagged 值是<strong>给行李贴标签</strong>，多花的时间换的是"绝不错拿"。</p></article><article class="card" id="ch6-2"><h3>6.3 技术债：为什么"承认没做完"是成熟标志？</h3><p><strong>大白话三句话</strong>：</p>
+<ol><li>工程项目的成熟标志之一，是<strong>敢列出自己没做好的地方</strong>；</li><li>汉界目前的技术债：长字符串（记录数爆炸）、宽形式映射（未全验证）、软著测试数过时、15 个旧测试被跳过；</li><li>每一项都附"现象、根因、下一步"，方便下一个人接手。</li></ol>
+<p><strong>打个比方</strong>：这像<strong>装修时留的"待办清单"</strong>：厨房水龙头有点松、阳台灯要换。挂在墙上比藏在心里强——<strong>明天来的人（或明天的你）能直接照着修</strong>。</p>
+<p><strong>一句话总结</strong>：技术债清单是<strong>挂在墙上的待办</strong>，承认它比掩盖它专业。</p></article><article class="card" id="ch6-3"><h3>6.4 学习路径：一个中学生怎么入门？</h3><p><strong>第一周：程序怎么变成指令</strong></p>
+<ul><li>读序章 + 第一章；</li><li>动手：把 <code>a = 1 + 2</code> 用纸笔画出 token 和 AST；</li><li>自问：<code>1 ++ 2</code> 词法能过吗？语法报什么错？</li></ul>
+<p><strong>第二周：指令怎么在机器上跑</strong></p>
+<ul><li>读第二章 + 第三章；</li><li>动手：用反汇编器看一个 <code>.hjm</code> 文件的指令；</li><li>自问：32 位最多表示多少条指令？</li></ul>
+<p><strong>第三周：为什么要自举</strong></p>
+<ul><li>读第四章；</li><li>动手：读 <code>boot-lex2.hj</code> 前 50 行，试着解释每行干什么；</li><li>自问：自举链的程序是谁编译的？</li></ul>
+<p><strong>第四周：怎么证明它对</strong></p>
+<ul><li>读第五章；</li><li>动手：跑测试，故意改坏一处，看怎么报错；</li><li>自问：为什么"跑通"不等于"对"？</li></ul>
+<p><strong>拓展阅读</strong>：</p>
+<ul><li>《编译原理》（龙书）——理论经典；</li><li>《计算机组成原理》——理解 CPU 与指令；</li><li>Godbolt 网站——看 C/C++ 怎么编译成汇编，最直观。</li></ul>
+<p><strong>一句话总结</strong>：学习路径是<strong>四周的探险地图</strong>，动手比阅读重要十倍。</p>
+<hr></article></section><section class="chapter" id="ch7"><h2>补充：延伸思考（每节的"再深一层"）</h2><article class="card" id="ch7-0"><h3>词一补：编译器四步的历史</h3><p>编译器诞生于 1950 年代。最早的 FORTRAN 编译器（1957）被当成"魔法"——因为它能自动把数学公式变成机器码，比手写汇编还快。当时的争论是："编译器生成的代码会不会比人写的差？"答案是：<strong>简单程序人写得好，复杂程序编译器更好</strong>——因为人不能 24 小时保持专注，而编译器每次执行都一致。这引出一个贯穿整个领域的原则：<strong>机械性的工作交给机器，创造性的判断留给人</strong>。今天你写 <code>1 + 2</code> 时，编译器要处理几十种情况（类型、溢出、优化机会），而它每次都一致。</p></article><article class="card" id="ch7-1"><h3>词二补：为什么 Java 能赢？</h3><p>1995 年 Java 提出"一次编写，到处运行"时，很多人嘲笑它"慢得像蜗牛"（虚拟机解释执行比本地代码慢 10-100 倍）。但 Java 赢了，原因是<strong>生态和可移植性比绝对性能重要</strong>——企业更愿意要"能跑"而不是"快 0.1 秒但要重写"。后来 JIT（即时编译）让 Java 性能追平 C++，虚拟机彻底翻身。<strong>教训：工程决策是权衡，不是追求单项最优</strong>。</p></article><article class="card" id="ch7-2"><h3>词三补：自举的经典故事</h3><p>C 语言的第一个编译器是用 B 语言写的，而 B 又来自 BCPL。Go 语言 2012 年完成自举，用的工具叫 <code>go tool dist</code>——第一步用 C 写原型编译器，第二步用 Go 重写，第三步用它自己编译自己，第四步把 C 原型删掉。<strong>删除旧实现那一刻，就是语言的"断奶"</strong>。Rust 更极端：用 Rust 写 Rust 编译器（rustc），编译过程要分两个阶段（stage0 用旧编译器编新编译器，stage1 再用新编译器编一次），保证没有"隐藏的旧依赖"。</p></article><article class="card" id="ch7-3"><h3>1.4 AST 补：树的遍历为什么重要</h3><p>AST 有四种常见遍历：<strong>先序</strong>（父节点先）、<strong>后序</strong>（子节点先）、<strong>中序</strong>（左-父-右）、<strong>层序</strong>（一层层）。代码生成用<strong>后序</strong>——因为要先生成子表达式的代码，才能把结果汇总到父节点。比如 <code>1 + 2 * 3</code>：先生成 <code>1</code>，再生成 <code>2*3</code>（先 <code>2</code>、<code>3</code>、乘），最后加。<strong>如果顺序搞反，寄存器里的值会被覆盖</strong>。</p></article><article class="card" id="ch7-4"><h3>1.5 语义补：符号表就像户口本</h3><p>符号表记录"每个名字的身份"：叫什么、什么类型、哪个作用域、定义在哪一行。<strong>作用域是嵌套的</strong>——函数里的名字优先找函数内，找不到再找外层。这种"就近查找"的规则叫<strong>词法作用域</strong>，是大多数语言的默认。Python 还有个特殊规则：函数内给变量赋值会让整个函数把它当局部变量，哪怕赋值在引用之后——这叫"局部变量提前声明"，踩过这个坑的人很多。</p></article><article class="card" id="ch7-5"><h3>2.2 汇编器补：为什么宏是双刃剑</h3><p>宏（macro）让汇编代码能"一条顶三条"，但也让调试变难——因为调试器看到的是展开后的代码，和你写的对不上。真实汇编器（GAS、NASM）支持大量宏指令，编译器项目里也有"伪指令"（如 <code>.word</code>、<code>.align</code>）。<strong>原则是：宏要少、要简单、要有对应关系表</strong>，否则维护者会精神崩溃。</p></article><article class="card" id="ch7-6"><h3>2.3 反汇编补：为什么反编译很难</h3><p>反编译要<strong>重建高层结构</strong>：从 <code>跳转</code> 指令猜出"这是 if 还是 while"，从"栈操作模式"猜出"这是函数调用"。难点在于<strong>优化会破坏对应关系</strong>——编译器可能把 <code>a*b+c</code> 和 <code>a*b+d</code> 的公共部分只算一次，反编译器要逆向还原成两次。<strong>优化越激进，反编译越难</strong>。这也是"闭源软件保护"的底气：机器码里看不出源码。</p></article><article class="card" id="ch7-7"><h3>2.4 文件格式补：为什么要有魔数</h3><p>"魔数"（magic number）是文件开头的几个固定字节，用来说明"我是什么文件"。<code>.png</code> 开头是 <code>89 50 4E 47</code>，<code>.pdf</code> 是 <code>%PDF</code>，<code>.hjm</code> 是自定义魔数。它的价值是<strong>防止误读</strong>：用文本编辑器打开图片，编辑器看到魔数不对，会说"这不是文本"而不是显示一屏乱码。<strong>魔数是"文件的自我声明"</strong>。</p></article><article class="card" id="ch7-8"><h3>3.2 API 补：语义化版本号</h3><p>库的版本号一般遵循 <strong>SemVer</strong>：主版本.次版本.修订号（如 <code>2.12.0</code>）。规则是：主版本升级 = 不兼容改动（调用方要改代码），次版本 = 新增功能但兼容，修订号 = 修 bug。<strong>这条规则的价值是让调用方能"安全地升级"</strong>——看到 <code>2.11 → 2.12</code>，就知道不用改代码。</p></article><article class="card" id="ch7-9"><h3>3.3 工具链补：增量编译</h3><p>大型项目改一行代码要重编整个项目吗？不。真实工具链支持<strong>增量编译</strong>：只重编改过的文件，其余用缓存。这需要记录"文件依赖图"（谁 include 了谁）。汉界目前是"全量编译"（项目小，够用），但 <code>.hjm</code> 的池哈希设计已经为"检查是否需要重编"预留了能力。</p></article><article class="card" id="ch7-10"><h3>3.4 错误处理补：错误等级</h3><p>好的错误系统分等级：<strong>错误</strong>（必须修，不修不能跑）、<strong>警告</strong>（可能有问题，但能跑）、<strong>提示</strong>（建议优化）。真实编译器还有"错误码"（E0123），方便检索和自动化处理。汉界目前只有"错误"一级——教学语言够用，但工业级需要分级。</p></article><article class="card" id="ch7-11"><h3>3.5 桥接补：FFI 是什么</h3><p>"桥接"在工业界的正式名字是 <strong>FFI</strong>（Foreign Function Interface）。它让一种语言的代码调用另一种语言——Python 调 C（ctypes）、Rust 调 C、Java 调本地库（JNI）都是 FFI。<strong>它的核心难点是"内存模型不同"</strong>：谁分配、谁释放、生命周期怎么管。汉界的桥接简单得多（生成代码而不是运行时调用），所以绕开了大部分内存问题。</p></article><article class="card" id="ch7-12"><h3>5.1 测试设施补：mock 与桩</h3><p>测试时经常需要"假的依赖"：比如测试"发送邮件"功能，不能真发邮件。这时用 <strong>mock</strong>（模拟对象）代替真实发信器，检查"是否调用了 send"、"参数对不对"。汉界的自举链测试不需要 mock——因为它是<strong>纯函数流水线</strong>（同样的输入必得同样的输出），这是它的设计优势。</p></article><article class="card" id="ch7-13"><h3>5.3 规范补：RFC 的诞生</h3><p>互联网的规范叫 <strong>RFC</strong>（Request for Comments，请求评论）。最早的 RFC 1（1969）只是几页纸，写的是"主机之间怎么通信"。它的妙处在于<strong>先公开讨论再定标准</strong>——任何人有意见都可以提。今天我们用的一切（HTTP、TCP/IP、DNS）都来自 RFC。<strong>规范的权威性不来自"权威"本身，而来自"公开讨论 + 广泛实现"</strong>。</p></article><article class="card" id="ch7-14"><h3>6.1 协议分区补：内存对齐</h3><p>真实程序的数据不是"想放哪就放哪"——CPU 访问内存有<strong>对齐要求</strong>（4 字节的整数最好放在 4 的倍数地址）。不对齐会慢甚至崩溃。汉界的分区表也隐含对齐：每个区间起点是整数，方便按索引计算。<strong>对齐是性能与正确性的双重约束</strong>。</p></article><article class="card" id="ch7-15"><h3>6.2 tagged 值补：为什么 64 位机更"慷慨"</h3><p>64 位机上，指针最多用 48 位（其余留给标签），所以可以有 16 位的标签空间——足够编码"整数、浮点、指针、字符串"等类型，且整数还能有 64 位精度。<strong>32 位机就窘迫了</strong>：标签只能占 2-3 位，值域缩水严重。这就是为什么现代语言（V8、LuaJIT）都要求 64 位——<strong>不是性能，是架构空间</strong>。</p></article></section></main>
+</div>
+<button id="top" title="回到顶部">↑</button>
+<script>
+(function () {
+  var q = document.getElementById('q');
+  var cards = document.querySelectorAll('.card');
+  var secLinks = document.querySelectorAll('.sec-link');
+  q.addEventListener('input', function () {
+    var kw = this.value.trim().toLowerCase();
+    var shown = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      var hit = kw === '' || c.textContent.toLowerCase().indexOf(kw) >= 0;
+      c.classList.toggle('hidden', !hit);
+      if (hit) shown++;
+    }
+    for (var j = 0; j < secLinks.length; j++) {
+      var href = secLinks[j].getAttribute('href');
+      var target = document.querySelector(href);
+      if (target && target.classList.contains('hidden')) {
+        secLinks[j].classList.add('hidden');
+      } else {
+        secLinks[j].classList.remove('hidden');
+      }
+    }
+  });
+  document.getElementById('theme').addEventListener('click', function () {
+    document.body.classList.toggle('dark');
+    this.textContent = document.body.classList.contains('dark') ? '浅色' : '深色';
+  });
+  var root = document.documentElement;
+  var size = 16;
+  document.getElementById('fs-up').addEventListener('click', function () { size = Math.min(22, size + 1); root.style.setProperty('--fs', size + 'px'); });
+  document.getElementById('fs-down').addEventListener('click', function () { size = Math.max(12, size - 1); root.style.setProperty('--fs', size + 'px'); });
+  var top = document.getElementById('top');
+  window.addEventListener('scroll', function () {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    document.getElementById('progress').style.width = (h > 0 ? (window.scrollY / h) * 100 : 0) + '%';
+    top.style.display = window.scrollY > 400 ? 'block' : 'none';
+  });
+  top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  window.onerror = function (msg, u, line) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#8b1a1a;color:#fff;padding:8px;font:12px monospace;z-index:99';
+    d.textContent = 'JS 错误（页面内容仍可阅读）: ' + msg + ' @' + line;
+    document.body.appendChild(d);
+  };
+})();
+</script>
+</body>
+</html>
