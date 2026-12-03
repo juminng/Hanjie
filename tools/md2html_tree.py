@@ -116,7 +116,9 @@ for line in md.splitlines():
         flush()
         if cur[1]:
             chapters.append(cur)
-        cur = (line[3:].strip(), [])
+        title = line[3:].strip()
+        cur = (title, [])
+        sec = title          # 章标题后、第一个 ### 前的正文归入「章正文」节
     elif line.startswith("### "):
         flush()
         sec = line[4:].strip()

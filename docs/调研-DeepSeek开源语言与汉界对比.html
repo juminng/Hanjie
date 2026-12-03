@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeepSeek 开源语言 (TileLang) 与汉界对比</title>
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --panel:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --fs:16px; }
+  body.dark { --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --panel:#161b22; --accent:#58a6ff; --code-bg:#161b22; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-size:var(--fs); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  header { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; color:var(--accent); }
+  header .sub { color:var(--muted); font-size:12px; }
+  header .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  header input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); font-size:13px; width:220px; }
+  header button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); cursor:pointer; font-size:13px; }
+  header button:hover { border-color:var(--accent); color:var(--accent); }
+  .layout { display:flex; align-items:flex-start; }
+  nav { width:340px; flex:0 0 340px; position:sticky; top:56px; max-height:calc(100vh - 56px); overflow-y:auto; padding:10px 12px; border-right:1px solid var(--line); font-size:13px; }
+  nav ul.tree { list-style:none; margin:0; padding:0; }
+  nav ul.sub { list-style:none; margin:2px 0 6px 10px; padding:0 0 0 12px; border-left:1px dashed var(--line); }
+  nav li { margin:1px 0; }
+  nav a { display:block; text-decoration:none; padding:2px 8px; border-radius:4px; color:var(--fg); }
+  nav a:hover { background:var(--panel); color:var(--accent); }
+  nav .ch-link { font-weight:600; }
+  nav .sec-link { color:var(--muted); }
+  main { flex:1; min-width:0; padding:20px 36px 80px; max-width:980px; }
+  .chapter h2 { font-size:22px; color:var(--accent); border-bottom:2px solid var(--line); padding-bottom:6px; margin:34px 0 16px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:16px 0; background:var(--panel); }
+  .card h3 { margin:0 0 10px; font-size:17px; }
+  .card strong { color:var(--accent); }
+  .card code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .card pre.code { background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow-x:auto; }
+  .card pre.code code { background:none; padding:0; }
+  table.grid { border-collapse:collapse; width:100%; margin:10px 0; font-size:.94em; }
+  table.grid th, table.grid td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  table.grid th { background:var(--code-bg); font-weight:600; }
+  table.grid tr:hover td { background:var(--code-bg); }
+  blockquote { margin:10px 0; padding:8px 14px; border-left:3px solid var(--accent); background:var(--code-bg); border-radius:0 6px 6px 0; color:var(--muted); }
+  hr { border:none; border-top:1px solid var(--line); margin:24px 0; }
+  .hidden { display:none !important; }
+  #top { position:fixed; right:18px; bottom:18px; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; font-size:18px; display:none; }
+  #progress { position:fixed; left:0; top:0; height:3px; background:var(--accent); width:0; z-index:30; }
+  @media (max-width:860px) { nav { display:none; } main { padding:14px 16px 60px; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <h1>DeepSeek 开源语言 (TileLang) 与汉界对比</h1>
+  <span class="sub">树状目录 · 点击跳转 · 搜索过滤</span>
+  <div class="tools">
+    <input id="q" placeholder="搜索（如 槽位、回填、宽形式）">
+    <button id="theme">深色</button>
+    <button id="fs-up">A+</button>
+    <button id="fs-down">A-</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"><ul class="tree"><li class="node-ch"><a href="#ch0" class="ch-link">一、先澄清一个事实：DeepSeek 开源的是什么</a><ul class="sub"><li class="node-sec"><a href="#ch0-0" class="sec-link">一、先澄清一个事实：DeepSeek 开源的是什么</a></li></ul></li><li class="node-ch"><a href="#ch1" class="ch-link">二、TileLang 是什么（调研摘要）</a><ul class="sub"><li class="node-sec"><a href="#ch1-0" class="sec-link">二、TileLang 是什么（调研摘要）</a></li><li class="node-sec"><a href="#ch1-1" class="sec-link">2.1 定位：给 GPU/NPU 写"高性能算子"的 DSL</a></li><li class="node-sec"><a href="#ch1-2" class="sec-link">2.2 语法：Pythonic</a></li><li class="node-sec"><a href="#ch1-3" class="sec-link">2.3 编译：基于 TVM</a></li><li class="node-sec"><a href="#ch1-4" class="sec-link">2.4 生态</a></li></ul></li><li class="node-ch"><a href="#ch2" class="ch-link">三、汉界是什么（对照回顾）</a><ul class="sub"><li class="node-sec"><a href="#ch2-0" class="sec-link">三、汉界是什么（对照回顾）</a></li></ul></li><li class="node-ch"><a href="#ch3" class="ch-link">四、九维对比（细节级）</a><ul class="sub"><li class="node-sec"><a href="#ch3-0" class="sec-link">四、九维对比（细节级）</a></li></ul></li><li class="node-ch"><a href="#ch4" class="ch-link">五、各自优势的具体细节</a><ul class="sub"><li class="node-sec"><a href="#ch4-0" class="sec-link">五、各自优势的具体细节</a></li><li class="node-sec"><a href="#ch4-1" class="sec-link">5.1 TileLang 的优势（细节）</a></li><li class="node-sec"><a href="#ch4-2" class="sec-link">5.2 汉界的优势（细节）</a></li></ul></li><li class="node-ch"><a href="#ch5" class="ch-link">六、从 TileLang 可以借鉴什么（对汉界的启示）</a><ul class="sub"><li class="node-sec"><a href="#ch5-0" class="sec-link">六、从 TileLang 可以借鉴什么（对汉界的启示）</a></li></ul></li><li class="node-ch"><a href="#ch6" class="ch-link">七、结论</a><ul class="sub"><li class="node-sec"><a href="#ch6-0" class="sec-link">七、结论</a></li></ul></li><li class="node-ch"><a href="#ch7" class="ch-link">八、来源（外部数据，未经验证，仅供溯源）</a><ul class="sub"><li class="node-sec"><a href="#ch7-0" class="sec-link">八、来源（外部数据，未经验证，仅供溯源）</a></li></ul></li></ul></nav>
+  <main id="main"><section class="chapter" id="ch0"><h2>一、先澄清一个事实：DeepSeek 开源的是什么</h2><article class="card" id="ch0-0"><h3>一、先澄清一个事实：DeepSeek 开源的是什么</h3><p><strong>常见误解</strong>："DeepSeek 开源了一门编程语言。"</p>
+<p><strong>实际情况</strong>（据多家媒体报道，2026-09-30）：</p>
+<p>DeepSeek 开源了<strong>面向华为昇腾算力平台的 6 个基础设施组件</strong>，其中最受关注的是 <strong>TileLang 的高语言编译工具</strong>（昇腾后端）。官方表述的目标是：</p>
+<blockquote><p>"构建新一代独立自主的 GPU 软件生态，首要任务是建立一种通用、易编程、同时又能充分发挥硬件性能潜力的<strong>高级语言</strong>。"</p></blockquote>
+<p><strong>关键区分</strong>：</p>
+<table class="grid"><thead><tr><th>事实</th><th>说明</th></tr></thead><tbody><tr><td>TileLang 是谁做的</td><td><strong>北京大学计算机学院团队主导</strong>，Tile-AI 社区维护，2025 年 1 月在 GitHub 开源</td></tr><tr><td>DeepSeek 贡献了什么</td><td><strong>昇腾后端</strong>（让 TileLang 能编译到华为芯片），以及计算库、分布式通信库</td></tr><tr><td>为什么被说成"DeepSeek 的语言"</td><td>因为 DeepSeek 在官方渠道高调发布、并大量用于自家 GPU 算子开发</td></tr><tr><td>定位</td><td><strong>领域特定语言（DSL）</strong>，专做 AI 算子（矩阵乘、注意力等），<strong>不是通用编程语言</strong></td></tr></tbody></table>
+<p><strong>所以严格说</strong>：DeepSeek 开源的"语言相关物"= TileLang + 昇腾后端。<strong>TileLang 不是 DeepSeek 自研的通用语言</strong>。</p>
+<hr></article></section><section class="chapter" id="ch1"><h2>二、TileLang 是什么（调研摘要）</h2><article class="card" id="ch1-0"><h3>二、TileLang 是什么（调研摘要）</h3></article><article class="card" id="ch1-1"><h3>2.1 定位：给 GPU/NPU 写"高性能算子"的 DSL</h3><p>TileLang 面向的场景非常明确：<strong>写 AI 计算的内核</strong>——矩阵乘（GEMM）、量化矩阵乘、FlashAttention、线性注意力（LinearAttention）等。</p>
+<p><strong>为什么需要它？</strong> 写 CUDA 内核的痛点是"<strong>调度杂活</strong>"：线程怎么分、数据放哪块共享内存、什么时候同步——这些和"算法逻辑"混在一起，既难写又容易错。TileLang 把这些<strong>交给编译器</strong>，让开发者只表达"计算逻辑"。</p></article><article class="card" id="ch1-2"><h3>2.2 语法：Pythonic</h3><p>TileLang 用<strong>像 Python 的语法</strong>（PyPI 上的包名 <code>tilelang</code>），所以懂 Python 的人上手很快。</p>
+<p><strong>核心概念：tile 是一等对象</strong>（first-class object）：</p>
+<ul><li><strong>tile</strong> = 一块有形状的数据，由 warp / thread block / 等价并行单元拥有；</li><li>例如矩阵乘的内核里，A、B 缓冲区在循环内<strong>按 tile 块读取</strong>（块大小由 <code>block_M</code>、<code>block_N</code>、<code>block_K</code> 决定）。</li></ul></article><article class="card" id="ch1-3"><h3>2.3 编译：基于 TVM</h3><p>TileLang 的编译器基础设施是 <strong>TVM</strong>（Apache 的开源深度学习编译器栈）。所以它不需要自己写词法/语法/代码生成——<strong>借力成熟基础设施</strong>。</p></article><article class="card" id="ch1-4"><h3>2.4 生态</h3><ul><li>GitHub 7500+ stars；</li><li>PyPI 有包（<code>tilelang</code>，版本 0.1.x）；</li><li>社区（Tile-AI）活跃，有语言规范文档、教程、算子示例；</li><li>已有<strong>多硬件后端</strong>：英伟达 GPU、华为昇腾，且设计上"可以指向任何愿意实现编译后端的 AI 芯片"。</li></ul>
+<hr></article></section><section class="chapter" id="ch2"><h2>三、汉界是什么（对照回顾）</h2><article class="card" id="ch2-0"><h3>三、汉界是什么（对照回顾）</h3><table class="grid"><thead><tr><th>维度</th><th>汉界（HanJie）</th></tr></thead><tbody><tr><td>定位</td><td><strong>通用中文原生编程语言</strong> + 编译器 + 虚拟机 + 工具链</td></tr><tr><td>语法</td><td><strong>中文原生</strong>（<code>若</code>/<code>加</code>/<code>印</code>/<code>定义</code>）</td></tr><tr><td>实现</td><td><strong>从零自研</strong>：lexer/parser/sema/ISA/VM/codegen（无 TVM 等外部编译器基础设施）</td></tr><tr><td>执行</td><td>自研 HVM 虚拟机（32 位定长指令、64KB 内存、栈帧模型）</td></tr><tr><td>自举</td><td><strong>已完成</strong>（用汉界写汉界：lex2/parse2/codegen2/asm2）</td></tr><tr><td>目标</td><td>母语编程教学、编译器教学、软著登记</td></tr><tr><td>规模</td><td>单人项目，461 项测试、53 个测试文件</td></tr></tbody></table>
+<hr></article></section><section class="chapter" id="ch3"><h2>四、九维对比（细节级）</h2><article class="card" id="ch3-0"><h3>四、九维对比（细节级）</h3><table class="grid"><thead><tr><th>维度</th><th>TileLang</th><th>汉界</th><th>谁更优</th></tr></thead><tbody><tr><td><strong>1. 定位</strong></td><td>GPU/NPU 算子 DSL</td><td>通用中文语言</td><td>不可比（不同赛道）</td></tr><tr><td><strong>2. 语法</strong></td><td>Pythonic（英文关键字）</td><td>中文原生（若/加/印）</td><td>各有所长：TileLang 借 Python 生态，汉界服务母语</td></tr><tr><td><strong>3. 编译器</strong></td><td>借力 <strong>TVM</strong></td><td><strong>全自研</strong>（词法→语法→语义→ISA→VM）</td><td>工程效率 TileLang 胜；教学/自举价值汉界胜</td></tr><tr><td><strong>4. 目标硬件</strong></td><td>真实 GPU/NPU（CUDA、昇腾）</td><td>自研 HVM（无真实硬件后端）</td><td>TileLang 直接可用；汉界重在原理</td></tr><tr><td><strong>5. 自举</strong></td><td><strong>无</strong>（Python 实现）</td><td><strong>有</strong>（四个 .hj 程序 + v3 协议）</td><td>汉界独有</td></tr><tr><td><strong>6. 类型系统</strong></td><td>DS L 级（tile 形状/布局检查由编译器）</td><td><strong>编译期类型表</strong>（整数/字符串，S7）</td><td>各有侧重</td></tr><tr><td><strong>7. 运行时安全</strong></td><td>依赖 TVM 生成代码的正确性</td><td><strong>tagged 值</strong>（地址/整数物理不可混淆）+ 边界检查 + 步数上限</td><td>汉界在教学层面更显式</td></tr><tr><td><strong>8. 生态</strong></td><td>7500+ stars、PyPI、社区、多后端</td><td>单人项目、无外部生态</td><td>TileLang 明显胜</td></tr><tr><td><strong>9. 代码规模/成熟度</strong></td><td>工业级（大量算子已生产使用）</td><td>教学级（461 测试，单人维护）</td><td>TileLang 胜</td></tr></tbody></table>
+<p><strong>一句话</strong>：<strong>TileLang 是"给 AI 芯片写内核的工业工具"，汉界是"用中文讲清编译器原理的教学工程"</strong>。前者追求性能与生态，后者追求母语表达与可理解性。</p>
+<hr></article></section><section class="chapter" id="ch4"><h2>五、各自优势的具体细节</h2><article class="card" id="ch4-0"><h3>五、各自优势的具体细节</h3></article><article class="card" id="ch4-1"><h3>5.1 TileLang 的优势（细节）</h3><ol><li><strong>定位精准</strong>：只做"算子开发"这一件事，因此可以把全部精力放在 tile 抽象、内存层次、同步优化上——<strong>窄领域做深</strong>。</li><li><strong>借力成熟基础设施</strong>：编译器用 TVM（十几年的积累），不用从零写词法/语法/优化。<strong>这是工程上最聪明的选择</strong>。</li><li><strong>Python 生态无缝</strong>：Pythonic 语法 + PyPI 包，懂 Python 就能用。</li><li><strong>多后端</strong>：同一份 tile 程序可编译到英伟达、昇腾，"任何愿意实现后端的芯片"——<strong>可移植性是它的卖点</strong>。</li><li><strong>性能对标 CUDA</strong>：官方声称"简化编程的同时不牺牲性能"，这需要编译器做大量自动调度（线程映射、共享内存分配、流水线）。</li></ol></article><article class="card" id="ch4-2"><h3>5.2 汉界的优势（细节）</h3><ol><li><strong>中文原生</strong>：关键字、错误信息、报告全是中文——<strong>对母语学习者零翻译成本</strong>。TileLang 做不到这一点（它是 Pythonic）。</li><li><strong>完整自举链</strong>：四个 <code>.hj</code> 程序（词法/语法/代码生成/汇编）用汉界自己写，跑通 461 项测试。<strong>这是"语言能养活自己"的证明</strong>，TileLang 没有这个维度。</li><li><strong>全栈自研的教学价值</strong>：从 ISA 编码（32 位）到栈帧槽位、从 tagged 值到宽形式冲突——每个细节都可讲、可测、可验证。<strong>TileLang 把这些藏在 TVM 里，学不到</strong>。</li><li><strong>协议与不变量显式化</strong>：元数据段、记录流、出局/出区划、影响面表——<strong>文档化程度极高</strong>（14,000 汉字全景图）。</li><li><strong>单文件可读</strong>：<code>docs/全景图-通俗深度版.html</code> 一页讲清整个编译器，适合教学。</li></ol>
+<hr></article></section><section class="chapter" id="ch5"><h2>六、从 TileLang 可以借鉴什么（对汉界的启示）</h2><article class="card" id="ch5-0"><h3>六、从 TileLang 可以借鉴什么（对汉界的启示）</h3><table class="grid"><thead><tr><th>借鉴点</th><th>具体做法</th><th>对汉界的价值</th></tr></thead><tbody><tr><td><strong>窄领域做深</strong></td><td>汉界可考虑聚焦"教学子集"（整数/数组/函数），砍掉桥接/字形等边缘模块</td><td>减少维护负担</td></tr><tr><td><strong>借力成熟工具</strong></td><td>汉界的词法/语法可以复用现成解析器生成器（如 PLY/Lark），而非手写</td><td>省时间但会失去"全自研"的教学价值——<strong>取舍</strong></td></tr><tr><td><strong>多后端思路</strong></td><td>汉界目前只有 HVM，可考虑加"生成 C/LLVM IR"后端</td><td>提升可移植性</td></tr><tr><td><strong>一等对象抽象</strong></td><td>TileLang 把 tile 做成一等对象；汉界可把"协议段/槽位"做成一等概念（已有雏形）</td><td>概念更清晰</td></tr><tr><td><strong>生态建设</strong></td><td>发布包、教程、示例集</td><td>吸引使用者</td></tr></tbody></table>
+<p><strong>反过来，TileLang 可以向汉界借鉴的</strong>：</p>
+<ul><li><strong>自举</strong>：TileLang 依赖 Python/TVM，永远押在外部依赖上；</li><li><strong>教学化文档</strong>：汉界的"比喻 + 口诀 + 踩坑实录"风格，工业文档很少见；</li><li><strong>协议不变量显式化</strong>：汉界把每个字节区间的用途写成表，TileLang 的设计文档更多是 API 参考。</li></ul>
+<hr></article></section><section class="chapter" id="ch6"><h2>七、结论</h2><article class="card" id="ch6-0"><h3>七、结论</h3><ol><li><strong>DeepSeek 没有自研通用编程语言</strong>；它开源的是 TileLang 的昇腾后端 + 配套组件。</li><li><strong>TileLang 与汉界不可直接比较</strong>：前者是"GPU 算子 DSL"，后者是"中文通用语言的教学实现"。</li><li><strong>各自的"优势"在各自的赛道成立</strong>：</li></ol>
+<ul><li>TileLang：定位精准、借力 TVM、多后端、7500+ stars、工业可用；</li><li>汉界：中文原生、完整自举、全栈自研、教学文档极深、单文件可读。</li></ul>
+<ol><li><strong>最值得汉界学习的</strong>：窄领域做深、借力成熟基础设施、多后端设计。</li><li><strong>最值得 TileLang 学习的</strong>：自举（摆脱外部依赖）、教学化文档、协议不变量显式化。</li></ol>
+<hr></article></section><section class="chapter" id="ch7"><h2>八、来源（外部数据，未经验证，仅供溯源）</h2><article class="card" id="ch7-0"><h3>八、来源（外部数据，未经验证，仅供溯源）</h3><ul><li>[DeepSeek 开源昇腾工具（thenextweb）](https://thenextweb.com/news/deepseek-huawei-ascend-tilelang-open-source-cuda)</li><li>[TileLang 官方介绍（tilelang.com）](https://tilelang.com/get_started/overview.html)</li><li>[TileLang 语言规范（GitHub wiki）](https://github.com/tile-ai/TileOPs/wiki/TileLang-Language-Spec)</li><li>[tilelang PyPI 包](https://pypi.org/project/tilelang/0.1.13/)</li><li>[TileLang 百度百科](https://baike.baidu.com/item/TileLang/67440655)</li><li>[DeepSeek 开源昇腾组件（搜狐报道）](https://www.sohu.com/a/1083320912_120952561)</li><li>[TileLang 核心技术剖析（科普中国）](https://cloud.kepuchina.cn/h5/detail?id=7347404277404307456)</li></ul>
+<blockquote><p><strong>风险提示</strong>：以上网络信息未经官方仓库逐条核实（部分报道时间线、数字可能有出入），引用请以 [Tile-AI GitHub](https://github.com/tile-ai/tilelang) 与 [tilelang.com](https://tilelang.com/) 的官方文档为准。</p></blockquote></article></section></main>
+</div>
+<button id="top" title="回到顶部">↑</button>
+<script>
+(function () {
+  var q=document.getElementById('q'),cards=document.querySelectorAll('.card'),links=document.querySelectorAll('.sec-link');
+  q.addEventListener('input',function(){
+    var kw=this.value.trim().toLowerCase();
+    for(var i=0;i<cards.length;i++){var c=cards[i];var hit=kw===''||c.textContent.toLowerCase().indexOf(kw)>=0;c.classList.toggle('hidden',!hit);}
+    for(var j=0;j<links.length;j++){var t=document.querySelector(links[j].getAttribute('href'));if(t&&t.classList.contains('hidden'))links[j].classList.add('hidden');else links[j].classList.remove('hidden');}
+  });
+  document.getElementById('theme').addEventListener('click',function(){document.body.classList.toggle('dark');this.textContent=document.body.classList.contains('dark')?'浅色':'深色';});
+  var size=16,root=document.documentElement;
+  document.getElementById('fs-up').addEventListener('click',function(){size=Math.min(22,size+1);root.style.setProperty('--fs',size+'px');});
+  document.getElementById('fs-down').addEventListener('click',function(){size=Math.max(12,size-1);root.style.setProperty('--fs',size+'px');});
+  var top=document.getElementById('top');
+  window.addEventListener('scroll',function(){var h=document.documentElement.scrollHeight-window.innerHeight;document.getElementById('progress').style.width=(h>0?window.scrollY/h*100:0)+'%';top.style.display=window.scrollY>400?'block':'none';});
+  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+  window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#8b1a1a;color:#fff;padding:8px;font:12px monospace;z-index:99';d.textContent='JS 错误（内容仍可读）: '+m+' @'+l;document.body.appendChild(d);};
+})();
+</script>
+</body>
+</html>
