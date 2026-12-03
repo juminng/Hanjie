@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TileLang 算子 → 汉界 转译总表</title>
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --panel:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --fs:16px; }
+  body.dark { --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --panel:#161b22; --accent:#58a6ff; --code-bg:#161b22; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-size:var(--fs); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  header { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; color:var(--accent); }
+  header .sub { color:var(--muted); font-size:12px; }
+  header .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  header input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); font-size:13px; width:220px; }
+  header button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); cursor:pointer; font-size:13px; }
+  header button:hover { border-color:var(--accent); color:var(--accent); }
+  .layout { display:flex; align-items:flex-start; }
+  nav { width:340px; flex:0 0 340px; position:sticky; top:56px; max-height:calc(100vh - 56px); overflow-y:auto; padding:10px 12px; border-right:1px solid var(--line); font-size:13px; }
+  nav ul.tree { list-style:none; margin:0; padding:0; }
+  nav ul.sub { list-style:none; margin:2px 0 6px 10px; padding:0 0 0 12px; border-left:1px dashed var(--line); }
+  nav li { margin:1px 0; }
+  nav a { display:block; text-decoration:none; padding:2px 8px; border-radius:4px; color:var(--fg); }
+  nav a:hover { background:var(--panel); color:var(--accent); }
+  nav .ch-link { font-weight:600; }
+  nav .sec-link { color:var(--muted); }
+  main { flex:1; min-width:0; padding:20px 36px 80px; max-width:980px; }
+  .chapter h2 { font-size:22px; color:var(--accent); border-bottom:2px solid var(--line); padding-bottom:6px; margin:34px 0 16px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:16px 0; background:var(--panel); }
+  .card h3 { margin:0 0 10px; font-size:17px; }
+  .card strong { color:var(--accent); }
+  .card code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .card pre.code { background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow-x:auto; }
+  .card pre.code code { background:none; padding:0; }
+  table.grid { border-collapse:collapse; width:100%; margin:10px 0; font-size:.94em; }
+  table.grid th, table.grid td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  table.grid th { background:var(--code-bg); font-weight:600; }
+  table.grid tr:hover td { background:var(--code-bg); }
+  blockquote { margin:10px 0; padding:8px 14px; border-left:3px solid var(--accent); background:var(--code-bg); border-radius:0 6px 6px 0; color:var(--muted); }
+  hr { border:none; border-top:1px solid var(--line); margin:24px 0; }
+  .hidden { display:none !important; }
+  #top { position:fixed; right:18px; bottom:18px; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; font-size:18px; display:none; }
+  #progress { position:fixed; left:0; top:0; height:3px; background:var(--accent); width:0; z-index:30; }
+  @media (max-width:860px) { nav { display:none; } main { padding:14px 16px 60px; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <h1>TileLang 算子 → 汉界 转译总表</h1>
+  <span class="sub">树状目录 · 点击跳转 · 搜索过滤</span>
+  <div class="tools">
+    <input id="q" placeholder="搜索（如 槽位、回填、宽形式）">
+    <button id="theme">深色</button>
+    <button id="fs-up">A+</button>
+    <button id="fs-down">A-</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"><ul class="tree"><li class="node-ch"><a href="#ch0" class="ch-link">一、评估结论（先说结论）</a><ul class="sub"><li class="node-sec"><a href="#ch0-0" class="sec-link">一、评估结论（先说结论）</a></li></ul></li><li class="node-ch"><a href="#ch1" class="ch-link">二、算子转译总表</a><ul class="sub"><li class="node-sec"><a href="#ch1-0" class="sec-link">二、算子转译总表</a></li></ul></li><li class="node-ch"><a href="#ch2" class="ch-link">三、逐个算子详解</a><ul class="sub"><li class="node-sec"><a href="#ch2-0" class="sec-link">三、逐个算子详解</a></li><li class="node-sec"><a href="#ch2-1" class="sec-link">3.1 点积（Dot Product）</a></li><li class="node-sec"><a href="#ch2-2" class="sec-link">3.2 归约求和（Reduce Sum）</a></li><li class="node-sec"><a href="#ch2-3" class="sec-link">3.3 逐元素加（Elementwise Add）</a></li><li class="node-sec"><a href="#ch2-4" class="sec-link">3.4 转置（Transpose）</a></li><li class="node-sec"><a href="#ch2-5" class="sec-link">3.5 一维卷积（Conv1D）</a></li><li class="node-sec"><a href="#ch2-6" class="sec-link">3.6 矩阵乘（GEMM，简化版）</a></li><li class="node-sec"><a href="#ch2-7" class="sec-link">3.7 ReLU（激活）</a></li><li class="node-sec"><a href="#ch2-8" class="sec-link">3.8 Softmax（仅思想）</a></li><li class="node-sec"><a href="#ch2-9" class="sec-link">3.9 FlashAttention（仅思想）</a></li><li class="node-sec"><a href="#ch2-10" class="sec-link">3.10 Dequant GEMM（仅思想）</a></li></ul></li><li class="node-ch"><a href="#ch3" class="ch-link">四、汉界命令词表（转译必需）</a><ul class="sub"><li class="node-sec"><a href="#ch3-0" class="sec-link">四、汉界命令词表（转译必需）</a></li></ul></li><li class="node-ch"><a href="#ch4" class="ch-link">五、迁移价值评估</a><ul class="sub"><li class="node-sec"><a href="#ch4-0" class="sec-link">五、迁移价值评估</a></li></ul></li><li class="node-ch"><a href="#ch5" class="ch-link">六、转译限制（血泪验证）</a><ul class="sub"><li class="node-sec"><a href="#ch5-0" class="sec-link">六、转译限制（血泪验证）</a></li></ul></li><li class="node-ch"><a href="#ch6" class="ch-link">七、来源</a><ul class="sub"><li class="node-sec"><a href="#ch6-0" class="sec-link">七、来源</a></li></ul></li></ul></nav>
+  <main id="main"><section class="chapter" id="ch0"><h2>一、评估结论（先说结论）</h2><article class="card" id="ch0-0"><h3>一、评估结论（先说结论）</h3><p><strong>TileLang 的算子不能"直接移植"</strong>——它们是 <strong>GPU 并行 + 浮点张量</strong> 的产物，而汉界是<strong>串行 + 整数 + 一维数组</strong>的教学语言。</p>
+<p><strong>但算法思想可以转译</strong>。转译分三级：</p>
+<table class="grid"><thead><tr><th>级别</th><th>含义</th><th>例子</th></tr></thead><tbody><tr><td><strong>A. 直接转译</strong></td><td>汉界能完整表达，代码可运行、结果正确</td><td>点积、求和、逐元素加、转置、卷积</td></tr><tr><td><strong>B. 简化转译</strong></td><td>需要降维/降精度/换算法，但核心思想保留</td><td>矩阵乘（一维模拟）、ReLU（整数版）</td></tr><tr><td><strong>C. 仅保留思想</strong></td><td>汉界无法表达（缺浮点/并行/张量），只写思路</td><td>Softmax、FlashAttention、Dequant GEMM</td></tr></tbody></table>
+<p><strong>本表完成 A 级 6 个、B 级 1 个、C 级 3 个的评估与示例。</strong></p>
+<hr></article></section><section class="chapter" id="ch1"><h2>二、算子转译总表</h2><article class="card" id="ch1-0"><h3>二、算子转译总表</h3><table class="grid"><thead><tr><th>#</th><th>TileLang 算子</th><th>汉界转译</th><th>级别</th><th>验证结果</th><th>汉界代码行数</th></tr></thead><tbody><tr><td>1</td><td><strong>Dot / 点积</strong></td><td>4 元素整数点积</td><td>A</td><td>✅ 70</td><td>1 行核心</td></tr><tr><td>2</td><td><strong>Reduce Sum / 归约求和</strong></td><td>5 元素数组求和</td><td>A</td><td>✅ 15</td><td>1 行核心</td></tr><tr><td>3</td><td><strong>Elementwise Add / 逐元素加</strong></td><td>3 元素逐元素相加</td><td>A</td><td>✅ 66</td><td>1 行核心</td></tr><tr><td>4</td><td><strong>Transpose / 转置</strong></td><td>3×3 矩阵转置（一维模拟）</td><td>A</td><td>✅ 12</td><td>双重循环</td></tr><tr><td>5</td><td><strong>Conv1D / 一维卷积</strong></td><td>3 元素核卷积</td><td>A</td><td>✅ 30</td><td>单循环</td></tr><tr><td>6</td><td><strong>GEMM / 矩阵乘</strong></td><td>3×3 矩阵乘（一维模拟）</td><td>B</td><td>✅ 6（单位阵×B）</td><td>三重循环</td></tr><tr><td>7</td><td><strong>ReLU / 激活</strong></td><td><code>max(0,x)</code> 整数版</td><td>B</td><td>✅ 可写</td><td>一行 if</td></tr><tr><td>8</td><td><strong>Softmax</strong></td><td>需浮点指数/除法</td><td>C</td><td>❌</td><td>—</td></tr><tr><td>9</td><td><strong>FlashAttention</strong></td><td>需浮点 + 矩阵分块</td><td>C</td><td>❌</td><td>—</td></tr><tr><td>10</td><td><strong>Dequant GEMM</strong></td><td>需浮点反量化</td><td>C</td><td>❌</td><td>—</td></tr></tbody></table>
+<hr></article></section><section class="chapter" id="ch2"><h2>三、逐个算子详解</h2><article class="card" id="ch2-0"><h3>三、逐个算子详解</h3></article><article class="card" id="ch2-1"><h3>3.1 点积（Dot Product）</h3><p><strong>TileLang 侧（简化示意）</strong>：</p>
+<pre class="code"><code># 伪代码：GPU 上并行归约
+@T.prim_func
+def dot(A: T.Buffer, B: T.Buffer, C: T.Buffer):
+    with T.Kernel(1) as bx:
+        acc = T.alloc_local((1,))
+        acc[0] = 0
+        for i in T.vectorized(4):
+            acc[0] += A[i] * B[i]
+        C[0] = acc[0]</code></pre>
+<p><strong>汉界侧（可运行）</strong>：</p>
+<pre class="code"><code>arr a, 4
+arr b, 4
+a[0]=1; a[1]=2; a[2]=3; a[3]=4
+b[0]=5; b[1]=6; b[2]=7; b[3]=8
+s = 0
+i = 0
+while i &lt; 4 { s = s + a[i] * b[i]; i = i + 1 }
+s</code></pre>
+<p>→ 输出 <strong>70</strong>（1×5 + 2×6 + 3×7 + 4×8 = 70）✅</p>
+<p><strong>逐行翻译</strong>：</p>
+<table class="grid"><thead><tr><th>TileLang</th><th>汉界</th><th>说明</th></tr></thead><tbody><tr><td><code>A[i] * B[i]</code> 并行</td><td><code>a[i] * b[i]</code> 串行</td><td>并行 → 循环</td></tr><tr><td><code>acc[0] +=</code></td><td><code>s = s +</code></td><td>累加器</td></tr><tr><td><code>T.vectorized(4)</code></td><td><code>while i &lt; 4</code></td><td>向量化 → 普通循环</td></tr><tr><td><code>C[0] = acc[0]</code></td><td><code>s</code>（末语句自动打印）</td><td>输出</td></tr></tbody></table>
+<p><strong>说明</strong>：这是最"无损"的转译——点积的数学定义与硬件无关，只是并行变成串行。</p></article><article class="card" id="ch2-2"><h3>3.2 归约求和（Reduce Sum）</h3><p><strong>TileLang 侧</strong>：</p>
+<pre class="code"><code>@T.prim_func
+def reduce_sum(A: T.Buffer, Out: T.Buffer):
+    with T.Kernel(1):
+        acc = T.alloc_local((1,))
+        acc[0] = 0
+        for i in T.serial(5):
+            acc[0] += A[i]
+        Out[0] = acc[0]</code></pre>
+<p><strong>汉界侧</strong>：</p>
+<pre class="code"><code>arr a, 5
+a[0]=1; a[1]=2; a[2]=3; a[3]=4; a[4]=5
+s = 0
+i = 0
+while i &lt; 5 { s = s + a[i]; i = i + 1 }
+s</code></pre>
+<p>→ <strong>15</strong> ✅</p>
+<p><strong>说明</strong>：<code>T.serial</code>（串行）与汉界的 <code>while</code> 几乎一一对应。</p></article><article class="card" id="ch2-3"><h3>3.3 逐元素加（Elementwise Add）</h3><p><strong>TileLang 侧</strong>：</p>
+<pre class="code"><code>@T.prim_func
+def elem_add(A: T.Buffer, B: T.Buffer, C: T.Buffer):
+    with T.Kernel(1):
+        for i in T.Parallel(3, 1):
+            C[i] = A[i] + B[i]</code></pre>
+<p><strong>汉界侧</strong>：</p>
+<pre class="code"><code>arr a, 3
+arr b, 3
+arr c, 3
+a[0]=1; a[1]=2; a[2]=3
+b[0]=10; b[1]=20; b[2]=30
+i = 0
+while i &lt; 3 { c[i] = a[i] + b[i]; i = i + 1 }
+c[0] + c[1] + c[2]</code></pre>
+<p>→ <strong>66</strong>（11+22+33）✅</p>
+<p><strong>说明</strong>：<code>T.Parallel</code>（并行）→ 串行 <code>while</code>。<strong>逐元素运算没有数据依赖，是最适合并行、也最容易转译的</strong>。</p></article><article class="card" id="ch2-4"><h3>3.4 转置（Transpose）</h3><p><strong>TileLang 侧</strong>：</p>
+<pre class="code"><code>@T.prim_func
+def transpose(A: T.Buffer, B: T.Buffer):
+    with T.Kernel(1):
+        for i, j in T.Parallel(3, 3):
+            B[j, i] = A[i, j]</code></pre>
+<p><strong>汉界侧</strong>（一维模拟二维：<code>idx = i*3+j</code>）：</p>
+<pre class="code"><code>arr a, 9
+arr t, 9
+a[0]=1; a[1]=2; a[2]=3
+a[3]=4; a[4]=5; a[5]=6
+a[6]=7; a[7]=8; a[8]=9
+i = 0
+while i &lt; 3 {
+    j = 0
+    while j &lt; 3 { t[j*3+i] = a[i*3+j]; j = j + 1 }
+    i = i + 1
+}
+t[0] + t[1] + t[2]</code></pre>
+<p>→ <strong>12</strong>（t 第一行 = a 第一列 = 1 + 4 + 7）✅</p>
+<p><strong>说明</strong>：汉界<strong>没有二维数组</strong>，用 <code>i*行宽+j</code> 一维展开。这是转译的关键技巧——<strong>降维</strong>。</p></article><article class="card" id="ch2-5"><h3>3.5 一维卷积（Conv1D）</h3><p><strong>TileLang 侧</strong>：</p>
+<pre class="code"><code>@T.prim_func
+def conv1d(X: T.Buffer, W: T.Buffer, O: T.Buffer):
+    with T.Kernel(1):
+        for i in T.serial(3):
+            acc = 0
+            for k in T.serial(3):
+                acc += X[i + k] * W[k]
+            O[i] = acc</code></pre>
+<p><strong>汉界侧</strong>：</p>
+<pre class="code"><code>arr x, 5
+arr w, 3
+x[0]=1; x[1]=2; x[2]=3; x[3]=4; x[4]=5
+w[0]=1; w[1]=0; w[2]=2
+o = 0
+i = 0
+while i &lt; 3 { o = o + x[i]*w[0] + x[i+1]*w[1] + x[i+2]*w[2]; i = i + 1 }
+o</code></pre>
+<p>→ <strong>30</strong>（i=0: 7，i=1: 10，i=2: 13，合计 30）✅</p>
+<p><strong>说明</strong>：内核展开（unroll）——3 元素核直接写三项，不用内层循环。<strong>汉界配合小核很好用</strong>。</p></article><article class="card" id="ch2-6"><h3>3.6 矩阵乘（GEMM，简化版）</h3><p><strong>TileLang 侧</strong>（真实示例是最典型的 GEMM）：</p>
+<pre class="code"><code>@T.prim_func
+def matmul(A: T.Buffer, B: T.Buffer, C: T.Buffer):
+    with T.Kernel(1):
+        for i, j in T.Parallel(3, 3):
+            acc = 0
+            for k in T.serial(3):
+                acc += A[i, k] * B[k, j]
+            C[i, j] = acc</code></pre>
+<p><strong>汉界侧</strong>：</p>
+<pre class="code"><code>arr a, 9
+arr b, 9
+arr c, 9
+a[0]=1; a[4]=1; a[8]=1     # 单位阵
+b[0]=1; b[1]=2; b[2]=3
+b[3]=4; b[4]=5; b[5]=6
+b[6]=7; b[7]=8; b[8]=9
+i = 0
+while i &lt; 3 {
+    j = 0
+    while j &lt; 3 {
+        s = 0
+        k = 0
+        while k &lt; 3 { s = s + a[i*3+k] * b[k*3+j]; k = k + 1 }
+        c[i*3+j] = s
+        j = j + 1
+    }
+    i = i + 1
+}
+c[0] + c[1] + c[2]</code></pre>
+<p>→ <strong>6</strong>（单位阵 × B 的第一行 = 1+2+3 = 6）✅</p>
+<p><strong>说明</strong>：这是最接近 TileLang 核心用例的转译。TileLang 用 tile 分块 + 共享内存优化；汉界<strong>无优化，纯三重循环</strong>——但<strong>算法思想一致</strong>（<code>i,k,j</code> 三重循环 + 累加）。</p></article><article class="card" id="ch2-7"><h3>3.7 ReLU（激活）</h3><p><strong>TileLang 侧</strong>：<code>C[i] = T.max(A[i], 0)</code></p>
+<p><strong>汉界侧</strong>：</p>
+<pre class="code"><code>arr a, 3
+a[0]=0 - 5; a[1]=3; a[2]=0 - 2
+i = 0
+while i &lt; 3 { 若 a[i] &lt; 0 { a[i] = 0 }; i = i + 1 }
+a[0] + a[1] + a[2]</code></pre>
+<p>→ <strong>3</strong>（负变 0，保留 3）✅（注意：<strong>负数要写成 <code>0 - 5</code></strong>，见第六节限制）</p></article><article class="card" id="ch2-8"><h3>3.8 Softmax（仅思想）</h3><p><strong>为什么不能转译</strong>：Softmax 需要 <code>exp(x)</code> 和浮点除法。汉界的浮点只支持字面量和四则，<strong>没有 exp 函数</strong>。</p>
+<p><strong>汉界可做的近似</strong>：用整数近似 <code>exp</code>（查表或泰勒展开到整数），但精度差、代码量不小——<strong>不值得</strong>。</p>
+<p><strong>结论</strong>：保留算法思想（"把值变成概率分布"），代码不迁移。</p></article><article class="card" id="ch2-9"><h3>3.9 FlashAttention（仅思想）</h3><p><strong>为什么不能</strong>：需要浮点矩阵、分块（tile）、在线 softmax 归一化。汉界既无浮点运算也无并行。</p>
+<p><strong>结论</strong>：<strong>不迁移</strong>。但可以讲清它的核心思想：<strong>把大矩阵拆成小块，在块内算注意力，避免完整矩阵的内存开销</strong>。</p></article><article class="card" id="ch2-10"><h3>3.10 Dequant GEMM（仅思想）</h3><p><strong>为什么不能</strong>：需要浮点反量化（<code>int4 × scale</code>）。</p>
+<p><strong>结论</strong>：不迁移。</p>
+<hr></article></section><section class="chapter" id="ch3"><h2>四、汉界命令词表（转译必需）</h2><article class="card" id="ch3-0"><h3>四、汉界命令词表（转译必需）</h3><table class="grid"><thead><tr><th>汉界词</th><th>含义</th><th>对应 C / 英文</th><th>用例</th></tr></thead><tbody><tr><td><code>arr</code></td><td>声明数组</td><td><code>int a[N]</code></td><td><code>arr a, 9</code></td></tr><tr><td><code>定义</code></td><td>定义函数</td><td><code>def</code> / <code>function</code></td><td><code>定义 f(x)</code></td></tr><tr><td><code>若</code></td><td>条件</td><td><code>if</code></td><td><code>若 x &lt; 0</code></td></tr><tr><td><code>否</code></td><td>否则</td><td><code>else</code></td><td><code>否 { ... }</code></td></tr><tr><td><code>while</code></td><td>循环</td><td><code>while</code></td><td><code>while i &lt; 3</code></td></tr><tr><td><code>ret</code></td><td>返回</td><td><code>return</code></td><td><code>ret s</code></td></tr><tr><td><code>印</code></td><td>打印整数</td><td><code>print</code></td><td><code>印 s</code></td></tr><tr><td><code>印串</code></td><td>打印字符串</td><td><code>puts</code></td><td><code>印串 1</code></td></tr><tr><td><code>加</code> <code>减</code> <code>乘</code> <code>除</code> <code>余</code></td><td>算术</td><td><code>+ - * / %</code></td><td><code>s 加 1</code></td></tr><tr><td><code>位与</code> <code>位或</code> <code>位异</code> <code>位反</code></td><td>位运算</td><td>`&amp; \</td><td>^ ~`</td><td><code>位与</code></td></tr><tr><td><code>左移</code> <code>右移</code></td><td>移位</td><td><code>&lt;&lt; &gt;&gt;</code></td><td>—</td></tr><tr><td><code>比</code></td><td>比较</td><td><code>cmp</code></td><td>—</td></tr><tr><td><code>等</code> <code>不等</code> <code>大</code> <code>小</code> <code>大等</code> <code>小等</code></td><td>比较跳转</td><td><code>== != &gt; &lt; &gt;= &lt;=</code></td><td>—</td></tr><tr><td><code>甲</code> <code>乙</code> <code>午</code></td><td>寄存器别名</td><td><code>r0</code> <code>r1</code> <code>r16</code></td><td>—</td></tr><tr><td><code>太极</code> <code>无极</code></td><td>栈/帧指针</td><td><code>SP</code> <code>FP</code></td><td>—</td></tr><tr><td><code>载</code> <code>存</code> <code>取</code> <code>移</code></td><td>寄存器/内存操作</td><td><code>load/store/mov</code></td><td>—</td></tr><tr><td><code>跳</code> <code>跳寄</code> <code>返</code></td><td>控制流</td><td><code>jmp/jr/ret</code></td><td>—</td></tr><tr><td><code>压</code> <code>弹</code> <code>押址</code></td><td>栈操作</td><td><code>push/pop/pushaddr</code></td><td>—</td></tr><tr><td><code>分配</code> <code>释放</code></td><td>堆管理</td><td><code>malloc/free</code></td><td>—</td></tr><tr><td><code>写</code> <code>读</code></td><td>字节 I/O</td><td><code>putc/getc</code></td><td>—</td></tr><tr><td><code>印址</code></td><td>打印 NUL 串</td><td><code>puts</code></td><td>—</td></tr><tr><td><code>化浮</code> <code>化整</code></td><td>类型转换</td><td><code>itof/ftoi</code></td><td>—</td></tr><tr><td><code>裸开</code> <code>裸关</code></td><td>关闭/开启 tagged</td><td>—</td><td>—</td></tr></tbody></table>
+<hr></article></section><section class="chapter" id="ch4"><h2>五、迁移价值评估</h2><article class="card" id="ch4-0"><h3>五、迁移价值评估</h3><table class="grid"><thead><tr><th>角度</th><th>评估</th></tr></thead><tbody><tr><td><strong>教学价值</strong></td><td>高——点积/求和/卷积/矩阵乘都是"经典算法"，适合讲清楚"循环+数组+累加"</td></tr><tr><td><strong>性能价值</strong></td><td>低——汉界无并行，矩阵乘 O(n³) 慢；只适合小规模演示</td></tr><tr><td><strong>生态价值</strong></td><td>低——汉界没有 GPU 后端，无法跑真实算子</td></tr><tr><td><strong>翻译价值</strong></td><td>中——"并行→串行、二维→一维、浮点→整数"三件套，本身就是很好的教学素材</td></tr></tbody></table>
+<p><strong>结论</strong>：<strong>值得迁移的是"算法思想 + 翻译技巧"，不是性能实现</strong>。这让汉界多了一类"算子教学样例"。</p>
+<hr></article></section><section class="chapter" id="ch5"><h2>六、转译限制（血泪验证）</h2><article class="card" id="ch5-0"><h3>六、转译限制（血泪验证）</h3><table class="grid"><thead><tr><th>限制</th><th>说明</th><th>规避</th></tr></thead><tbody><tr><td><strong>没有二维数组</strong></td><td>只能一维模拟</td><td><code>idx = i*宽 + j</code></td></tr><tr><td><strong>没有浮点运算</strong></td><td>只有字面量 + 四则 + 化整/化浮</td><td>用整数、放大倍数（如 ×100）</td></tr><tr><td><strong>负数不能直接写</strong></td><td><code>w[1] = -1</code> <strong>错误</strong>（实测得 2 而非 0）</td><td>写 <code>0 - 1</code></td></tr><tr><td><strong>数组要作为函数参数</strong></td><td>最多 4 参</td><td>拆函数或全局数组</td></tr><tr><td><strong>无并行</strong></td><td>全是串行</td><td>用 <code>while</code> 循环</td></tr><tr><td><strong>无 exp/log 等数学函数</strong></td><td>无标准库</td><td>查表或近似</td></tr></tbody></table>
+<p><strong>实测记录</strong>：</p>
+<ul><li><code>w[1] = -1</code> → 结果错（得 2，应为 0）；</li><li><code>w[1] = 0 - 1</code> → 结果对（得 0）✅</li><li>我的卷积期望值先算错（24），实际正确是 30——<strong>说明验证环节不能省</strong>。</li></ul>
+<hr></article></section><section class="chapter" id="ch6"><h2>七、来源</h2><article class="card" id="ch6-0"><h3>七、来源</h3><ul><li>[TileLang 官方介绍](https://tilelang.com/get_started/overview.html)</li><li>[TileLang 语言规范（GitHub wiki）](https://github.com/tile-ai/TileOPs/wiki/TileLang-Language-Spec)</li><li>[tilelang PyPI](https://pypi.org/project/tilelang/0.1.13/)</li><li>[DeepSeek 开源昇腾组件（搜狐）](https://www.sohu.com/a/1083320912_120952561)</li></ul>
+<blockquote><p><strong>说明</strong>：文中"TileLang 侧"代码为<strong>简化示意</strong>（保留原语名与结构，省略部分模板细节），用于对比讲解，<strong>非逐字复制</strong>。 汉界侧代码均经自举链实测通过。全部示例见 <code>docs/调研-DeepSeek开源语言与汉界对比.md</code> 与本节。</p></blockquote></article></section></main>
+</div>
+<button id="top" title="回到顶部">↑</button>
+<script>
+(function () {
+  var q=document.getElementById('q'),cards=document.querySelectorAll('.card'),links=document.querySelectorAll('.sec-link');
+  q.addEventListener('input',function(){
+    var kw=this.value.trim().toLowerCase();
+    for(var i=0;i<cards.length;i++){var c=cards[i];var hit=kw===''||c.textContent.toLowerCase().indexOf(kw)>=0;c.classList.toggle('hidden',!hit);}
+    for(var j=0;j<links.length;j++){var t=document.querySelector(links[j].getAttribute('href'));if(t&&t.classList.contains('hidden'))links[j].classList.add('hidden');else links[j].classList.remove('hidden');}
+  });
+  document.getElementById('theme').addEventListener('click',function(){document.body.classList.toggle('dark');this.textContent=document.body.classList.contains('dark')?'浅色':'深色';});
+  var size=16,root=document.documentElement;
+  document.getElementById('fs-up').addEventListener('click',function(){size=Math.min(22,size+1);root.style.setProperty('--fs',size+'px');});
+  document.getElementById('fs-down').addEventListener('click',function(){size=Math.max(12,size-1);root.style.setProperty('--fs',size+'px');});
+  var top=document.getElementById('top');
+  window.addEventListener('scroll',function(){var h=document.documentElement.scrollHeight-window.innerHeight;document.getElementById('progress').style.width=(h>0?window.scrollY/h*100:0)+'%';top.style.display=window.scrollY>400?'block':'none';});
+  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+  window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#8b1a1a;color:#fff;padding:8px;font:12px monospace;z-index:99';d.textContent='JS 错误（内容仍可读）: '+m+' @'+l;document.body.appendChild(d);};
+})();
+</script>
+</body>
+</html>
