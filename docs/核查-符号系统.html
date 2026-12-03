@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>汉界符号系统核查报告</title>
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --panel:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --fs:16px; }
+  body.dark { --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --panel:#161b22; --accent:#58a6ff; --code-bg:#161b22; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-size:var(--fs); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  header { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; color:var(--accent); }
+  header .sub { color:var(--muted); font-size:12px; }
+  header .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  header input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); font-size:13px; width:220px; }
+  header button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); cursor:pointer; font-size:13px; }
+  header button:hover { border-color:var(--accent); color:var(--accent); }
+  .layout { display:flex; align-items:flex-start; }
+  nav { width:340px; flex:0 0 340px; position:sticky; top:56px; max-height:calc(100vh - 56px); overflow-y:auto; padding:10px 12px; border-right:1px solid var(--line); font-size:13px; }
+  nav ul.tree { list-style:none; margin:0; padding:0; }
+  nav ul.sub { list-style:none; margin:2px 0 6px 10px; padding:0 0 0 12px; border-left:1px dashed var(--line); }
+  nav li { margin:1px 0; }
+  nav a { display:block; text-decoration:none; padding:2px 8px; border-radius:4px; color:var(--fg); }
+  nav a:hover { background:var(--panel); color:var(--accent); }
+  nav .ch-link { font-weight:600; }
+  nav .sec-link { color:var(--muted); }
+  main { flex:1; min-width:0; padding:20px 36px 80px; max-width:980px; }
+  .chapter h2 { font-size:22px; color:var(--accent); border-bottom:2px solid var(--line); padding-bottom:6px; margin:34px 0 16px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:16px 0; background:var(--panel); }
+  .card h3 { margin:0 0 10px; font-size:17px; }
+  .card strong { color:var(--accent); }
+  .card code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .card pre.code { background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow-x:auto; }
+  .card pre.code code { background:none; padding:0; }
+  table.grid { border-collapse:collapse; width:100%; margin:10px 0; font-size:.94em; }
+  table.grid th, table.grid td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  table.grid th { background:var(--code-bg); font-weight:600; }
+  table.grid tr:hover td { background:var(--code-bg); }
+  blockquote { margin:10px 0; padding:8px 14px; border-left:3px solid var(--accent); background:var(--code-bg); border-radius:0 6px 6px 0; color:var(--muted); }
+  hr { border:none; border-top:1px solid var(--line); margin:24px 0; }
+  .hidden { display:none !important; }
+  #top { position:fixed; right:18px; bottom:18px; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; font-size:18px; display:none; }
+  #progress { position:fixed; left:0; top:0; height:3px; background:var(--accent); width:0; z-index:30; }
+  @media (max-width:860px) { nav { display:none; } main { padding:14px 16px 60px; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <h1>汉界符号系统核查报告</h1>
+  <span class="sub">树状目录 · 点击跳转 · 搜索过滤</span>
+  <div class="tools">
+    <input id="q" placeholder="搜索（如 槽位、回填、宽形式）">
+    <button id="theme">深色</button>
+    <button id="fs-up">A+</button>
+    <button id="fs-down">A-</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"><ul class="tree"><li class="node-ch"><a href="#ch0" class="ch-link">一、核查范围与方法</a><ul class="sub"><li class="node-sec"><a href="#ch0-0" class="sec-link">一、核查范围与方法</a></li></ul></li><li class="node-ch"><a href="#ch1" class="ch-link">二、现状盘点：88 个词条</a><ul class="sub"><li class="node-sec"><a href="#ch1-0" class="sec-link">二、现状盘点：88 个词条</a></li></ul></li><li class="node-ch"><a href="#ch2" class="ch-link">三、数学符号核查</a><ul class="sub"><li class="node-sec"><a href="#ch2-0" class="sec-link">三、数学符号核查</a></li><li class="node-sec"><a href="#ch2-1" class="sec-link">3.1 齐全性矩阵</a></li><li class="node-sec"><a href="#ch2-2" class="sec-link">3.2 切合性核查</a></li><li class="node-sec"><a href="#ch2-3" class="sec-link">3.3 数学符号的<strong>实机行为</strong>（自举链实测）</a></li></ul></li><li class="node-ch"><a href="#ch3" class="ch-link">四、多义符号裁决核查（用户规则）</a><ul class="sub"><li class="node-sec"><a href="#ch3-0" class="sec-link">四、多义符号裁决核查（用户规则）</a></li><li class="node-sec"><a href="#ch3-1" class="sec-link">4.1 用户的规则</a></li><li class="node-sec"><a href="#ch3-2" class="sec-link">4.2 现状核查</a></li><li class="node-sec"><a href="#ch3-3" class="sec-link">4.3 具体裁决案例</a></li></ul></li><li class="node-ch"><a href="#ch4" class="ch-link">五、物理符号核查</a><ul class="sub"><li class="node-sec"><a href="#ch4-0" class="sec-link">五、物理符号核查</a></li></ul></li><li class="node-ch"><a href="#ch5" class="ch-link">六、化学符号核查</a><ul class="sub"><li class="node-sec"><a href="#ch5-0" class="sec-link">六、化学符号核查</a></li></ul></li><li class="node-ch"><a href="#ch6" class="ch-link">七、缺口清单（按优先级）</a><ul class="sub"><li class="node-sec"><a href="#ch6-0" class="sec-link">七、缺口清单（按优先级）</a></li></ul></li><li class="node-ch"><a href="#ch7" class="ch-link">八、乘方冲突的解法建议</a><ul class="sub"><li class="node-sec"><a href="#ch7-0" class="sec-link">八、乘方冲突的解法建议</a></li></ul></li><li class="node-ch"><a href="#ch8" class="ch-link">九、结论</a><ul class="sub"><li class="node-sec"><a href="#ch8-0" class="sec-link">九、结论</a></li></ul></li></ul></nav>
+  <main id="main"><section class="chapter" id="ch0"><h2>一、核查范围与方法</h2><article class="card" id="ch0-0"><h3>一、核查范围与方法</h3><p><strong>输入</strong>：</p>
+<ol><li><code>data/lexicon/base.hjlex</code>（88 个词条）；</li><li><code>spec/lexicon.md</code>（词典条款：槽位 / 类 / 唯一化）；</li><li><code>examples/boot-parse2.hj</code>（迷你语言解析器）与 <code>boot-lex2.hj</code>（词法器）；</li><li><strong>实机测试</strong>：用自举链跑每个符号，观察实际行为。</li></ol>
+<p><strong>判据</strong>（按用户规则）：</p>
+<ol><li><strong>齐全性</strong>：数学/物理/化学的常用符号是否有对应表达；</li><li><strong>切合性</strong>：符号的语义是否与该符号在学科中的约定一致；</li><li><strong>多义裁决</strong>：优先判定为运算符；字符由上下文限定；单字符优先为字面量。</li></ol>
+<hr></article></section><section class="chapter" id="ch1"><h2>二、现状盘点：88 个词条</h2><article class="card" id="ch1-0"><h3>二、现状盘点：88 个词条</h3><table class="grid"><thead><tr><th>类别</th><th>数量</th><th>内容</th></tr></thead><tbody><tr><td><strong>I 类</strong>（指令码，<code>asm.op</code>）</td><td>57</td><td>HVM 汇编指令（加/减/载/存/跳/分配/浮点/64 位…）</td></tr><tr><td><strong>Q 类</strong>（限定码，<code>src.op</code>）</td><td>18</td><td>源码运算符（+ - * / %、6 比较、6 位运算、负）</td></tr><tr><td><strong>S 类</strong>（结构码）</td><td>12</td><td>若/否/当/定义/返/印/断/续/数组/与/则/的</td></tr><tr><td><strong>N 类</strong>（名词码）</td><td>1</td><td>主（程序入口）</td></tr></tbody></table>
+<p><strong>源码运算符清单（18 个）</strong>：</p>
+<table class="grid"><thead><tr><th>形</th><th>语义</th><th>码</th></tr></thead><tbody><tr><td>加</td><td>加法</td><td><code>+</code></td></tr><tr><td>减</td><td>减法（二元）</td><td><code>-</code></td></tr><tr><td>负</td><td>取负（一元）</td><td><code>-</code></td></tr><tr><td>乘</td><td>乘法</td><td><code>*</code></td></tr><tr><td>除</td><td>整数除法</td><td><code>/</code></td></tr><tr><td>余</td><td>取余</td><td><code>%</code></td></tr><tr><td>等 不等 大 小 大等 小等</td><td>比较</td><td><code>== != &gt; &lt; &gt;= &lt;=</code></td></tr><tr><td>&amp; \</td><td>^ ~ &lt;&lt; &gt;&gt;</td><td>位运算</td><td>同形</td></tr></tbody></table>
+<p><strong>关键发现</strong>：</p>
+<ul><li>✅ <strong><code>负</code>（一元取负）已登记在词典</strong>（Q 类，code <code>-</code>）；</li><li>⚠️ <strong>但它与 <code>减</code> 同槽位（<code>src.op</code>）同形（<code>-</code>）</strong>——多义符号，靠"位置"区分（一元 vs 二元）；</li><li>⚠️ <strong>parse2 的 <code>一元()</code> 原先只实现 <code>~</code>，没实现 <code>-</code></strong>（v2.24 已修）——<strong>词典登记了，解析器漏了</strong>；</li><li>⚠️ <strong><code>^</code> 被"位异"占用</strong>（数学乘方无法用 <code>^</code>）。</li></ul>
+<hr></article></section><section class="chapter" id="ch2"><h2>三、数学符号核查</h2><article class="card" id="ch2-0"><h3>三、数学符号核查</h3></article><article class="card" id="ch2-1"><h3>3.1 齐全性矩阵</h3><table class="grid"><thead><tr><th>数学概念</th><th>常用符号</th><th>汉界现状</th><th>判定</th></tr></thead><tbody><tr><td>加法</td><td><code>+</code> / <code>加</code></td><td>✅ <code>加</code></td><td>完备</td></tr><tr><td>减法</td><td><code>-</code> / <code>减</code></td><td>✅ <code>减</code></td><td>完备</td></tr><tr><td>乘法</td><td><code>×</code> <code>·</code> <code>*</code> / <code>乘</code></td><td>⚠️ 只有 <code>*</code>/<code>乘</code>；<code>×</code> 被<strong>静默跳过</strong>（实测 <code>2 × 3</code> → 2）</td><td><strong>不完整</strong></td></tr><tr><td>除法</td><td><code>÷</code> <code>/</code> / <code>除</code></td><td>⚠️ 只有 <code>/</code>/<code>除</code>；<code>÷</code> 被<strong>静默跳过</strong>（<code>6 ÷ 2</code> → 6）</td><td><strong>不完整</strong></td></tr><tr><td>取余</td><td><code>%</code> / <code>余</code></td><td>✅</td><td>完备</td></tr><tr><td>一元负号</td><td><code>-</code> / <code>负</code></td><td>✅ 词典有 + v2.24 已修</td><td>完备（修复后）</td></tr><tr><td><strong>乘方</strong></td><td><code>^</code> <code>**</code> / <code>幂</code></td><td>❌ <code>^</code> 是位异（<code>2^3</code> = 1）；<code>**</code> 不识别；中文"2 的 3 次方"不识别</td><td><strong>缺失</strong></td></tr><tr><td><strong>开方</strong></td><td><code>√</code> / <code>根</code></td><td>❌</td><td><strong>缺失</strong></td></tr><tr><td><strong>绝对值</strong></td><td>`\</td><td>x\</td><td><code> / </code>绝对`</td><td>❌</td><td><strong>缺失</strong></td></tr><tr><td><strong>阶乘</strong></td><td><code>!</code> / <code>阶乘</code></td><td>❌</td><td><strong>缺失</strong></td></tr><tr><td><strong>三角函数</strong></td><td><code>sin cos tan</code></td><td>❌</td><td><strong>缺失</strong></td></tr><tr><td><strong>对数</strong></td><td><code>log ln</code></td><td>❌</td><td><strong>缺失</strong></td></tr><tr><td><strong>指数</strong></td><td><code>exp</code> <code>e^x</code></td><td>❌</td><td><strong>缺失</strong></td></tr><tr><td><strong>圆周率</strong></td><td><code>π</code></td><td>❌</td><td><strong>缺失</strong></td></tr><tr><td><strong>无穷</strong></td><td><code>∞</code></td><td>❌</td><td><strong>缺失</strong></td></tr><tr><td>比较</td><td><code>= &lt; &gt; ≤ ≥ ≠</code></td><td>✅ 6 个（形用汉字）</td><td>完备</td></tr><tr><td>位运算</td><td>`&amp; \</td><td>^ ~ &lt;&lt; &gt;&gt;`</td><td>✅</td><td>完备</td></tr></tbody></table></article><article class="card" id="ch2-2"><h3>3.2 切合性核查</h3><table class="grid"><thead><tr><th>符号</th><th>学科约定</th><th>汉界现状</th><th>判定</th></tr></thead><tbody><tr><td><code>%</code></td><td>数学：百分号；编程：取余</td><td>汉界当<strong>取余</strong></td><td><strong>切合编程惯例</strong>，但与数学"百分号"冲突——<strong>多义</strong>，需上下文限定</td></tr><tr><td><code>^</code></td><td>数学：乘方；编程：位异（C 系）</td><td>汉界当<strong>位异</strong></td><td><strong>切合 C 惯例</strong>，但切断了数学幂表达——<strong>冲突待解</strong></td></tr><tr><td><code>-</code></td><td>数学：减/负号，靠位置区分</td><td>词典两义项都有，但解析器曾漏一元</td><td><strong>设计正确，实现曾缺</strong></td></tr><tr><td><code>!</code></td><td>数学：阶乘；编程：逻辑非</td><td>汉界<strong>两者都无</strong></td><td>缺失</td></tr><tr><td><code>√</code></td><td>数学：开方</td><td>无</td><td>缺失</td></tr></tbody></table></article><article class="card" id="ch2-3"><h3>3.3 数学符号的<strong>实机行为</strong>（自举链实测）</h3><table class="grid"><thead><tr><th>表达式</th><th>期望（数学）</th><th>实测</th><th>问题</th></tr></thead><tbody><tr><td><code>2 ^ 3</code></td><td>8（2³）</td><td><strong>1</strong></td><td><code>^</code> 是位异（2 XOR 3 = 1）</td></tr><tr><td><code>2 × 3</code></td><td>6</td><td><strong>2</strong></td><td><code>×</code> 被<strong>静默跳过</strong></td></tr><tr><td><code>6 ÷ 2</code></td><td>3</td><td><strong>6</strong></td><td><code>÷</code> 被<strong>静默跳过</strong></td></tr><tr><td><code>2 ** 3</code></td><td>8</td><td><strong>6</strong></td><td><code>*</code> 是乘（2×3=6），第二个 <code>*</code> 被跳过</td></tr><tr><td><code>-2 ^ 2</code></td><td>4（(-2)²）</td><td><strong>-4</strong></td><td>位异</td></tr><tr><td><code>3 的 平方</code></td><td>9</td><td><strong>3</strong></td><td><code>的</code>/<code>平方</code> 被当未知</td></tr><tr><td><code>2 的 3 次方</code></td><td>8</td><td><strong>3</strong></td><td>未知</td></tr></tbody></table>
+<p><strong>最危险的是"静默跳过"</strong>：<code>×</code>、<code>÷</code>、<code>的</code>、<code>平方</code> 这些字符被词法器当作<strong>无法识别的字符，跳过而不报错</strong>——表达式"看起来能跑"，但结果完全错。</p>
+<hr></article></section><section class="chapter" id="ch3"><h2>四、多义符号裁决核查（用户规则）</h2><article class="card" id="ch3-0"><h3>四、多义符号裁决核查（用户规则）</h3></article><article class="card" id="ch3-1"><h3>4.1 用户的规则</h3><ol><li><strong>优先判定为运算符</strong>；</li><li><strong>字符由所处上下文规范限定</strong>；</li><li><strong>单字符优先为字面量</strong>。</li></ol></article><article class="card" id="ch3-2"><h3>4.2 现状核查</h3><table class="grid"><thead><tr><th>规则</th><th>汉界现状</th><th>判定</th></tr></thead><tbody><tr><td><strong>优先判定运算符</strong></td><td>词法器按词典类（Q=运算符）切分 ✓；但 <code>×</code>/<code>÷</code> 不在词典 → 被跳过 ✗</td><td><strong>部分满足</strong></td></tr><tr><td><strong>上下文限定</strong></td><td><code>-</code> 靠"一元位置/二元位置"区分（parser 的一元层 vs 加减层）✓</td><td><strong>满足</strong>（设计正确）</td></tr><tr><td><strong>单字符优先字面量</strong></td><td>迷你语言变量只有 a-z（单字符），数字是字面量 ✓；但 <code>×</code> 单字符被跳过 ✗</td><td><strong>部分满足</strong></td></tr></tbody></table></article><article class="card" id="ch3-3"><h3>4.3 具体裁决案例</h3><table class="grid"><thead><tr><th>符号</th><th>多义情况</th><th>裁决方式</th><th>问题</th></tr></thead><tbody><tr><td><code>-</code></td><td>减（二元）/ 负（一元）</td><td>位置（parser 层）</td><td>词典两义项同槽，<strong>词典层无显式裁决规则</strong>（靠 parser）</td></tr><tr><td><code>^</code></td><td>位异（编程）/ 幂（数学）</td><td>汉界选位异</td><td><strong>没有幂的替代方案</strong> → 数学用户困惑</td></tr><tr><td><code>*</code></td><td>乘（数学/编程）/ 通配符（shell）</td><td>汉界选乘</td><td>切合</td></tr><tr><td><code>%</code></td><td>取余（编程）/ 百分号（数学）</td><td>汉界选取余</td><td>切合编程，但与数学冲突</td></tr><tr><td><code>的</code></td><td>结构连接词（S 类）</td><td>汉界选连接词</td><td>切合中文语法</td></tr><tr><td><code>负</code></td><td>一元取负</td><td>词典 Q 类</td><td>✅</td></tr></tbody></table>
+<p><strong>结论</strong>：<strong>上下文限定机制（parser 位置判定）是正确的</strong>，但<strong>词典层缺少"多义符号的显式裁决记录"</strong>——目前靠 parser 的硬编码，而不是词典的规则。</p>
+<hr></article></section><section class="chapter" id="ch4"><h2>五、物理符号核查</h2><article class="card" id="ch4-0"><h3>五、物理符号核查</h3><table class="grid"><thead><tr><th>物理概念</th><th>常用符号</th><th>汉界现状</th></tr></thead><tbody><tr><td>增量/变化量</td><td><code>Δ</code></td><td>❌</td></tr><tr><td>微元/微分</td><td><code>d</code> <code>∂</code></td><td>❌</td></tr><tr><td>积分</td><td><code>∫</code></td><td>❌</td></tr><tr><td>求和</td><td><code>Σ</code></td><td>❌</td></tr><tr><td>欧姆</td><td><code>Ω</code></td><td>❌</td></tr><tr><td>微（前缀）</td><td><code>μ</code> <code>n</code> <code>k</code> <code>M</code></td><td>❌</td></tr><tr><td>温度</td><td><code>°C</code> <code>°F</code> <code>K</code></td><td>❌</td></tr><tr><td>矢量</td><td>箭头 <code>→</code> / 粗体</td><td>❌</td></tr><tr><td>速度/加速度</td><td><code>v</code> <code>a</code></td><td>变量名只能是 a-z ✓ 部分可用</td></tr><tr><td>角速度</td><td><code>ω</code></td><td>❌</td></tr></tbody></table>
+<p><strong>物理符号几乎全缺</strong>——因为<strong>汉界没有希腊字母/特殊数学符号的词法与语法支持</strong>。</p>
+<hr></article></section><section class="chapter" id="ch5"><h2>六、化学符号核查</h2><article class="card" id="ch5-0"><h3>六、化学符号核查</h3><table class="grid"><thead><tr><th>化学概念</th><th>常用符号</th><th>汉界现状</th></tr></thead><tbody><tr><td>元素符号</td><td><code>H O C Fe</code></td><td>❌（大写字母不是合法标识符）</td></tr><tr><td>化学式</td><td><code>H₂O</code> / <code>H2O</code></td><td>❌（无下标语法）</td></tr><tr><td>反应箭头</td><td><code>→</code> <code>⇌</code></td><td>❌</td></tr><tr><td>电荷</td><td><code>+</code> <code>-</code>（上标）</td><td>⚠️ <code>+</code>/<code>-</code> 有但无上标概念</td></tr><tr><td>化学计量数</td><td>数字前缀 <code>2H₂O</code></td><td>❌</td></tr><tr><td>沉淀/气体</td><td><code>↓</code> <code>↑</code></td><td>❌</td></tr></tbody></table>
+<p><strong>化学符号基本全缺</strong>——需要"下标数字 + 元素符号 + 箭头"三套机制，目前都没有。</p>
+<hr></article></section><section class="chapter" id="ch6"><h2>七、缺口清单（按优先级）</h2><article class="card" id="ch6-0"><h3>七、缺口清单（按优先级）</h3><table class="grid"><thead><tr><th>优先级</th><th>缺口</th><th>影响</th><th>建议方案</th></tr></thead><tbody><tr><td><strong>P0</strong></td><td><code>×</code>/<code>÷</code> 被静默跳过</td><td><strong>表达式静默算错</strong></td><td>词典登记 + 词法识别（或至少报"未知符号"）</td></tr><tr><td><strong>P0</strong></td><td>乘方无表达</td><td>数学表达严重受限</td><td>新增 <code>幂</code> / <code>**</code> / <code>^</code> 的裁决（见 §8）</td></tr><tr><td><strong>P0</strong></td><td>静默跳过未知字符</td><td>所有符号错误都被吞掉</td><td>词法器改为"未知字符报错"（学习模式可警告）</td></tr><tr><td><strong>P1</strong></td><td>数学函数（sqrt/abs/阶乘）</td><td>数学表达受限</td><td>内建函数（<code>根()</code>/<code>绝对()</code>/<code>阶乘()</code>）</td></tr><tr><td><strong>P1</strong></td><td>π / ∞</td><td>常量缺失</td><td>词典登记为字面量常量</td></tr><tr><td><strong>P1</strong></td><td>中文幂表达（<code>2 的 3 次方</code>）</td><td>母语表达缺失</td><td>语法扩展（<code>的...次方</code>）</td></tr><tr><td><strong>P2</strong></td><td>希腊字母变量（Δ/Ω/μ/ω）</td><td>物理表达受限</td><td>标识符扩展（Unicode 字母）</td></tr><tr><td><strong>P2</strong></td><td>化学式下标（H2O）</td><td>化学表达缺失</td><td>新语法（下标标记）</td></tr><tr><td><strong>P3</strong></td><td>积分/求和/矢量</td><td>高阶数学</td><td>符号常量 + 函数形式</td></tr></tbody></table>
+<hr></article></section><section class="chapter" id="ch7"><h2>八、乘方冲突的解法建议</h2><article class="card" id="ch7-0"><h3>八、乘方冲突的解法建议</h3><p><code>^</code> 已被"位异"占用（切合 C 惯例），数学乘方需要<strong>另一条路</strong>：</p>
+<table class="grid"><thead><tr><th>方案</th><th>写法</th><th>优点</th><th>缺点</th></tr></thead><tbody><tr><td><strong>A. 新运算符 <code></strong></code>**</td><td><code>2 ** 3</code></td><td>常见（Python/Ruby）</td><td>需词法识别双字符</td></tr><tr><td><strong>B. 中文词 <code>幂</code></strong></td><td><code>2 幂 3</code></td><td>母语</td><td>需语法扩展</td></tr><tr><td><strong>C. 函数 <code>幂(2,3)</code></strong></td><td><code>幂(2, 3)</code></td><td>无需新语法</td><td>不够直观</td></tr><tr><td><strong>D. 中文后缀 <code>的 3 次方</code></strong></td><td><code>2 的 3 次方</code></td><td>最母语</td><td>语法复杂</td></tr></tbody></table>
+<p><strong>推荐</strong>：<strong>A + B 并存</strong>（<code><strong></code> 给程序员，<code>幂</code> 给母语读者），</strong>C 作为兜底**。</p>
+<hr></article></section><section class="chapter" id="ch8"><h2>九、结论</h2><article class="card" id="ch8-0"><h3>九、结论</h3><ol><li><strong>数学基础四则 + 比较 + 位运算完备</strong>（18 个运算符），<strong>但缺乘方、开方、绝对值、阶乘、三角、对数、π、∞</strong>；</li><li><strong>物理符号基本全缺</strong>（希腊字母无支持）；</li><li><strong>化学符号全缺</strong>（无下标/元素/箭头语法）；</li><li><strong>最危险的不是"缺失"，而是"静默跳过"</strong>——<code>×</code>/<code>÷</code>/<code>的</code>/<code>平方</code> 被吞掉，表达式"看起来能跑但结果错"；</li><li><strong>多义裁决设计正确</strong>（位置判定），但<strong>词典层没有显式记录</strong>（靠 parser 硬编码）；</li><li><strong><code>负</code> 词典登记了但 parser 漏实现</strong>（v2.24 已修）——说明需要"词典与 parser 的一致性测试"。</li></ol>
+<p><strong>下一步</strong>：按优先级补 P0（<code>×</code>/<code>÷</code>/乘方/静默跳过），每补一项配一个测试。</p></article></section></main>
+</div>
+<button id="top" title="回到顶部">↑</button>
+<script>
+(function () {
+  var q=document.getElementById('q'),cards=document.querySelectorAll('.card'),links=document.querySelectorAll('.sec-link');
+  q.addEventListener('input',function(){
+    var kw=this.value.trim().toLowerCase();
+    for(var i=0;i<cards.length;i++){var c=cards[i];var hit=kw===''||c.textContent.toLowerCase().indexOf(kw)>=0;c.classList.toggle('hidden',!hit);}
+    for(var j=0;j<links.length;j++){var t=document.querySelector(links[j].getAttribute('href'));if(t&&t.classList.contains('hidden'))links[j].classList.add('hidden');else links[j].classList.remove('hidden');}
+  });
+  document.getElementById('theme').addEventListener('click',function(){document.body.classList.toggle('dark');this.textContent=document.body.classList.contains('dark')?'浅色':'深色';});
+  var size=16,root=document.documentElement;
+  document.getElementById('fs-up').addEventListener('click',function(){size=Math.min(22,size+1);root.style.setProperty('--fs',size+'px');});
+  document.getElementById('fs-down').addEventListener('click',function(){size=Math.max(12,size-1);root.style.setProperty('--fs',size+'px');});
+  var top=document.getElementById('top');
+  window.addEventListener('scroll',function(){var h=document.documentElement.scrollHeight-window.innerHeight;document.getElementById('progress').style.width=(h>0?window.scrollY/h*100:0)+'%';top.style.display=window.scrollY>400?'block':'none';});
+  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+  window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#8b1a1a;color:#fff;padding:8px;font:12px monospace;z-index:99';d.textContent='JS 错误（内容仍可读）: '+m+' @'+l;document.body.appendChild(d);};
+})();
+</script>
+</body>
+</html>
