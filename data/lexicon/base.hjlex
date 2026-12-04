@@ -1,4 +1,4 @@
-{"format": "hjlex", "version": 1, "note": "汉界基础词典。8 个基础运算为特例（命令词=最简符号=等价别名，见 spec/math-commands.md）；提示词条目 status=reserved 不启用。"}
+{"format": "hjlex", "version": 1, "note": "汉界基础词典。8 个基础运算为特例（命令词=最简符号=等价别名，见 spec/math-commands.md）；Python 记号（** == != 等）一律不登记、不使用。"}
 {"id": "I.不等", "form": "不等", "cls": "I", "slot": "asm.op", "code": "0x12", "sense": "HVM 指令 不等", "status": "active"}
 {"id": "I.乘", "form": "乘", "cls": "I", "slot": "asm.op", "code": "0x0B", "sense": "HVM 指令 乘", "status": "active"}
 {"id": "I.余", "form": "余", "cls": "I", "slot": "asm.op", "code": "0x0D", "sense": "HVM 指令 余", "status": "active"}
@@ -27,16 +27,16 @@
 {"id": "I.返", "form": "返", "cls": "I", "slot": "asm.op", "code": "0x1A", "sense": "HVM 指令 返", "status": "active"}
 {"id": "I.除", "form": "除", "cls": "I", "slot": "asm.op", "code": "0x0C", "sense": "HVM 指令 除", "status": "active"}
 {"id": "N.主", "form": "主", "cls": "N", "slot": "src.name", "code": "entry", "sense": "程序入口函数名", "status": "active"}
-{"id": "Q.不等", "form": "不等", "cls": "Q", "slot": "src.op", "code": "!=", "sense": "有符号比较：不等", "status": "active"}
+{"id": "Q.不等", "form": "不等", "cls": "Q", "slot": "src.op", "code": "!=", "sense": "命令词：有符号比较：不等；最简符号 ≠", "status": "active", "note": "[特例] 基础运算命令词；最简符号 ≠（存档标准形）；Python/C 记号（!=）已清除"}
 {"id": "Q.乘", "form": "乘", "cls": "Q", "slot": "src.op", "code": "*", "sense": "命令词：乘法；最简符号 *；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 *（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.余", "form": "余", "cls": "Q", "slot": "src.op", "code": "%", "sense": "命令词：取余；最简符号 %；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 %（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.减", "form": "减", "cls": "Q", "slot": "src.op", "code": "-", "sense": "命令词：减法（二元）；最简符号 -；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 -（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.加", "form": "加", "cls": "Q", "slot": "src.op", "code": "+", "sense": "命令词：加法（二元）/ 正号（一元）；最简符号 +；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 +（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.大", "form": "大", "cls": "Q", "slot": "src.op", "code": ">", "sense": "有符号比较：大于", "status": "active"}
-{"id": "Q.大等", "form": "大等", "cls": "Q", "slot": "src.op", "code": ">=", "sense": "有符号比较：大于等于", "status": "active"}
+{"id": "Q.大等", "form": "大等", "cls": "Q", "slot": "src.op", "code": ">=", "sense": "命令词：有符号比较：大于等于；最简符号 ≥", "status": "active", "note": "[特例] 基础运算命令词；最简符号 ≥（存档标准形）；Python/C 记号（>=）已清除"}
 {"id": "Q.小", "form": "小", "cls": "Q", "slot": "src.op", "code": "<", "sense": "有符号比较：小于", "status": "active"}
-{"id": "Q.小等", "form": "小等", "cls": "Q", "slot": "src.op", "code": "<=", "sense": "有符号比较：小于等于", "status": "active"}
-{"id": "Q.等", "form": "等", "cls": "Q", "slot": "src.op", "code": "==", "sense": "命令词：相等（赋值/相同/等价）；最简符号 =；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 =（存档标准形）；等价别名见 spec/math-commands.md"}
+{"id": "Q.小等", "form": "小等", "cls": "Q", "slot": "src.op", "code": "<=", "sense": "命令词：有符号比较：小于等于；最简符号 ≤", "status": "active", "note": "[特例] 基础运算命令词；最简符号 ≤（存档标准形）；Python/C 记号（<=）已清除"}
+{"id": "Q.等", "form": "等", "cls": "Q", "slot": "src.op", "code": "==", "sense": "命令词：相等（赋值/相同/等价）；最简符号 =；等价别名 相等/等于/赋值/赋予", "status": "active", "note": "[特例] 基础运算命令词；最简符号 =（存档标准形）；== 为 Python 记号，已清除"}
 {"id": "Q.负", "form": "负", "cls": "Q", "slot": "src.op", "code": "-", "sense": "命令词：取负（一元，加法逆元）；最简符号 -；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 -（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.除", "form": "除", "cls": "Q", "slot": "src.op", "code": "/", "sense": "命令词：除法；最简符号 /；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 /（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "S.与", "form": "与", "cls": "S", "slot": "src.conn", "code": "and", "sense": "并列连接（P2 启用）", "status": "reserved", "note": "语法未启用，先登记以固定字形与码位"}
@@ -87,11 +87,9 @@
 {"id": "I.读", "form": "读", "cls": "I", "slot": "asm.op", "code": "0x50", "sense": "HVM 指令 读（从输入流读 1 字节，EOF 得 -1）", "status": "active"}
 {"id": "I.写", "form": "写", "cls": "I", "slot": "asm.op", "code": "0x51", "sense": "HVM 指令 写（输出低 8 位，latin-1 直通）", "status": "active"}
 {"id": "I.印址", "form": "印址", "cls": "I", "slot": "asm.op", "code": "0xA1", "sense": "HVM 指令 印址（打印内存中 NUL 结尾字符串）", "status": "active"}
-{"id": "Q.**", "form": "**", "cls": "Q", "slot": "src.op", "code": "hint:pow", "sense": "提示词（非命令词）：程序员习惯的幂记号。汉界不启用本形；幂请用「幂」命令词。源码中出现 ** 视为未识别符号并报错", "status": "reserved", "note": "仅作输入法/编辑器提示；严禁越界为运算符"}
-{"id": "Q.相等", "form": "相等", "cls": "Q", "slot": "src.op", "code": "=", "sense": "命令词：等于 =，语义为赋值/相同/等价（由上下文限定）", "status": "active"}
+{"id": "Q.相等", "form": "相等", "cls": "Q", "slot": "src.op", "code": "=", "sense": "命令词：等于 =，语义为赋值/相同/等价（由上下文限定）", "status": "active", "note": "[特例] 基础运算命令词「等」的汉字别名；最简符号 =；等价别名均指向本命令词"}
 {"id": "Q.?=", "form": "?=", "cls": "Q", "slot": "src.op", "code": "?=", "sense": "命令词：判等（比较，产生布尔结果）；Python 的 == 在汉界的正式替代", "status": "reserved", "note": "待 L3-c 实现双字符 token 后启用"}
 {"id": "Q.等于", "form": "等于", "cls": "Q", "slot": "src.op", "code": "hint:eq2", "sense": "提示词：提示到「相等」或 =；源码中不启用", "status": "reserved"}
 {"id": "Q.赋值", "form": "赋值", "cls": "Q", "slot": "src.op", "code": "hint:assign", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
 {"id": "Q.赋予", "form": "赋予", "cls": "Q", "slot": "src.op", "code": "hint:assign2", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
-{"id": "Q.==", "form": "==", "cls": "Q", "slot": "src.op", "code": "hint:peq", "sense": "提示词（非命令词）：Python 相等记号。汉界不启用；判等请用 ?= 或 相等", "status": "reserved", "note": "与 ** 同逻辑；严禁越界为运算符"}
 {"id": "Q.幂", "form": "幂", "cls": "Q", "slot": "src.op", "code": "幂", "sense": "命令词：乘方；最简符号即「幂」本身（数学无 ASCII 等价符号；^ 已被位异占用）；等价别名 乘方/次方（提示词）", "status": "reserved", "note": "[特例] 基础运算命令词；待 L4 实现（乘法循环或位运算加速）；`**` 为提示词"}
