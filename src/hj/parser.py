@@ -9,7 +9,7 @@ from .lexer import Token, tokenize
 
 COMPARE_OPS = {"==", "!=", ">", "<", ">=", "<="}
 ADD_OPS = {"+", "-"}
-MUL_OPS = {"*", "/", "%"}
+MUL_OPS = {"*", "/", "%", "余"}  # 余：取余命令词（% 已归百分号）
 
 
 class Parser:
@@ -261,7 +261,9 @@ class Parser:
         while self.peek().kind == "OP" and self.peek().value in MUL_OPS:
             tok = self.advance()
             right = self.parse_factor()
-            node = A.BinOp(op=tok.value, left=node, right=right, line=tok.line)
+            # 归一化：命令词「余」→ 内部记号 %（codegen 按 % 查表）
+            op = "%" if tok.value == "余" else tok.value
+            node = A.BinOp(op=op, left=node, right=right, line=tok.line)
         return node
 
     def parse_factor(self):
