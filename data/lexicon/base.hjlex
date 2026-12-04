@@ -1,4 +1,4 @@
-{"format": "hjlex", "version": 1, "note": "汉界基础词典。严谨数学符号优先：× ÷ ≤ ≥ ≠ ∧ ∨ ¬ ≪ ≫ ⊕ 已登记并等价对应命令词；% 为百分号；8 个基础运算为特例（spec/math-commands.md）。"}
+{"format": "hjlex", "version": 1, "note": "汉界基础词典。相等族命令词：= / 相等 / 等于 / 赋值 / 赋予（同一定义，既做运算也做条件）；「等」因歧义降为提示词。严谨数学符号优先于 Python/C 习惯。"}
 {"id": "I.不等", "form": "不等", "cls": "I", "slot": "asm.op", "code": "0x12", "sense": "HVM 指令 不等", "status": "active"}
 {"id": "I.乘", "form": "乘", "cls": "I", "slot": "asm.op", "code": "0x0B", "sense": "HVM 指令 乘", "status": "active"}
 {"id": "I.余", "form": "余", "cls": "I", "slot": "asm.op", "code": "0x0D", "sense": "HVM 指令 余", "status": "active"}
@@ -36,7 +36,7 @@
 {"id": "Q.大等", "form": "大等", "cls": "Q", "slot": "src.op", "code": ">=", "sense": "命令词：有符号比较：大于等于；最简符号 ≥", "status": "active", "note": "[数学标准] 应为 ≥；数学大于等于记号为 ≥；[特例] 基础运算命令词；最简符号 ≥（存档标准形）；Python/C 记号（>=）已清除"}
 {"id": "Q.小", "form": "小", "cls": "Q", "slot": "src.op", "code": "<", "sense": "有符号比较：小于", "status": "active"}
 {"id": "Q.小等", "form": "小等", "cls": "Q", "slot": "src.op", "code": "<=", "sense": "命令词：有符号比较：小于等于；最简符号 ≤", "status": "active", "note": "[数学标准] 应为 ≤；数学小于等于记号为 ≤；[特例] 基础运算命令词；最简符号 ≤（存档标准形）；Python/C 记号（<=）已清除"}
-{"id": "Q.等", "form": "等", "cls": "Q", "slot": "src.op", "code": "==", "sense": "命令词：相等（赋值/相同/等价）；最简符号 =；等价别名 相等/等于/赋值/赋予", "status": "active", "note": "[数学标准] 应为 =；数学只有 = ，无 ==；== 是 Python/C 记号；[特例] 基础运算命令词；最简符号 =（存档标准形）；== 为 Python 记号，已清除"}
+{"id": "Q.等", "form": "等", "cls": "Q", "slot": "src.op", "code": "==", "sense": "有符号 32 位相等比较，结果置 Z 标志；由 比 指令写入，等 指令读取", "status": "active", "note": "[待议] 用户认为「等」有歧义（等待/等等），拟降为提示词；但官方 lexer 尚不支持汉字运算符，暂保持 active"}
 {"id": "Q.负", "form": "负", "cls": "Q", "slot": "src.op", "code": "-", "sense": "命令词：取负（一元，加法逆元）；最简符号 -；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 -（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.除", "form": "除", "cls": "Q", "slot": "src.op", "code": "/", "sense": "命令词：除法；最简符号 /；等价别名均指向本命令词", "status": "active", "note": "[数学标准] 应为 ÷ 或分数；数学除法记号为 ÷ 或分数；/ 是编程记号；[特例] 基础运算命令词；最简符号 /（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "S.与", "form": "与", "cls": "S", "slot": "src.conn", "code": "and", "sense": "并列连接（P2 启用）", "status": "reserved", "note": "语法未启用，先登记以固定字形与码位"}
@@ -89,9 +89,9 @@
 {"id": "I.印址", "form": "印址", "cls": "I", "slot": "asm.op", "code": "0xA1", "sense": "HVM 指令 印址（打印内存中 NUL 结尾字符串）", "status": "active"}
 {"id": "Q.相等", "form": "相等", "cls": "Q", "slot": "src.op", "code": "=", "sense": "命令词：等于 =，语义为赋值/相同/等价（由上下文限定）", "status": "active", "note": "[特例] 基础运算命令词「等」的汉字别名；最简符号 =；等价别名均指向本命令词"}
 {"id": "Q.?=", "form": "?=", "cls": "Q", "slot": "src.op", "code": "?=", "sense": "命令词：判等（比较，产生布尔结果）；Python 的 == 在汉界的正式替代", "status": "reserved", "note": "待 L3-c 实现双字符 token 后启用"}
-{"id": "Q.等于", "form": "等于", "cls": "Q", "slot": "src.op", "code": "hint:eq2", "sense": "提示词：提示到「相等」或 =；源码中不启用", "status": "reserved"}
-{"id": "Q.赋值", "form": "赋值", "cls": "Q", "slot": "src.op", "code": "hint:assign", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
-{"id": "Q.赋予", "form": "赋予", "cls": "Q", "slot": "src.op", "code": "hint:assign2", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
+{"id": "Q.等于", "form": "等于", "cls": "Q", "slot": "src.op", "code": "hint:eq2", "sense": "命令词：相等/赋值；与 =、相等 同一定义（既做运算也做条件）", "status": "reserved", "note": "[待实现] 官方 lexer 不认汉字运算符；自举链可用后启用"}
+{"id": "Q.赋值", "form": "赋值", "cls": "Q", "slot": "src.op", "code": "hint:assign", "sense": "命令词：赋值；与 =、相等 同一定义（既做运算也做条件）", "status": "reserved", "note": "[待实现] 官方 lexer 不认汉字运算符；自举链可用后启用"}
+{"id": "Q.赋予", "form": "赋予", "cls": "Q", "slot": "src.op", "code": "hint:assign2", "sense": "命令词：赋予；与 =、相等 同一定义（既做运算也做条件）", "status": "reserved", "note": "[待实现] 官方 lexer 不认汉字运算符；自举链可用后启用"}
 {"id": "Q.幂", "form": "幂", "cls": "Q", "slot": "src.op", "code": "^", "sense": "命令词：乘方；最简符号 ^（数学 ISO 80000-2 记号）；等价别名 乘方/次方", "status": "reserved", "note": "[数学标准] 应为 幂（上标）；★ 已裁决：^ 归幂（数学 ISO 80000-2）；异或改用 ⊕；[特例] 基础运算命令词；符号 ^ 为数学幂记号（Python 的 ** 不登记）"}
 {"id": "Q.×", "form": "×", "cls": "Q", "slot": "src.op", "code": "×", "sense": "数学符号：乘法；等价命令词「乘」", "status": "reserved", "note": "[数学标准] 等价于命令词「乘」；待 lexer 多字节符号识别（D5-b）后启用"}
 {"id": "Q.÷", "form": "÷", "cls": "Q", "slot": "src.op", "code": "÷", "sense": "数学符号：除法；等价命令词「除」", "status": "reserved", "note": "[数学标准] 等价于命令词「除」；待 lexer 多字节符号识别（D5-b）后启用"}
