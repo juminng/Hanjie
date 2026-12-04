@@ -84,7 +84,7 @@ def selfhost(src: str) -> str:
     from hj.vm import VM
     imgs = _selfhost_images()
     lx = check_status(api.run_assembly(imgs["boot-lex2.hj"],
-                                      input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1"), "lex")
+                                      input_bytes=bytes([len(src.encode()) & 255, len(src.encode()) >> 8]) + src.encode()).encode("latin-1"), "lex")
     mid = check_status(api.run_assembly(imgs["boot-parse2.hj"],
                                        input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1"), "parse")
     out = check_status(api.run_assembly(imgs["boot-codegen2.hj"], input_bytes=mid).encode("latin-1"), "codegen")
@@ -102,7 +102,7 @@ def astof(src: str) -> bytes:
     from hj import api
     imgs = _selfhost_images()
     lx = check_status(api.run_assembly(imgs["boot-lex2.hj"],
-                                       input_bytes=bytes([len(src) & 255, len(src) >> 8]) + src.encode()).encode("latin-1"), "lex")
+                                       input_bytes=bytes([len(src.encode()) & 255, len(src.encode()) >> 8]) + src.encode()).encode("latin-1"), "lex")
     mid = check_status(api.run_assembly(imgs["boot-parse2.hj"],
                                         input_bytes=bytes([len(lx) & 255, len(lx) >> 8]) + lx).encode("latin-1"), "parse")
     _pool, rest = split_pool(mid)
