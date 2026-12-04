@@ -1,0 +1,7 @@
+{"op": "header", "target": "sha256:2c40d7f7f0b32e9aa4a4ed56076e38eb795aa19a2600adc86e9dc6a1f3a146ba", "status": "verified", "author": "汉界主控", "date": "2026-12-04", "note": "相等体系：= 承载赋值/相同/等价；相等 为汉字命令词；?= 为判等；等于/赋值/赋予/== 为提示词（不执行）"}
+{"op": "+", "entry": {"id": "Q.相等", "form": "相等", "cls": "Q", "slot": "src.op", "code": "=", "sense": "命令词：等于 =，语义为赋值/相同/等价（由上下文限定）", "status": "active"}}
+{"op": "+", "entry": {"id": "Q.?=", "form": "?=", "cls": "Q", "slot": "src.op", "code": "?=", "sense": "命令词：判等（比较，产生布尔结果）；Python 的 == 在汉界的正式替代", "status": "reserved", "note": "待 L3-c 实现双字符 token 后启用"}}
+{"op": "+", "entry": {"id": "Q.等于", "form": "等于", "cls": "Q", "slot": "src.op", "code": "hint:eq2", "sense": "提示词：提示到「相等」或 =；源码中不启用", "status": "reserved"}}
+{"op": "+", "entry": {"id": "Q.赋值", "form": "赋值", "cls": "Q", "slot": "src.op", "code": "hint:assign", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}}
+{"op": "+", "entry": {"id": "Q.赋予", "form": "赋予", "cls": "Q", "slot": "src.op", "code": "hint:assign2", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}}
+{"op": "+", "entry": {"id": "Q.==", "form": "==", "cls": "Q", "slot": "src.op", "code": "hint:peq", "sense": "提示词（非命令词）：Python 相等记号。汉界不启用；判等请用 ?= 或 相等", "status": "reserved", "note": "与 ** 同逻辑；严禁越界为运算符"}}
