@@ -36,7 +36,7 @@
 {"id": "Q.大等", "form": "大等", "cls": "Q", "slot": "src.op", "code": ">=", "sense": "命令词：有符号比较：大于等于；最简符号 ≥", "status": "active", "note": "[数学标准] 应为 ≥；数学大于等于记号为 ≥；[特例] 基础运算命令词；最简符号 ≥（存档标准形）；Python/C 记号（>=）已清除"}
 {"id": "Q.小", "form": "小", "cls": "Q", "slot": "src.op", "code": "<", "sense": "有符号比较：小于", "status": "active"}
 {"id": "Q.小等", "form": "小等", "cls": "Q", "slot": "src.op", "code": "<=", "sense": "命令词：有符号比较：小于等于；最简符号 ≤", "status": "active", "note": "[数学标准] 应为 ≤；数学小于等于记号为 ≤；[特例] 基础运算命令词；最简符号 ≤（存档标准形）；Python/C 记号（<=）已清除"}
-{"id": "Q.等", "form": "等", "cls": "Q", "slot": "src.op", "code": "==", "sense": "有符号 32 位相等比较，结果置 Z 标志；由 比 指令写入，等 指令读取", "status": "active", "note": "[待议] 用户认为「等」有歧义（等待/等等），拟降为提示词；但官方 lexer 尚不支持汉字运算符，暂保持 active"}
+{"id": "Q.等", "form": "等", "cls": "Q", "slot": "src.op", "code": "?=", "sense": "有符号 32 位相等比较，结果置 Z 标志；由 比 指令写入，等 指令读取", "status": "active", "note": "[待议] 用户认为「等」有歧义（等待/等等），拟降为提示词；但官方 lexer 尚不支持汉字运算符，暂保持 active"}
 {"id": "Q.负", "form": "负", "cls": "Q", "slot": "src.op", "code": "-", "sense": "命令词：取负（一元，加法逆元）；最简符号 -；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 -（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.除", "form": "除", "cls": "Q", "slot": "src.op", "code": "/", "sense": "命令词：除法；最简符号 /；等价别名均指向本命令词", "status": "active", "note": "[数学标准] 应为 ÷ 或分数；数学除法记号为 ÷ 或分数；/ 是编程记号；[特例] 基础运算命令词；最简符号 /（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "S.与", "form": "与", "cls": "S", "slot": "src.conn", "code": "and", "sense": "并列连接（P2 启用）", "status": "reserved", "note": "语法未启用，先登记以固定字形与码位"}

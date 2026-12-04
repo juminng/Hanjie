@@ -16,7 +16,7 @@ from . import ast_nodes as A
 from .errors import HJError
 
 BIN = {"+": "+", "-": "-", "*": "*", "&": "&", "|": "|", "^": "^", ">>": ">>"}
-CMP = {"==": "==", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
+CMP = {"?=": "==", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
 RESERVED_NAMES = {"print", "abs", "int", "float", "len", "str", "range"} | {"sys"}
 HELPER_PREFIX = "_hj_"
 

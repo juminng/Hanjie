@@ -650,7 +650,7 @@ class TestS4KeywordFeatureBits(unittest.TestCase):
 
     def test_real_keywords_still_work(self):
         cases = {
-            "a = 0; if a == 0 { a = 7 } a": "7",
+            "a = 0; if a ?= 0 { a = 7 } a": "7",
             "a = 0; while a < 3 { a = a + 1 } a": "3",
             "def D(b) { b } D(9)": "9",
             "arr a, 3; a[0] = 5; a[0]": "5",

@@ -29,7 +29,7 @@ TOKEN_RE = re.compile(
 
 MAP_RE = re.compile(r"/\*\s*hj-map(?P<body>.*?)\*/", re.S)
 TYPE_WORDS = {"int32_t", "int", "float", "char"}
-CMP_OPS = {"==": "==", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
+CMP_OPS = {"==": "?=", "!=": "!=", ">": ">", "<": "<", ">=": ">=", "<=": "<="}
 ADD_OPS = {"+", "-"}
 MUL_OPS = {"*", "/", "%"}
 

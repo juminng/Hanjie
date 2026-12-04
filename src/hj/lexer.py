@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from . import lexicon
 from .errors import HJError
 
-_ASCII2 = ("==", "!=", ">=", "<=", "<<", ">>")
+_ASCII2 = ("?=", "!=", ">=", "<=", "<<", ">>")
 _SINGLE = set("()[]:,=+-*/%<>&|^~")
 
 # 数学符号 → 内部 ASCII 记号（归一化：严谨数学符号优先，Python/C 记号仅存档用）

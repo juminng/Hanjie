@@ -17,7 +17,7 @@ from . import ast_nodes as A
 from .errors import HJError
 
 CMP = {
-    ast.Eq: "==",
+    ast.Eq: "?=",
     ast.NotEq: "!=",
     ast.Gt: ">",
     ast.Lt: "<",
