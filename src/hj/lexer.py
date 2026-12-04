@@ -22,6 +22,22 @@ from .errors import HJError
 _ASCII2 = ("==", "!=", ">=", "<=", "<<", ">>")
 _SINGLE = set("()[]:,=+-*/%<>&|^~")
 
+# 数学符号 → 内部 ASCII 记号（归一化：严谨数学符号优先，Python/C 记号仅存档用）
+# 依据 spec/math-commands.md：命令词 = 最简符号 = 等价别名，编译期归一化
+_MATH_SYMBOLS = {
+    "×": "*",    # 乘
+    "÷": "/",    # 除
+    "≤": "<=",   # 小等
+    "≥": ">=",   # 大等
+    "≠": "!=",   # 不等
+    "∧": "&",    # 位与
+    "∨": "|",    # 位或
+    "¬": "~",    # 位反
+    "≪": "<<",   # 左移
+    "≫": ">>",   # 右移
+    "⊕": "^",    # 异或（^ 归幂前暂映射）
+}
+
 
 @dataclass
 class Token:
@@ -152,6 +168,11 @@ class Lexer:
             if two in _ASCII2:
                 self.tokens.append(Token("OP", two, lineno, i + 1))
                 i += 2
+                continue
+
+            if ch in _MATH_SYMBOLS:
+                self.tokens.append(Token("OP", _MATH_SYMBOLS[ch], lineno, i + 1))
+                i += 1
                 continue
 
             if ch in _SINGLE:
