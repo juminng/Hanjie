@@ -7,7 +7,7 @@ from . import lexicon
 from .errors import HJError
 from .lexer import Token, tokenize
 
-COMPARE_OPS = {"==", "!=", ">", "<", ">=", "<="}
+COMPARE_OPS = {"==", "!=", ">", "<", ">=", "<=", "="}  # = 在表达式/条件位置作相等（用户裁决：既赋值又相等）
 ADD_OPS = {"+", "-"}
 MUL_OPS = {"*", "/", "%", "余"}  # 余：取余命令词（% 已归百分号）
 
@@ -213,7 +213,9 @@ class Parser:
         if tok.kind == "OP" and tok.value in COMPARE_OPS:
             self.advance()
             right = self.parse_bitor()
-            return A.Compare(op=tok.value, left=left, right=right, line=tok.line)
+            # 归一化：赋值号 = 在表达式/条件位置作相等（用户裁决「既赋值又相等」）
+            op = "==" if tok.value == "=" else tok.value
+            return A.Compare(op=op, left=left, right=right, line=tok.line)
         return left
 
     def parse_bitor(self):
