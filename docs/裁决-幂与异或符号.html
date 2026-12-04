@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>符号裁决：^ 是幂还是位异或？</title>
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --panel:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --fs:16px; }
+  body.dark { --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --panel:#161b22; --accent:#58a6ff; --code-bg:#161b22; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-size:var(--fs); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  header { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; color:var(--accent); }
+  header .sub { color:var(--muted); font-size:12px; }
+  header .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  header input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); font-size:13px; width:220px; }
+  header button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); cursor:pointer; font-size:13px; }
+  header button:hover { border-color:var(--accent); color:var(--accent); }
+  .layout { display:flex; align-items:flex-start; }
+  nav { width:340px; flex:0 0 340px; position:sticky; top:56px; max-height:calc(100vh - 56px); overflow-y:auto; padding:10px 12px; border-right:1px solid var(--line); font-size:13px; }
+  nav ul.tree { list-style:none; margin:0; padding:0; }
+  nav ul.sub { list-style:none; margin:2px 0 6px 10px; padding:0 0 0 12px; border-left:1px dashed var(--line); }
+  nav li { margin:1px 0; }
+  nav a { display:block; text-decoration:none; padding:2px 8px; border-radius:4px; color:var(--fg); }
+  nav a:hover { background:var(--panel); color:var(--accent); }
+  nav .ch-link { font-weight:600; }
+  nav .sec-link { color:var(--muted); }
+  main { flex:1; min-width:0; padding:20px 36px 80px; max-width:980px; }
+  .chapter h2 { font-size:22px; color:var(--accent); border-bottom:2px solid var(--line); padding-bottom:6px; margin:34px 0 16px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:16px 0; background:var(--panel); }
+  .card h3 { margin:0 0 10px; font-size:17px; }
+  .card strong { color:var(--accent); }
+  .card code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .card pre.code { background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow-x:auto; }
+  .card pre.code code { background:none; padding:0; }
+  table.grid { border-collapse:collapse; width:100%; margin:10px 0; font-size:.94em; }
+  table.grid th, table.grid td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  table.grid th { background:var(--code-bg); font-weight:600; }
+  table.grid tr:hover td { background:var(--code-bg); }
+  blockquote { margin:10px 0; padding:8px 14px; border-left:3px solid var(--accent); background:var(--code-bg); border-radius:0 6px 6px 0; color:var(--muted); }
+  hr { border:none; border-top:1px solid var(--line); margin:24px 0; }
+  .hidden { display:none !important; }
+  #top { position:fixed; right:18px; bottom:18px; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; font-size:18px; display:none; }
+  #progress { position:fixed; left:0; top:0; height:3px; background:var(--accent); width:0; z-index:30; }
+  @media (max-width:860px) { nav { display:none; } main { padding:14px 16px 60px; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <h1>符号裁决：^ 是幂还是位异或？</h1>
+  <span class="sub">树状目录 · 点击跳转 · 搜索过滤</span>
+  <div class="tools">
+    <input id="q" placeholder="搜索（如 槽位、回填、宽形式）">
+    <button id="theme">深色</button>
+    <button id="fs-up">A+</button>
+    <button id="fs-down">A-</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"><ul class="tree"><li class="node-ch"><a href="#ch0" class="ch-link">一、两套惯例的事实对照</a><ul class="sub"><li class="node-sec"><a href="#ch0-0" class="sec-link">一、两套惯例的事实对照</a></li></ul></li><li class="node-ch"><a href="#ch1" class="ch-link">二、汉界的判断依据（按您定的原则）</a><ul class="sub"><li class="node-sec"><a href="#ch1-0" class="sec-link">二、汉界的判断依据（按您定的原则）</a></li></ul></li><li class="node-ch"><a href="#ch2" class="ch-link">三、数学的位运算符号体系（严谨版）</a><ul class="sub"><li class="node-sec"><a href="#ch2-0" class="sec-link">三、数学的位运算符号体系（严谨版）</a></li></ul></li><li class="node-ch"><a href="#ch3" class="ch-link">四、两个方案（请您裁定）</a><ul class="sub"><li class="node-sec"><a href="#ch3-0" class="sec-link">四、两个方案（请您裁定）</a></li><li class="node-sec"><a href="#ch3-1" class="sec-link">方案 A：<code>^</code> = 幂（数学优先）</a></li><li class="node-sec"><a href="#ch3-2" class="sec-link">方案 B：<code>^</code> = 位异或（编程惯例优先）</a></li><li class="node-sec"><a href="#ch3-3" class="sec-link">方案 C：双记号共存（过渡）</a></li></ul></li><li class="node-ch"><a href="#ch4" class="ch-link">五、我的建议：<strong>方案 A</strong>，但要分两步走</a><ul class="sub"><li class="node-sec"><a href="#ch4-0" class="sec-link">五、我的建议：<strong>方案 A</strong>，但要分两步走</a></li><li class="node-sec"><a href="#ch4-1" class="sec-link">为什么推荐 A</a></li><li class="node-sec"><a href="#ch4-2" class="sec-link">分步落地（避免破坏性变更）</a></li><li class="node-sec"><a href="#ch4-3" class="sec-link">如果嫌麻烦：方案 A'（快速版）</a></li></ul></li><li class="node-ch"><a href="#ch5" class="ch-link">六、当前实测证据</a><ul class="sub"><li class="node-sec"><a href="#ch5-0" class="sec-link">六、当前实测证据</a></li></ul></li><li class="node-ch"><a href="#ch6" class="ch-link">七、请您裁定</a><ul class="sub"><li class="node-sec"><a href="#ch6-0" class="sec-link">七、请您裁定</a></li></ul></li></ul></nav>
+  <main id="main"><section class="chapter" id="ch0"><h2>一、两套惯例的事实对照</h2><article class="card" id="ch0-0"><h3>一、两套惯例的事实对照</h3><table class="grid"><thead><tr><th>语境</th><th><code>^</code> 的含义</th><th>幂的写法</th><th>依据</th></tr></thead><tbody><tr><td><strong>数学</strong>（文本/LaTeX）</td><td><strong>幂</strong></td><td><code>x^2</code>、<code>x²</code></td><td>ISO 80000-2、LaTeX <code>\^</code></td></tr><tr><td>Python</td><td>位异或</td><td><code>**</code></td><td>Python 官方文档</td></tr><tr><td>C / C++</td><td>位异或</td><td>无（<code>pow()</code>）</td><td>ISO C 标准</td></tr><tr><td>Java / JS</td><td>位异或</td><td><code>Math.pow()</code> / <code>**</code></td><td>各语言规范</td></tr><tr><td>汇编</td><td>位异或</td><td>无</td><td>—</td></tr><tr><td><strong>汉界（当前）</strong></td><td><strong>位异或</strong></td><td>无（<code>幂</code> 未实现）</td><td>跟随 C 系</td></tr></tbody></table>
+<p><strong>结论</strong>：<code>^</code> 的<strong>两种含义都是"正统"的</strong>——数学界认幂，编程界认异或。<strong>不存在"谁对谁错"，只有"跟谁"。</strong></p>
+<hr></article></section><section class="chapter" id="ch1"><h2>二、汉界的判断依据（按您定的原则）</h2><article class="card" id="ch1-0"><h3>二、汉界的判断依据（按您定的原则）</h3><p>您的三条原则：</p>
+<ol><li><strong>严谨书写符号才是命令词</strong>，程序员习惯只能是提示词；</li><li><strong>无歧义</strong>是逻辑判定的基础；</li><li><strong>一个符号只占一个最简定义</strong>，存档只存最简符号。</li></ol>
+<p><strong>用这三条审 <code>^</code></strong>：</p>
+<table class="grid"><thead><tr><th>判断</th><th>结果</th></tr></thead><tbody><tr><td><code>^</code> 在<strong>数学严谨体系</strong>里的含义</td><td><strong>幂</strong>（ISO 80000-2 收录）</td></tr><tr><td><code>^</code> 在<strong>编程习惯</strong>里的含义</td><td>位异或（C 系习惯）</td></tr><tr><td>哪个更"严谨"</td><td><strong>数学的幂</strong>（有国际标准）</td></tr><tr><td>位异或的<strong>数学严谨符号</strong>是什么</td><td><strong><code>⊕</code></strong>（U+2295，ISO 收录）</td></tr></tbody></table>
+<p><strong>按您的原则推导</strong>：</p>
+<blockquote><p><strong><code>^</code> 应归数学 → 幂</strong>；位异或改用数学符号 <strong><code>⊕</code></strong>。</p></blockquote>
+<hr></article></section><section class="chapter" id="ch2"><h2>三、数学的位运算符号体系（严谨版）</h2><article class="card" id="ch2-0"><h3>三、数学的位运算符号体系（严谨版）</h3><table class="grid"><thead><tr><th>运算</th><th>数学符号</th><th>Unicode</th><th>汉界命令词</th></tr></thead><tbody><tr><td>逻辑/按位与</td><td><code>∧</code></td><td>U+2227</td><td><code>与</code> / <code>位与</code></td></tr><tr><td>逻辑/按位或</td><td><code>∨</code></td><td>U+2228</td><td><code>或</code> / <code>位或</code></td></tr><tr><td><strong>异或</strong></td><td><strong><code>⊕</code></strong></td><td>U+2295</td><td><code>异或</code> / <code>位异</code></td></tr><tr><td>非</td><td><code>¬</code></td><td>U+00AC</td><td><code>非</code> / <code>位反</code></td></tr><tr><td>幂</td><td><code>^</code>（文本）/ 上标</td><td>—</td><td><code>幂</code></td></tr></tbody></table>
+<p><strong>注意</strong>：<code>&amp;</code> <code>|</code> <code>^</code> <code>~</code> 是 <strong>C 系程序员记号</strong>，按分层规范应降为<strong>提示词</strong>。</p>
+<hr></article></section><section class="chapter" id="ch3"><h2>四、两个方案（请您裁定）</h2><article class="card" id="ch3-0"><h3>四、两个方案（请您裁定）</h3></article><article class="card" id="ch3-1"><h3>方案 A：<code>^</code> = 幂（数学优先）</h3><table class="grid"><thead><tr><th>记号</th><th>语义</th><th>类型</th></tr></thead><tbody><tr><td><code>^</code></td><td><strong>幂</strong></td><td>命令词（数学符号）</td></tr><tr><td><code>幂</code></td><td>幂</td><td>命令词（汉字）</td></tr><tr><td><code>⊕</code></td><td>异或</td><td>命令词（数学符号）</td></tr><tr><td><code>异或</code>/<code>位异</code></td><td>异或</td><td>命令词（汉字）</td></tr><tr><td><code>&amp;</code> `\</td><td><code> </code>~`</td><td>与/或/非</td><td><strong>提示词</strong>（降级）</td></tr></tbody></table>
+<p><strong>优点</strong>：符合"严谨数学符号"原则；幂终于有了自然写法。 <strong>缺点</strong>：<strong>破坏性</strong>——现有 <code>^</code> 代码（位异或）语义反转；<code>&amp;</code>/<code>|</code>/<code>~</code> 降级需改所有用例。</p></article><article class="card" id="ch3-2"><h3>方案 B：<code>^</code> = 位异或（编程惯例优先）</h3><table class="grid"><thead><tr><th>记号</th><th>语义</th></tr></thead><tbody><tr><td><code>^</code></td><td>位异或（保持）</td></tr><tr><td><code>幂</code></td><td>幂（汉字）</td></tr><tr><td><code>⊕</code></td><td>异或（可选数学别名）</td></tr></tbody></table>
+<p><strong>优点</strong>：不破坏现状。 <strong>缺点</strong>：<strong>幂没有 ASCII 符号</strong>；<code>^</code> 用在数学语境会误导（这也是您提出质疑的原因）。</p></article><article class="card" id="ch3-3"><h3>方案 C：双记号共存（过渡）</h3><table class="grid"><thead><tr><th>记号</th><th>语义</th><th>冲突</th></tr></thead><tbody><tr><td><code>^</code></td><td>幂</td><td>与位异或冲突</td></tr><tr><td><code>⊕</code></td><td>异或</td><td>—</td></tr></tbody></table>
+<p><strong>不可行</strong>：<code>^</code> 只能有一个含义（无歧义原则）。</p>
+<hr></article></section><section class="chapter" id="ch4"><h2>五、我的建议：<strong>方案 A</strong>，但要分两步走</h2><article class="card" id="ch4-0"><h3>五、我的建议：<strong>方案 A</strong>，但要分两步走</h3></article><article class="card" id="ch4-1"><h3>为什么推荐 A</h3><ol><li><strong>您的原则就是"数学严谨优先"</strong>——<code>^</code> 是数学的幂，位异或是编程习惯；</li><li><strong>幂是基础运算</strong>（8 个特例之一），却<strong>至今没有符号</strong>，这是硬缺口；</li><li><strong>位异或有更好的数学符号 <code>⊕</code></strong>，不损失表达力。</li></ol></article><article class="card" id="ch4-2"><h3>分步落地（避免破坏性变更）</h3><table class="grid"><thead><tr><th>步骤</th><th>内容</th><th>风险</th></tr></thead><tbody><tr><td><strong>Step 1</strong></td><td>新增 <code>幂</code>/<code>^</code> 为<strong>幂</strong>（新语义），<code>⊕</code> 为异或；<code>^</code> 的<strong>位异或语义先保留</strong>（过渡期双义）</td><td>中（需明确警告）</td></tr><tr><td><strong>Step 2</strong></td><td>清理所有用 <code>^</code> 做位异的代码与测试，改 <code>⊕</code></td><td>低（改动可控）</td></tr><tr><td><strong>Step 3</strong></td><td><code>^</code> 只保留幂语义，位异或只用 <code>⊕</code></td><td>完成</td></tr></tbody></table></article><article class="card" id="ch4-3"><h3>如果嫌麻烦：方案 A'（快速版）</h3><p>直接改：</p>
+<ul><li><code>^</code> → 幂</li><li><code>⊕</code> → 异或</li><li><code>&amp;</code>/<code>|</code>/<code>~</code> → 暂保留（它们不是 <code>^</code>，冲突没那么大）</li></ul>
+<p><strong>代价</strong>：<code>^</code> 的位异或代码需一次性全改（<code>tests/</code> 里有多少？可先扫描）。</p>
+<hr></article></section><section class="chapter" id="ch5"><h2>六、当前实测证据</h2><article class="card" id="ch5-0"><h3>六、当前实测证据</h3><pre class="code"><code>2 ^ 3  = 1     （2 XOR 3 = 1）     ← 位异或
+5 ^ 3  = 6     （5 XOR 3 = 6）     ← 位异或
+2 ^ 8  = 10    （2 XOR 8 = 10）    ← 位异或
+7 ^ 7  = 0     （7 XOR 7 = 0）     ← 位异或
+
+2 ** 3        → 报错（已锁死为提示词）
+pow(2,3)      → 0（函数不存在）
+2 幂 3        → 内存越界（汉字命令词未实现）
+2 的 3 次方   → 步数超限（死循环）</code></pre>
+<p><strong>结论</strong>：汉界<strong>目前没有任何可用的幂运算</strong>，而 <code>^</code> 被位异或占用。</p>
+<hr></article></section><section class="chapter" id="ch6"><h2>七、请您裁定</h2><article class="card" id="ch6-0"><h3>七、请您裁定</h3><ol><li><strong>选方案 A（<code>^</code> = 幂，<code>⊕</code> = 异或）还是方案 B（<code>^</code> 保持位异或）？</strong></li><li>若选 A：<strong>直接改（A'）</strong> 还是 <strong>分三步（A）</strong>？</li><li><code>&amp;</code>/<code>|</code>/<code>~</code> 是否也一并降级为提示词（改用 <code>∧</code>/<code>∨</code>/<code>¬</code>）？</li></ol>
+<p>裁定后我立即执行，并按「槽位五大坑」的方法论（隔离/粒度/编码/边界/唯一性）保证不破坏基线。</p></article></section></main>
+</div>
+<button id="top" title="回到顶部">↑</button>
+<script>
+(function () {
+  var q=document.getElementById('q'),cards=document.querySelectorAll('.card'),links=document.querySelectorAll('.sec-link');
+  q.addEventListener('input',function(){
+    var kw=this.value.trim().toLowerCase();
+    for(var i=0;i<cards.length;i++){var c=cards[i];var hit=kw===''||c.textContent.toLowerCase().indexOf(kw)>=0;c.classList.toggle('hidden',!hit);}
+    for(var j=0;j<links.length;j++){var t=document.querySelector(links[j].getAttribute('href'));if(t&&t.classList.contains('hidden'))links[j].classList.add('hidden');else links[j].classList.remove('hidden');}
+  });
+  document.getElementById('theme').addEventListener('click',function(){document.body.classList.toggle('dark');this.textContent=document.body.classList.contains('dark')?'浅色':'深色';});
+  var size=16,root=document.documentElement;
+  document.getElementById('fs-up').addEventListener('click',function(){size=Math.min(22,size+1);root.style.setProperty('--fs',size+'px');});
+  document.getElementById('fs-down').addEventListener('click',function(){size=Math.max(12,size-1);root.style.setProperty('--fs',size+'px');});
+  var top=document.getElementById('top');
+  window.addEventListener('scroll',function(){var h=document.documentElement.scrollHeight-window.innerHeight;document.getElementById('progress').style.width=(h>0?window.scrollY/h*100:0)+'%';top.style.display=window.scrollY>400?'block':'none';});
+  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+  window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#8b1a1a;color:#fff;padding:8px;font:12px monospace;z-index:99';d.textContent='JS 错误（内容仍可读）: '+m+' @'+l;document.body.appendChild(d);};
+})();
+</script>
+</body>
+</html>
