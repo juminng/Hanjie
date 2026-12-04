@@ -24,6 +24,12 @@ from hj import lexicon as LX  # noqa: E402
 from hj.glyphs import index as IDX  # noqa: E402
 
 
+def _is_cjk(ch: str) -> bool:
+    """是否汉字（CJK 基本区 + 扩展 A）。非汉字符号不强制要求字形索引。"""
+    o = ord(ch)
+    return 0x4E00 <= o <= 0x9FFF or 0x3400 <= o <= 0x4DBF
+
+
 def audit() -> dict:
     idx = IDX.load()
     lex = LX.load()
@@ -35,6 +41,8 @@ def audit() -> dict:
             used[ch] += 1
             if ch.isascii():
                 continue  # ASCII 字符走 0xF2 转义，由 audit_code_table 的表外往返负责
+            if not _is_cjk(ch):
+                continue  # 非汉字（数学符号 × ÷ ≤ ≥ ≠ ∧ ∨ ¬ ≪ ≫ ⊕ 等）不占汉字字形索引
             if idx.by_char(ch) is None:
                 outside.append({"entry": e.id, "form": e.form, "char": ch})
 
@@ -46,11 +54,13 @@ def audit() -> dict:
             per_level[hit.level] += 1
 
     ascii_chars = {ch for ch in used if ch.isascii()}
+    non_han = {ch for ch in used if not ch.isascii() and not _is_cjk(ch)}
     return {
         "lexicon_entries": len(lex.entries),
         "lexicon_chars": len(used),
         "ascii_chars": len(ascii_chars),
-        "chars_in_table": len(used) - len(ascii_chars) - len({o["char"] for o in outside}),
+        "math_symbols": len(non_han),
+        "chars_in_table": len(used) - len(ascii_chars) - len(non_han) - len({o["char"] for o in outside}),
         "chars_outside_table": len({o["char"] for o in outside}),
         "outside": outside,
         "per_level": dict(sorted(per_level.items())),

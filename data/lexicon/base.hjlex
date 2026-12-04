@@ -1,4 +1,4 @@
-{"format": "hjlex", "version": 1, "note": "汉界基础词典。8 个基础运算是特例（spec/math-commands.md）；严谨数学符号优先于 Python/C 习惯；不符数学标准的编程记号已逐个标注 [数学标准]。"}
+{"format": "hjlex", "version": 1, "note": "汉界基础词典。严谨数学符号优先：× ÷ ≤ ≥ ≠ ∧ ∨ ¬ ≪ ≫ ⊕ 已登记并等价对应命令词；% 为百分号；8 个基础运算为特例（spec/math-commands.md）。"}
 {"id": "I.不等", "form": "不等", "cls": "I", "slot": "asm.op", "code": "0x12", "sense": "HVM 指令 不等", "status": "active"}
 {"id": "I.乘", "form": "乘", "cls": "I", "slot": "asm.op", "code": "0x0B", "sense": "HVM 指令 乘", "status": "active"}
 {"id": "I.余", "form": "余", "cls": "I", "slot": "asm.op", "code": "0x0D", "sense": "HVM 指令 余", "status": "active"}
@@ -29,7 +29,7 @@
 {"id": "N.主", "form": "主", "cls": "N", "slot": "src.name", "code": "entry", "sense": "程序入口函数名", "status": "active"}
 {"id": "Q.不等", "form": "不等", "cls": "Q", "slot": "src.op", "code": "!=", "sense": "命令词：有符号比较：不等；最简符号 ≠", "status": "active", "note": "[数学标准] 应为 ≠；数学不等记号为 ≠；[特例] 基础运算命令词；最简符号 ≠（存档标准形）；Python/C 记号（!=）已清除"}
 {"id": "Q.乘", "form": "乘", "cls": "Q", "slot": "src.op", "code": "*", "sense": "命令词：乘法；最简符号 *；等价别名均指向本命令词", "status": "active", "note": "[数学标准] 应为 × 或 ·；数学乘法记号为 × 或 ·；* 是编程记号（Python/C 习惯）；[特例] 基础运算命令词；最简符号 *（存档标准形）；等价别名见 spec/math-commands.md"}
-{"id": "Q.余", "form": "余", "cls": "Q", "slot": "src.op", "code": "%", "sense": "命令词：取余；最简符号 %；等价别名均指向本命令词", "status": "active", "note": "[数学标准] 应为 mod；★ 严重不符：% 在数学里是百分号；取余应写 a mod n；[特例] 基础运算命令词；最简符号 %（存档标准形）；等价别名见 spec/math-commands.md"}
+{"id": "Q.余", "form": "余", "cls": "Q", "slot": "src.op", "code": "余", "sense": "命令词：取余；最简符号即「余」本身（数学记 a mod n；% 是百分号，不作取余）", "status": "active", "note": "[特例] 基础运算命令词；% 已归还百分号；数学取余写 a mod n，汉界用「余」"}
 {"id": "Q.减", "form": "减", "cls": "Q", "slot": "src.op", "code": "-", "sense": "命令词：减法（二元）；最简符号 -；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 -（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.加", "form": "加", "cls": "Q", "slot": "src.op", "code": "+", "sense": "命令词：加法（二元）/ 正号（一元）；最简符号 +；等价别名均指向本命令词", "status": "active", "note": "[特例] 基础运算命令词；最简符号 +（存档标准形）；等价别名见 spec/math-commands.md"}
 {"id": "Q.大", "form": "大", "cls": "Q", "slot": "src.op", "code": ">", "sense": "有符号比较：大于", "status": "active"}
@@ -93,3 +93,15 @@
 {"id": "Q.赋值", "form": "赋值", "cls": "Q", "slot": "src.op", "code": "hint:assign", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
 {"id": "Q.赋予", "form": "赋予", "cls": "Q", "slot": "src.op", "code": "hint:assign2", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
 {"id": "Q.幂", "form": "幂", "cls": "Q", "slot": "src.op", "code": "^", "sense": "命令词：乘方；最简符号 ^（数学 ISO 80000-2 记号）；等价别名 乘方/次方", "status": "reserved", "note": "[数学标准] 应为 幂（上标）；★ 已裁决：^ 归幂（数学 ISO 80000-2）；异或改用 ⊕；[特例] 基础运算命令词；符号 ^ 为数学幂记号（Python 的 ** 不登记）"}
+{"id": "Q.×", "form": "×", "cls": "Q", "slot": "src.op", "code": "×", "sense": "数学符号：乘法；等价命令词「乘」", "status": "reserved", "note": "[数学标准] 等价于命令词「乘」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.÷", "form": "÷", "cls": "Q", "slot": "src.op", "code": "÷", "sense": "数学符号：除法；等价命令词「除」", "status": "reserved", "note": "[数学标准] 等价于命令词「除」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.≤", "form": "≤", "cls": "Q", "slot": "src.op", "code": "≤", "sense": "数学符号：小于等于；等价命令词「小等」", "status": "reserved", "note": "[数学标准] 等价于命令词「小等」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.≥", "form": "≥", "cls": "Q", "slot": "src.op", "code": "≥", "sense": "数学符号：大于等于；等价命令词「大等」", "status": "reserved", "note": "[数学标准] 等价于命令词「大等」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.≠", "form": "≠", "cls": "Q", "slot": "src.op", "code": "≠", "sense": "数学符号：不等于；等价命令词「不等」", "status": "reserved", "note": "[数学标准] 等价于命令词「不等」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.∧", "form": "∧", "cls": "Q", "slot": "src.op", "code": "∧", "sense": "数学符号：按位与；等价命令词「位与」", "status": "reserved", "note": "[数学标准] 等价于命令词「位与」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.∨", "form": "∨", "cls": "Q", "slot": "src.op", "code": "∨", "sense": "数学符号：按位或；等价命令词「位或」", "status": "reserved", "note": "[数学标准] 等价于命令词「位或」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.¬", "form": "¬", "cls": "Q", "slot": "src.op", "code": "¬", "sense": "数学符号：按位取反；等价命令词「位反」", "status": "reserved", "note": "[数学标准] 等价于命令词「位反」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.≪", "form": "≪", "cls": "Q", "slot": "src.op", "code": "≪", "sense": "数学符号：左移；等价命令词「左移」", "status": "reserved", "note": "[数学标准] 等价于命令词「左移」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.≫", "form": "≫", "cls": "Q", "slot": "src.op", "code": "≫", "sense": "数学符号：右移；等价命令词「右移」", "status": "reserved", "note": "[数学标准] 等价于命令词「右移」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.⊕", "form": "⊕", "cls": "Q", "slot": "src.op", "code": "⊕", "sense": "数学符号：异或；等价命令词「位异」", "status": "reserved", "note": "[数学标准] 等价于命令词「位异」；待 lexer 多字节符号识别（D5-b）后启用"}
+{"id": "Q.%", "form": "%", "cls": "Q", "slot": "src.op", "code": "%", "sense": "数学符号：百分号（50% = 0.5）；不作取余", "status": "reserved", "note": "[数学标准] % 在数学里是百分号；取余请用「余」"}
