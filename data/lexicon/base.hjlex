@@ -1,4 +1,4 @@
-{"format": "hjlex", "version": 1, "note": "汉界基础词典。8 个基础运算为特例（命令词=最简符号=等价别名，见 spec/math-commands.md）；Python 记号（** == != 等）一律不登记、不使用。"}
+{"format": "hjlex", "version": 1, "note": "汉界基础词典。严谨数学符号优先于 Python/C 习惯：^ = 幂（非位异或）、⊕ = 异或；8 个基础运算为特例（xem spec/math-commands.md）；Python 记号（** == 等）不登记。"}
 {"id": "I.不等", "form": "不等", "cls": "I", "slot": "asm.op", "code": "0x12", "sense": "HVM 指令 不等", "status": "active"}
 {"id": "I.乘", "form": "乘", "cls": "I", "slot": "asm.op", "code": "0x0B", "sense": "HVM 指令 乘", "status": "active"}
 {"id": "I.余", "form": "余", "cls": "I", "slot": "asm.op", "code": "0x0D", "sense": "HVM 指令 余", "status": "active"}
@@ -65,7 +65,7 @@
 {"id": "I.存半", "form": "存半", "cls": "I", "slot": "asm.op", "code": "0x2C", "sense": "HVM 指令 存半（写 2 字节小端）", "status": "active"}
 {"id": "Q.&", "form": "&", "cls": "Q", "slot": "src.op", "code": "&", "sense": "按位与", "status": "active"}
 {"id": "Q.|", "form": "|", "cls": "Q", "slot": "src.op", "code": "|", "sense": "按位或", "status": "active"}
-{"id": "Q.^", "form": "^", "cls": "Q", "slot": "src.op", "code": "^", "sense": "按位异或", "status": "active"}
+{"id": "Q.^", "form": "^", "cls": "Q", "slot": "src.op", "code": "^", "sense": "命令词：乘方（^ 为数学幂记号，ISO 80000-2）；位异或请用 ⊕", "status": "reserved", "note": "[特例] ^ 归幂（数学优先）；实现层待迁移——当前 lexer/parser/VM 仍按位异或执行，迁移完成前 ^ 在源码中仍表现为位异或；迁移步骤见 docs/裁决-幂与异或符号.md"}
 {"id": "Q.~", "form": "~", "cls": "Q", "slot": "src.op", "code": "~", "sense": "按位取反", "status": "active"}
 {"id": "Q.<<", "form": "<<", "cls": "Q", "slot": "src.op", "code": "<<", "sense": "左移", "status": "active"}
 {"id": "Q.>>", "form": ">>", "cls": "Q", "slot": "src.op", "code": ">>", "sense": "右移", "status": "active"}
@@ -92,4 +92,4 @@
 {"id": "Q.等于", "form": "等于", "cls": "Q", "slot": "src.op", "code": "hint:eq2", "sense": "提示词：提示到「相等」或 =；源码中不启用", "status": "reserved"}
 {"id": "Q.赋值", "form": "赋值", "cls": "Q", "slot": "src.op", "code": "hint:assign", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
 {"id": "Q.赋予", "form": "赋予", "cls": "Q", "slot": "src.op", "code": "hint:assign2", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
-{"id": "Q.幂", "form": "幂", "cls": "Q", "slot": "src.op", "code": "幂", "sense": "命令词：乘方；最简符号即「幂」本身（数学无 ASCII 等价符号；^ 已被位异占用）；等价别名 乘方/次方（提示词）", "status": "reserved", "note": "[特例] 基础运算命令词；待 L4 实现（乘法循环或位运算加速）；`**` 为提示词"}
+{"id": "Q.幂", "form": "幂", "cls": "Q", "slot": "src.op", "code": "^", "sense": "命令词：乘方；最简符号 ^（数学 ISO 80000-2 记号）；等价别名 乘方/次方", "status": "reserved", "note": "[特例] 基础运算命令词；符号 ^ 为数学幂记号（Python 的 ** 不登记）"}
