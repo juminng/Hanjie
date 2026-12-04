@@ -145,7 +145,7 @@ class TestBitwiseBridge(unittest.TestCase):
     SRC = """定义 主():
     甲 = 12 & 10
     乙 = 12 | 10
-    丙 = 12 ^ 10
+    丙 = 12 ⊕ 10
     丁 = ~12
     戊 = 1 << 4
     己 = -12 >> 1

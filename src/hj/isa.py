@@ -57,6 +57,7 @@ OPS: dict[str, tuple[int, str]] = {
     "加": (0x09, "rrr"),
     "减": (0x0A, "rrr"),
     "乘": (0x0B, "rrr"),
+    "幂": (0x52, "rrr"),   # Rd = Rs1 ** Rs2（整数快速幂；数学 ^ 记号）
     "除": (0x0C, "rrr"),
     "余": (0x0D, "rrr"),
     "比": (0x10, "cmp"),

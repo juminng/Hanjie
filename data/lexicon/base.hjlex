@@ -92,7 +92,7 @@
 {"id": "Q.等于", "form": "等于", "cls": "Q", "slot": "src.op", "code": "hint:eq2", "sense": "命令词：相等/赋值；与 =、相等 同一定义（既做运算也做条件）", "status": "reserved", "note": "[待实现] 官方 lexer 不认汉字运算符；自举链可用后启用"}
 {"id": "Q.赋值", "form": "赋值", "cls": "Q", "slot": "src.op", "code": "hint:assign", "sense": "命令词：赋值；与 =、相等 同一定义（既做运算也做条件）", "status": "reserved", "note": "[待实现] 官方 lexer 不认汉字运算符；自举链可用后启用"}
 {"id": "Q.赋予", "form": "赋予", "cls": "Q", "slot": "src.op", "code": "hint:assign2", "sense": "命令词：赋予；与 =、相等 同一定义（既做运算也做条件）", "status": "reserved", "note": "[待实现] 官方 lexer 不认汉字运算符；自举链可用后启用"}
-{"id": "Q.幂", "form": "幂", "cls": "Q", "slot": "src.op", "code": "^", "sense": "命令词：乘方；最简符号 ^（数学 ISO 80000-2 记号）；等价别名 乘方/次方", "status": "reserved", "note": "[数学标准] 应为 幂（上标）；★ 已裁决：^ 归幂（数学 ISO 80000-2）；异或改用 ⊕；[特例] 基础运算命令词；符号 ^ 为数学幂记号（Python 的 ** 不登记）"}
+{"id": "Q.幂", "form": "幂", "cls": "Q", "slot": "src.op", "code": "^", "sense": "命令词：乘方；最简符号 ^（数学 ISO 80000-2）；等价别名 乘方/次方", "status": "active", "note": "[特例] 基础运算命令词；VM 幂指令 0x52（快速幂）；⊕ 为异或"}
 {"id": "Q.×", "form": "×", "cls": "Q", "slot": "src.op", "code": "×", "sense": "数学符号：乘法；等价命令词「乘」", "status": "reserved", "note": "[数学标准] 等价于命令词「乘」；待 lexer 多字节符号识别（D5-b）后启用"}
 {"id": "Q.÷", "form": "÷", "cls": "Q", "slot": "src.op", "code": "÷", "sense": "数学符号：除法；等价命令词「除」", "status": "reserved", "note": "[数学标准] 等价于命令词「除」；待 lexer 多字节符号识别（D5-b）后启用"}
 {"id": "Q.≤", "form": "≤", "cls": "Q", "slot": "src.op", "code": "≤", "sense": "数学符号：小于等于；等价命令词「小等」", "status": "reserved", "note": "[数学标准] 等价于命令词「小等」；待 lexer 多字节符号识别（D5-b）后启用"}

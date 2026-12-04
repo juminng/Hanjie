@@ -228,10 +228,19 @@ class Parser:
 
     def parse_bitxor(self):
         node = self.parse_bitand()
-        while self.peek().kind == "OP" and self.peek().value == "^":
+        while self.peek().kind == "OP" and self.peek().value == "⊕":
             tok = self.advance()
             right = self.parse_bitand()
             node = A.BinOp(op="^", left=node, right=right, line=tok.line)
+        return node
+
+    def parse_pow(self):
+        """乘方：`^`（数学记号）与命令词「幂」；右结合。"""
+        node = self.parse_factor()
+        if self.peek().kind == "OP" and self.peek().value in ("^", "幂"):
+            tok = self.advance()
+            right = self.parse_pow()
+            node = A.BinOp(op="**", left=node, right=right, line=tok.line)
         return node
 
     def parse_bitand(self):
@@ -259,10 +268,10 @@ class Parser:
         return node
 
     def parse_term(self):
-        node = self.parse_factor()
+        node = self.parse_pow()
         while self.peek().kind == "OP" and self.peek().value in MUL_OPS:
             tok = self.advance()
-            right = self.parse_factor()
+            right = self.parse_pow()
             # 归一化：命令词「余」→ 内部记号 %（codegen 按 % 查表）
             op = "%" if tok.value == "余" else tok.value
             node = A.BinOp(op=op, left=node, right=right, line=tok.line)

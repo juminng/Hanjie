@@ -234,6 +234,23 @@ class VM:
             r[ins.rd] = (r[ins.rs1] * r[ins.rs2]) & MASK32
         return nxt
 
+    def _op_幂(self, ins, pc, nxt, out, buf):
+        r = self.regs
+        if self.tagged:
+            base, exp = untag(r[ins.rs1]), untag(r[ins.rs2])
+        else:
+            base, exp = r[ins.rs1], r[ins.rs2]
+        if exp < 0:
+            raise HJError("乘方指数不能为负")
+        result, b, e = 1, base & MASK32, exp
+        while e > 0:
+            if e & 1:
+                result = (result * b) & MASK32
+            b = (b * b) & MASK32
+            e >>= 1
+        r[ins.rd] = tag_int(result) if self.tagged else result
+        return nxt
+
     def _op_加即(self, ins, pc, nxt, out, buf):
         r = self.regs
         if self.tagged:

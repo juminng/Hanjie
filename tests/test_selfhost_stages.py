@@ -692,7 +692,7 @@ class TestS4SemanticStrictness(unittest.TestCase):
         self.assertRejected("int(1.5 % 2)")
 
     def test_float_rejects_bitwise(self):
-        for src in ("int(3 & 2.5)", "int(3 | 2.5)", "int(3 ^ 2.5)"):
+        for src in ("int(3 & 2.5)", "int(3 | 2.5)", "int(3 ⊕ 2.5)"):
             with self.subTest(src=src):
                 self.assertRejected(src)
 
@@ -711,7 +711,7 @@ class TestS4SemanticStrictness(unittest.TestCase):
             "7 % 2": "1",
             "12 & 10": "8",
             "12 | 10": "14",
-            "12 ^ 10": "6",
+            "12 ⊕ 10": "6",
             "int(1.5 + 2.5)": "4",
             "int(1.5 * 2)": "3",
             "65535": "65535",
