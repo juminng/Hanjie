@@ -1,4 +1,4 @@
-{"format": "hjlex", "version": 1, "note": "汉界基础词典：形 → 码 的登记簿。补丁放 patches/*.hjlexp。"}
+{"format": "hjlex", "version": 1, "note": "汉界基础词典：形 → 码 的登记簿。提示词条目 status=reserved（不启用）。"}
 {"id": "I.不等", "form": "不等", "cls": "I", "slot": "asm.op", "code": "0x12", "sense": "HVM 指令 不等", "status": "active"}
 {"id": "I.乘", "form": "乘", "cls": "I", "slot": "asm.op", "code": "0x0B", "sense": "HVM 指令 乘", "status": "active"}
 {"id": "I.余", "form": "余", "cls": "I", "slot": "asm.op", "code": "0x0D", "sense": "HVM 指令 余", "status": "active"}
@@ -87,3 +87,10 @@
 {"id": "I.读", "form": "读", "cls": "I", "slot": "asm.op", "code": "0x50", "sense": "HVM 指令 读（从输入流读 1 字节，EOF 得 -1）", "status": "active"}
 {"id": "I.写", "form": "写", "cls": "I", "slot": "asm.op", "code": "0x51", "sense": "HVM 指令 写（输出低 8 位，latin-1 直通）", "status": "active"}
 {"id": "I.印址", "form": "印址", "cls": "I", "slot": "asm.op", "code": "0xA1", "sense": "HVM 指令 印址（打印内存中 NUL 结尾字符串）", "status": "active"}
+{"id": "Q.**", "form": "**", "cls": "Q", "slot": "src.op", "code": "hint:pow", "sense": "提示词（非命令词）：程序员习惯的幂记号。汉界不启用本形；幂请用「幂」命令词。源码中出现 ** 视为未识别符号并报错", "status": "reserved", "note": "仅作输入法/编辑器提示；严禁越界为运算符"}
+{"id": "Q.相等", "form": "相等", "cls": "Q", "slot": "src.op", "code": "=", "sense": "命令词：等于 =，语义为赋值/相同/等价（由上下文限定）", "status": "active"}
+{"id": "Q.?=", "form": "?=", "cls": "Q", "slot": "src.op", "code": "?=", "sense": "命令词：判等（比较，产生布尔结果）；Python 的 == 在汉界的正式替代", "status": "reserved", "note": "待 L3-c 实现双字符 token 后启用"}
+{"id": "Q.等于", "form": "等于", "cls": "Q", "slot": "src.op", "code": "hint:eq2", "sense": "提示词：提示到「相等」或 =；源码中不启用", "status": "reserved"}
+{"id": "Q.赋值", "form": "赋值", "cls": "Q", "slot": "src.op", "code": "hint:assign", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
+{"id": "Q.赋予", "form": "赋予", "cls": "Q", "slot": "src.op", "code": "hint:assign2", "sense": "提示词：提示到 = 的赋值语义；源码中不启用", "status": "reserved"}
+{"id": "Q.==", "form": "==", "cls": "Q", "slot": "src.op", "code": "hint:peq", "sense": "提示词（非命令词）：Python 相等记号。汉界不启用；判等请用 ?= 或 相等", "status": "reserved", "note": "与 ** 同逻辑；严禁越界为运算符"}
