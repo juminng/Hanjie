@@ -285,8 +285,14 @@ class Parser:
             return A.UnaryOp(op=tok.value, operand=operand, line=tok.line)
         return self.parse_primary()
 
+    # 布尔/无值字面量（词典 N 类：正确=1、错误=0、无值=None）
+    LITERALS = {"正确": 1, "错误": 0, "无值": None}
+
     def parse_primary(self):
         tok = self.peek()
+        if tok.kind == "NAME" and tok.value in self.LITERALS:
+            self.advance()
+            return A.Literal(value=self.LITERALS[tok.value], line=tok.line)
         if tok.kind == "INT":
             self.advance()
             return A.Literal(value=tok.value, line=tok.line)

@@ -34,7 +34,10 @@ def _funpack(bits: int) -> float:
 # 值域因此为 30 位（±5.3 亿），对自举链足够；内存 / 栈 / 寄存器宽度不变。
 TAG_INT = 0
 TAG_ADDR = 1
+TAG_NONE = 2          # 无值（None）：位型 0b10
+TAG_RSVD = 3          # 保留
 MASK30 = 0x3FFFFFFF
+NONE_VALUE = TAG_NONE  # (0 << 2) | TAG_NONE = 2
 
 
 def tag_int(value: int) -> int:
@@ -45,8 +48,20 @@ def tag_addr(value: int) -> int:
     return ((int(value) & MASK30) << 2) | TAG_ADDR
 
 
+def tag_none() -> int:
+    """无值（None）的唯一表示。"""
+    return NONE_VALUE
+
+
+def is_none(value: int) -> bool:
+    return (int(value) & 0x3) == TAG_NONE
+
+
 def untag(value: int) -> int:
-    return (int(value) & MASK32) >> 2
+    v = int(value) & MASK32
+    if (v & 0x3) == TAG_NONE:
+        raise ValueError("无值（None）不能参与算术/内存运算")
+    return v >> 2
 
 
 def tag_of(value: int) -> int:
@@ -180,6 +195,11 @@ class VM:
 
     def _op_裸关(self, ins, pc, nxt, out, buf):
         self.tagged = True
+        return nxt
+
+    def _op_载无(self, ins, pc, nxt, out, buf):
+        """Rd = 无值（原始位型 2，不贴标签）。"""
+        self.regs[ins.rd] = NONE_VALUE
         return nxt
 
     def _op_载(self, ins, pc, nxt, out, buf):

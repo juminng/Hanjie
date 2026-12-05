@@ -105,3 +105,6 @@
 {"id": "Q.≫", "form": "≫", "cls": "Q", "slot": "src.op", "code": "≫", "sense": "数学符号：右移；等价命令词「右移」", "status": "reserved", "note": "[数学标准] 等价于命令词「右移」；待 lexer 多字节符号识别（D5-b）后启用"}
 {"id": "Q.⊕", "form": "⊕", "cls": "Q", "slot": "src.op", "code": "⊕", "sense": "数学符号：异或；等价命令词「位异」", "status": "reserved", "note": "[数学标准] 等价于命令词「位异」；待 lexer 多字节符号识别（D5-b）后启用"}
 {"id": "Q.%", "form": "%", "cls": "Q", "slot": "src.op", "code": "%", "sense": "数学符号：百分号（50% = 0.5）；不作取余", "status": "reserved", "note": "[数学标准] % 在数学里是百分号；取余请用「余」"}
+{"id": "N.正确", "form": "正确", "cls": "N", "slot": "src.name", "code": "1", "sense": "字面量：正确（True）→ 整数 1；等价 Python True", "status": "active"}
+{"id": "N.错误", "form": "错误", "cls": "N", "slot": "src.name", "code": "0", "sense": "字面量：错误（False）→ 整数 0；等价 Python False", "status": "active"}
+{"id": "N.无值", "form": "无值", "cls": "N", "slot": "src.name", "code": "none", "sense": "字面量：无值（None）→ tagged 位型 2（TAG_NONE）；裸模式下不可表示", "status": "active"}

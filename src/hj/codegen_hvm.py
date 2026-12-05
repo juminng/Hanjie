@@ -415,7 +415,9 @@ class CodeGen:
         """求值到一个临时寄存器并返回其编号。"""
         if isinstance(node, A.Literal):
             reg = self.ra.alloc(node.line)
-            if isinstance(node.value, str):
+            if node.value is None:            # 无值（None）→ 载无
+                self.emit(f"载无 {R[reg]}")
+            elif isinstance(node.value, str):
                 self.emit(f'载 {R[reg]}, #"{node.value}"')
             elif isinstance(node.value, float):
                 self.emit(f"载浮 {R[reg]}, #{node.value}")
