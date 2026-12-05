@@ -1,4 +1,4 @@
-{"op": "header", "target": "sha256:968ba5973521bfb9c07a69f2e02ecf80477f17987476333e489d5d903cbc7e3d", "status": "verified", "author": "汉界主控", "date": "2026-10-20", "note": "示例补丁：演示新增/覆盖/退役三种操作，并展示 reserved 词条不影响解析"}
+{"op": "header", "target": "sha256:75acfb7cb3c9fabee6d16df035cff2949b9d4c2e5ce57fe50a508fc075f58c04", "status": "verified", "author": "汉界主控", "date": "2026-10-20", "note": "示例补丁：演示新增/覆盖/退役三种操作，并展示 reserved 词条不影响解析"}
 {"op": "+", "entry": {"id": "Q.每", "form": "每", "cls": "Q", "slot": "src.op", "code": "each", "sense": "全称量词：对集合中每个元素施加后项", "status": "reserved", "note": "P2 引入集合与量词后启用；现在只登记字形与码位"}}
 {"op": "~", "id": "Q.等", "why": "此前释义没有说明有符号/无符号，也没有指明比较结果落在哪个标志位上", "set": {"sense": "有符号 32 位相等比较，结果置 Z 标志；由 比 指令写入，等 指令读取"}}
 {"op": "-", "id": "S.则", "why": "P2 的条件后件语法尚未定稿，先退役，避免有人按未定语义写源码"}

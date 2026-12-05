@@ -65,7 +65,7 @@
 {"id": "I.存半", "form": "存半", "cls": "I", "slot": "asm.op", "code": "0x2C", "sense": "HVM 指令 存半（写 2 字节小端）", "status": "active"}
 {"id": "Q.&", "form": "&", "cls": "Q", "slot": "src.op", "code": "&", "sense": "按位与", "status": "active", "note": "[数学标准] 应为 ∧；数学与记号为 ∧（U+2227）"}
 {"id": "Q.|", "form": "|", "cls": "Q", "slot": "src.op", "code": "|", "sense": "按位或", "status": "active", "note": "[数学标准] 应为 ∨；数学或记号为 ∨（U+2228）"}
-{"id": "Q.^", "form": "^", "cls": "Q", "slot": "src.op", "code": "^", "sense": "命令词：乘方（^ 为数学幂记号，ISO 80000-2）；位异或请用 ⊕", "status": "reserved", "note": "[数学标准] 应为 幂（上标）；★ 已裁决：^ 归幂（数学 ISO 80000-2）；异或改用 ⊕；[特例] ^ 归幂（数学优先）；实现层待迁移——当前 lexer/parser/VM 仍按位异或执行，迁移完成前 ^ 在源码中仍表现为位异或；迁移步骤见 docs/裁决-幂与异或符号.md"}
+{"id": "Q.^", "form": "^", "cls": "Q", "slot": "src.op", "code": "^", "sense": "命令词：乘方（^ 为数学幂记号，ISO 80000-2）；位异或请用 ⊕", "status": "active", "note": "[数学标准] 应为 幂（上标）；★ 已裁决：^ 归幂（数学 ISO 80000-2）；异或改用 ⊕；[特例] ^ 归幂（数学优先）；实现层待迁移——当前 lexer/parser/VM 仍按位异或执行，迁移完成前 ^ 在源码中仍表现为位异或；迁移步骤见 docs/裁决-幂与异或符号.md；v2.73 激活：^ 已是可用的幂符号（与 Q.幂 同 code 的等价形态）"}
 {"id": "Q.~", "form": "~", "cls": "Q", "slot": "src.op", "code": "~", "sense": "按位取反", "status": "active", "note": "[数学标准] 应为 ¬；数学非记号为 ¬（U+00AC）"}
 {"id": "Q.<<", "form": "<<", "cls": "Q", "slot": "src.op", "code": "<<", "sense": "左移", "status": "active", "note": "[数学标准] 应为 ≪；数学远小于/左移记号为 ≪（U+226A）"}
 {"id": "Q.>>", "form": ">>", "cls": "Q", "slot": "src.op", "code": ">>", "sense": "右移", "status": "active", "note": "[数学标准] 应为 ≫；数学远大于/右移记号为 ≫（U+226B）"}

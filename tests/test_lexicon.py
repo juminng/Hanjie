@@ -84,7 +84,7 @@ class TestBase(LexiconCase):
             set(table), {"定义", "返", "若", "否", "当", "印", "断", "续", "数组"}
         )
         # v1.47 起源运算符含位运算 6 个：& | ^ ~ << >>
-        self.assertEqual(len(lex.table("src.op")), 19)  # 幂 激活 + 相等/等/负 等
+        self.assertEqual(len(lex.table("src.op")), 20)  # Q.^ 激活后（v2.73）
 
 
 class TestUniqueness(LexiconCase):
