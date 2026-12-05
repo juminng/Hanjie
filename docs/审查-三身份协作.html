@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>汉界代码仓库 · 三身份协作审查报告</title>
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#656d76; --line:#d0d7de; --panel:#f6f8fa; --accent:#0969da; --code-bg:#f6f8fa; --fs:16px; }
+  body.dark { --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --panel:#161b22; --accent:#58a6ff; --code-bg:#161b22; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-size:var(--fs); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  header { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; color:var(--accent); }
+  header .sub { color:var(--muted); font-size:12px; }
+  header .tools { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  header input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); font-size:13px; width:220px; }
+  header button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--fg); cursor:pointer; font-size:13px; }
+  header button:hover { border-color:var(--accent); color:var(--accent); }
+  .layout { display:flex; align-items:flex-start; }
+  nav { width:340px; flex:0 0 340px; position:sticky; top:56px; max-height:calc(100vh - 56px); overflow-y:auto; padding:10px 12px; border-right:1px solid var(--line); font-size:13px; }
+  nav ul.tree { list-style:none; margin:0; padding:0; }
+  nav ul.sub { list-style:none; margin:2px 0 6px 10px; padding:0 0 0 12px; border-left:1px dashed var(--line); }
+  nav li { margin:1px 0; }
+  nav a { display:block; text-decoration:none; padding:2px 8px; border-radius:4px; color:var(--fg); }
+  nav a:hover { background:var(--panel); color:var(--accent); }
+  nav .ch-link { font-weight:600; }
+  nav .sec-link { color:var(--muted); }
+  main { flex:1; min-width:0; padding:20px 36px 80px; max-width:980px; }
+  .chapter h2 { font-size:22px; color:var(--accent); border-bottom:2px solid var(--line); padding-bottom:6px; margin:34px 0 16px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:16px 0; background:var(--panel); }
+  .card h3 { margin:0 0 10px; font-size:17px; }
+  .card strong { color:var(--accent); }
+  .card code { background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .card pre.code { background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow-x:auto; }
+  .card pre.code code { background:none; padding:0; }
+  table.grid { border-collapse:collapse; width:100%; margin:10px 0; font-size:.94em; }
+  table.grid th, table.grid td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  table.grid th { background:var(--code-bg); font-weight:600; }
+  table.grid tr:hover td { background:var(--code-bg); }
+  blockquote { margin:10px 0; padding:8px 14px; border-left:3px solid var(--accent); background:var(--code-bg); border-radius:0 6px 6px 0; color:var(--muted); }
+  hr { border:none; border-top:1px solid var(--line); margin:24px 0; }
+  .hidden { display:none !important; }
+  #top { position:fixed; right:18px; bottom:18px; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; font-size:18px; display:none; }
+  #progress { position:fixed; left:0; top:0; height:3px; background:var(--accent); width:0; z-index:30; }
+  @media (max-width:860px) { nav { display:none; } main { padding:14px 16px 60px; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <h1>汉界代码仓库 · 三身份协作审查报告</h1>
+  <span class="sub">树状目录 · 点击跳转 · 搜索过滤</span>
+  <div class="tools">
+    <input id="q" placeholder="搜索（如 槽位、回填、宽形式）">
+    <button id="theme">深色</button>
+    <button id="fs-up">A+</button>
+    <button id="fs-down">A-</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"><ul class="tree"><li class="node-ch"><a href="#ch0" class="ch-link">序章：三位审查者的分工</a><ul class="sub"><li class="node-sec"><a href="#ch0-0" class="sec-link">序章：三位审查者的分工</a></li></ul></li><li class="node-ch"><a href="#ch1" class="ch-link">一、A 教授：架构与算法（定义 → 性质 → 例子 → 反例）</a><ul class="sub"><li class="node-sec"><a href="#ch1-0" class="sec-link">一、A 教授：架构与算法（定义 → 性质 → 例子 → 反例）</a></li><li class="node-sec"><a href="#ch1-1" class="sec-link">1.1 递归下降的固有缺陷（最重要）</a></li><li class="node-sec"><a href="#ch1-2" class="sec-link">1.2 ISA 的宽码不变量（A 提醒 C 查）</a></li><li class="node-sec"><a href="#ch1-3" class="sec-link">1.3 整数除法的语义（取舍讲清楚）</a></li></ul></li><li class="node-ch"><a href="#ch2" class="ch-link">二、B 教授：命名与文档（说人话）</a><ul class="sub"><li class="node-sec"><a href="#ch2-0" class="sec-link">二、B 教授：命名与文档（说人话）</a></li><li class="node-sec"><a href="#ch2-1" class="sec-link">2.1 错误信息的"位置缺失"（最影响可读性）</a></li><li class="node-sec"><a href="#ch2-2" class="sec-link">2.2 命名的一致性（跨语言读者的困惑）</a></li><li class="node-sec"><a href="#ch2-3" class="sec-link">2.3 叙事的力量（为什么要有"决策记录"）</a></li></ul></li><li class="node-ch"><a href="#ch3" class="ch-link">三、C 冠军：安全（嗅探 → 攻击 → 复现 → 修复）</a><ul class="sub"><li class="node-sec"><a href="#ch3-0" class="sec-link">三、C 冠军：安全（嗅探 → 攻击 → 复现 → 修复）</a></li><li class="node-sec"><a href="#ch3-1" class="sec-link">3.1 【高危】递归栈溢出（已复现）</a></li><li class="node-sec"><a href="#ch3-2" class="sec-link">3.2 【中危】整数溢出的静默回绕</a></li><li class="node-sec"><a href="#ch3-3" class="sec-link">3.3 【低危】超长标识符/大输入</a></li><li class="node-sec"><a href="#ch3-4" class="sec-link">3.4 C 的攻击工具链建议</a></li></ul></li><li class="node-ch"><a href="#ch4" class="ch-link">四、三身份会诊（A+B+C 综合）</a><ul class="sub"><li class="node-sec"><a href="#ch4-0" class="sec-link">四、三身份会诊（A+B+C 综合）</a></li></ul></li><li class="node-ch"><a href="#ch5" class="ch-link">五、优先级路线图（三身份一致同意）</a><ul class="sub"><li class="node-sec"><a href="#ch5-0" class="sec-link">五、优先级路线图（三身份一致同意）</a></li></ul></li><li class="node-ch"><a href="#ch6" class="ch-link">六、一句话总结（B 教授执笔）</a><ul class="sub"><li class="node-sec"><a href="#ch6-0" class="sec-link">六、一句话总结（B 教授执笔）</a></li></ul></li></ul></nav>
+  <main id="main"><section class="chapter" id="ch0"><h2>序章：三位审查者的分工</h2><article class="card" id="ch0-0"><h3>序章：三位审查者的分工</h3><table class="grid"><thead><tr><th>身份</th><th>关注</th><th>本次产出</th></tr></thead><tbody><tr><td><strong>A：计算机与基础数学教授</strong></td><td>定义→性质→例子→反例、断言可验证、讲取舍</td><td>架构与算法层 5 项建议</td></tr><tr><td><strong>B：语言学与文学教授</strong></td><td>术语首次出现给母语解释、叙事讲史、句子短、比喻贴切</td><td>命名与文档层 4 项建议</td></tr><tr><td><strong>C：漏洞攻击竞赛冠军</strong></td><td>嗅探、攻击、工具链、验证、复现、修复</td><td>安全层 1 个漏洞 + 3 项加固</td></tr></tbody></table>
+<p><strong>协作规则</strong>：A 提出"应该怎样"，C 用"攻击会不会成立"检验，B 负责"说人话"。</p>
+<hr></article></section><section class="chapter" id="ch1"><h2>一、A 教授：架构与算法（定义 → 性质 → 例子 → 反例）</h2><article class="card" id="ch1-0"><h3>一、A 教授：架构与算法（定义 → 性质 → 例子 → 反例）</h3></article><article class="card" id="ch1-1"><h3>1.1 递归下降的固有缺陷（最重要）</h3><p><strong>定义</strong>：递归下降是"为每种语法结构写一个函数，函数之间互相调用"的解析方法。</p>
+<p><strong>性质</strong>：</p>
+<ul><li>可读性极好（一个函数对应一条文法规则）；</li><li><strong>代价是栈深度 ∝ 嵌套深度</strong>——因为每一层嵌套就是一次 Python 函数调用。</li></ul>
+<p><strong>例子（可验证）</strong>：</p>
+<table class="grid"><thead><tr><th>输入</th><th>结果</th></tr></thead><tbody><tr><td><code>印(((((1)))))</code>（5 层）</td><td>正常</td></tr><tr><td><code>印(</code> + <code>(</code>×500 + <code>1</code> + <code>)</code>×500 + <code>)</code></td><td><strong>RecursionError</strong></td></tr><tr><td><code>1 + 1 + ... （5000 项）</code></td><td><strong>RecursionError</strong></td></tr></tbody></table>
+<p><strong>反例（为什么不能靠"提高递归上限"解决）</strong>： 把 <code>sys.setrecursionlimit(100000)</code> 提高后，5000 层能过，但 10 万层会<strong>直接把 Python 解释器撑爆</strong>（C 栈溢出，段错误）。 <strong>提高上限只是把崩溃点往后推，不是修复。</strong></p>
+<p><strong>取舍</strong>：</p>
+<table class="grid"><thead><tr><th>方案</th><th>优点</th><th>缺点</th></tr></thead><tbody><tr><td>保持递归下降 + <strong>显式深度计数器</strong></td><td>改动小（~20 行）</td><td>深嵌套仍被拒，但<strong>是可解释的错误</strong></td></tr><tr><td>改迭代 + 显式栈</td><td>无深度限制</td><td>改动大（~300 行），可读性下降</td></tr><tr><td>混合（迭代解析括号/运算链，递归处理块）</td><td>平衡</td><td>中等复杂度</td></tr></tbody></table>
+<p><strong>A 的建议</strong>：<strong>先加深度计数器</strong>（默认 200 层，可配置），把"栈溢出崩溃"变成"明确报错：嵌套过深（第 N 行）"。 这是<strong>工程上最划算的一步</strong>——20 行代码消除一类崩溃。</p></article><article class="card" id="ch1-2"><h3>1.2 ISA 的宽码不变量（A 提醒 C 查）</h3><p><strong>定义</strong>：宽形式指令 = <code>opcode | 0x80</code> + 载荷字。</p>
+<p><strong>性质</strong>：<code>opcode | 0x80</code> 可能与其他 opcode <strong>撞车</strong>（v2.10 的 <code>裸开</code> 就撞了 <code>载浮</code> 的宽码）。</p>
+<p><strong>例子</strong>：新增 <code>幂</code> 指令时，opcode 0x52 的宽码 0xD2 必须检查；本次已确认无冲突。</p>
+<p><strong>反例</strong>：若未来新增 opcode 0xB0，会与 <code>载浮</code>（0x30）的宽码撞车——<strong>且不会在编译期报错</strong>，只会在运行时解出错误指令。</p>
+<p><strong>A 的建议</strong>：在 <code>isa.py</code> 加一个<strong>导入期断言</strong>：</p>
+<pre class="code"><code>_wide = {op | 0x80 for op, _ in OPS.values() if op &lt; 0x80}
+_normal = {op for op, _ in OPS.values()}
+assert not (_wide &amp; _normal), f&quot;宽码冲突: {_wide &amp; _normal}&quot;</code></pre>
+<p><strong>5 行代码，永久防住这类 bug。</strong></p></article><article class="card" id="ch1-3"><h3>1.3 整数除法的语义（取舍讲清楚）</h3><p><strong>定义</strong>：HVM 的 <code>/</code> 是<strong>向零截断</strong>（C 语义），不是 Python 的向下取整。</p>
+<p><strong>例子</strong>：<code>-5 / 2</code> → <strong>-2</strong>（向零），不是 -3（向下）。</p>
+<p><strong>反例（为什么会错）</strong>：<code>-5 / 2</code> 若按 Python 语义是 -3；若按 C 语义是 -2。<strong>两种都"正确"，但必须选一种并写进文档。</strong></p>
+<p><strong>A 的建议</strong>：<code>spec/</code> 里明确写"除法向零截断、余数符号随被除数"——这是<strong>跨语言移植的第一坑</strong>。</p>
+<hr></article></section><section class="chapter" id="ch2"><h2>二、B 教授：命名与文档（说人话）</h2><article class="card" id="ch2-0"><h3>二、B 教授：命名与文档（说人话）</h3></article><article class="card" id="ch2-1"><h3>2.1 错误信息的"位置缺失"（最影响可读性）</h3><p><strong>问题</strong>：全库 <strong>195 条错误信息，只有 6 条带行列号</strong>。</p>
+<p><strong>对比</strong>：</p>
+<table class="grid"><thead><tr><th>错误信息</th><th>可读性</th></tr></thead><tbody><tr><td>❌ <code>除零</code></td><td>用户不知道<strong>哪一行</strong>除零</td></tr><tr><td>✅ <code>第 12 行第 8 列：除数为零（表达式 </code>1 / (a - a)<code>）</code></td><td>一眼定位</td></tr></tbody></table>
+<p><strong>B 的比喻</strong>：</p>
+<blockquote><p>报错不带位置，就像导航说"路线出错"——你得自己从头找。 带上位置，就像说"建设路第三个路口左转失败"——你立刻知道该看哪儿。</p></blockquote>
+<p><strong>B 的建议</strong>：</p>
+<ol><li><strong>所有 <code>HJError</code> 强制带 <code>line</code></strong>（构造时校验，缺了就抛开发期异常）；</li><li>错误信息模板统一为：<code>第 N 行第 M 列：&lt;发生了什么&gt;（&lt;上下文&gt;）</code>；</li><li>对最常见的 10 个错误加<strong>修复建议</strong>（如"是否漏了 <code>:</code>？"）。</li></ol></article><article class="card" id="ch2-2"><h3>2.2 命名的一致性（跨语言读者的困惑）</h3><p><strong>观察</strong>：</p>
+<table class="grid"><thead><tr><th>层面</th><th>命名风格</th><th>例子</th></tr></thead><tbody><tr><td>源码关键字</td><td>中文</td><td><code>若</code> <code>当</code> <code>印</code></td></tr><tr><td>内部函数</td><td>中文拼音/英文混用</td><td><code>_op_加</code>、<code>tag_int</code>、<code>untag</code></td></tr><tr><td>测试</td><td>中文描述 + 英文函数名</td><td><code>test_tagged_roundtrip</code></td></tr></tbody></table>
+<p><strong>B 的判断</strong>：<strong>这是合理的</strong>——对外中文（母语）、对内英文（与 Python 生态兼容）。 <strong>但</strong>有一处不一致：<code>tag_int</code> / <code>untag</code> 是英文，而对应概念在文档里叫"贴标签/摘标签"。</p>
+<p><strong>B 的建议</strong>：在 <code>docs/A阶段1-tagged值规格.md</code> 加一张<strong>中英对照表</strong>（<code>tag_int</code> = 贴整数标签、<code>untag</code> = 摘标签），让读代码的人不必猜。</p></article><article class="card" id="ch2-3"><h3>2.3 叙事的力量（为什么要有"决策记录"）</h3><p><strong>观察</strong>：<code>docs/决策记录.md</code> 有 <strong>10 万字符</strong>，记录了从 v1.0 到 v2.62 的每一次改动。</p>
+<p><strong>B 的评价</strong>：</p>
+<blockquote><p>这是汉界最被低估的资产。代码告诉你"现在怎样"，决策记录告诉你"<strong>为什么</strong>这样"。 三个月后想改协议的人，读 10 分钟决策记录，能省下三天踩坑。</p></blockquote>
+<p><strong>B 的建议</strong>：在 README 开头加一句引导：</p>
+<blockquote><p>"想知道为什么用 <code>?=</code> 而不是 <code>==</code>？翻 <code>docs/决策记录.md</code> 搜 'v2.62'。"</p></blockquote>
+<hr></article></section><section class="chapter" id="ch3"><h2>三、C 冠军：安全（嗅探 → 攻击 → 复现 → 修复）</h2><article class="card" id="ch3-0"><h3>三、C 冠军：安全（嗅探 → 攻击 → 复现 → 修复）</h3></article><article class="card" id="ch3-1"><h3>3.1 【高危】递归栈溢出（已复现）</h3><p><strong>嗅探</strong>：<code>parser.py</code> 的递归下降无深度限制。</p>
+<p><strong>攻击</strong>：</p>
+<pre class="code"><code>src = &quot;定义 主():\n    印(&quot; + &quot;(&quot; * 500 + &quot;1&quot; + &quot;)&quot; * 500 + &quot;)\n&quot;
+api.compile_text(src)   # → RecursionError</code></pre>
+<p><strong>复现结果</strong>：</p>
+<table class="grid"><thead><tr><th>输入</th><th>结果</th></tr></thead><tbody><tr><td>500 层嵌套</td><td><strong>RecursionError</strong></td></tr><tr><td>5000 层嵌套</td><td><strong>RecursionError</strong></td></tr><tr><td>5000 项加法链</td><td><strong>RecursionError</strong></td></tr></tbody></table>
+<p><strong>危害</strong>：<strong>任何能提交源码的系统</strong>（在线 IDE、CI、代码审查工具）都可被<strong>一行输入打崩</strong>。 这是<strong>拒绝服务（DoS）</strong>级别的漏洞——不需要复杂技巧。</p>
+<p><strong>修复（C 给出三段代码）</strong>：</p>
+<pre class="code"><code># 修复 1：显式深度计数器（最小改动）
+class Parser:
+    MAX_DEPTH = 200
+    def __init__(self, ...):
+        self._depth = 0
+    def _enter(self):
+        self._depth += 1
+        if self._depth &gt; self.MAX_DEPTH:
+            raise HJError(f&quot;嵌套过深（超过 {self.MAX_DEPTH} 层）&quot;, self.peek().line)
+    def _leave(self):
+        self._depth -= 1
+    # 在 parse_expression 等递归入口调用 _enter/_leave</code></pre>
+<pre class="code"><code># 修复 2：捕获 RecursionError 转为友好错误（兜底）
+try:
+    program = parse(source)
+except RecursionError:
+    raise HJError(&quot;源码嵌套过深，超出解析器能力（建议拆分表达式）&quot;)</code></pre>
+<pre class="code"><code># 修复 3：限制源码大小（防御性）
+if len(source) &gt; 10 * 1024 * 1024:
+    raise HJError(&quot;源码超过 10MB 上限&quot;)</code></pre>
+<p><strong>C 的建议</strong>：<strong>修复 1 + 2 一起上</strong>——1 给出明确错误，2 兜住漏网。</p></article><article class="card" id="ch3-2"><h3>3.2 【中危】整数溢出的静默回绕</h3><p><strong>攻击</strong>：<code>2147483647 * 2</code> → <strong>-2</strong>（无警告）。</p>
+<p><strong>危害</strong>：对嵌入式/金融场景，<strong>静默溢出是事故源头</strong>（如金额算错）。</p>
+<p><strong>C 的建议</strong>：<strong>保持回绕</strong>（这是 C 语义，且 tagged 模式下已限 30 位），但<strong>在文档里显式声明</strong>：</p>
+<blockquote><p>"整数运算使用 32 位回绕；需要溢出检测请用 <code>化整</code> 前的范围检查。"</p></blockquote></article><article class="card" id="ch3-3"><h3>3.3 【低危】超长标识符/大输入</h3><p><strong>实测</strong>：100KB 标识符 → OK（10ms）；5000 行语句 → OK（292ms）。 <strong>结论</strong>：词法与代码生成<strong>没有</strong>二次复杂度问题，这部分<strong>做得很好</strong>。</p></article><article class="card" id="ch3-4"><h3>3.4 C 的攻击工具链建议</h3><p><strong>建议 1</strong>：把本次实测的 8 个用例固化成 <code>tests/test_attack_surface.py</code>：</p>
+<pre class="code"><code>def test_deep_nesting_rejected(self):
+    src = &quot;印(&quot; + &quot;(&quot; * 500 + &quot;1&quot; + &quot;)&quot; * 500 + &quot;)&quot;
+    with self.assertRaises(HJError):
+        api.compile_text(src)</code></pre>
+<p><strong>建议 2</strong>：加 <code>tools/fuzz.py</code>——随机生成语法树并序列化，找解析崩溃（1000 次/秒的随机测试能发现手写用例想不到的路径）。</p>
+<hr></article></section><section class="chapter" id="ch4"><h2>四、三身份会诊（A+B+C 综合）</h2><article class="card" id="ch4-0"><h3>四、三身份会诊（A+B+C 综合）</h3><table class="grid"><thead><tr><th>问题</th><th>A 的判断</th><th>B 的判断</th><th>C 的判断</th><th>综合结论</th></tr></thead><tbody><tr><td><strong>递归栈溢出</strong></td><td>递归下降固有缺陷，需显式深度</td><td>报错要能看懂</td><td><strong>高危 DoS，已复现</strong></td><td><strong>P0 必修</strong></td></tr><tr><td><strong>错误信息缺位置</strong></td><td>可测量：195→6</td><td><strong>可读性最短板</strong></td><td>影响漏洞定位</td><td><strong>P1 修</strong></td></tr><tr><td>宽码冲突风险</td><td>加导入期断言（5 行）</td><td>—</td><td>未来 bug 源</td><td><strong>P1 修</strong></td></tr><tr><td>整数溢出</td><td>语义已定（回绕）</td><td>文档要写清</td><td>中危（场景相关）</td><td><strong>P2 文档化</strong></td></tr><tr><td>超长输入</td><td>性能已验证 OK</td><td>—</td><td>低危</td><td>✓ 无需改</td></tr></tbody></table>
+<hr></article></section><section class="chapter" id="ch5"><h2>五、优先级路线图（三身份一致同意）</h2><article class="card" id="ch5-0"><h3>五、优先级路线图（三身份一致同意）</h3><table class="grid"><thead><tr><th>优先级</th><th>事项</th><th>工作量</th><th>收益</th></tr></thead><tbody><tr><td><strong>P0</strong></td><td>递归深度计数器 + RecursionError 兜底</td><td>30 行</td><td>消除 DoS</td></tr><tr><td><strong>P1</strong></td><td>错误信息统一带行列 + 10 条高频错误加建议</td><td>2 小时</td><td>可读性翻倍</td></tr><tr><td><strong>P1</strong></td><td>ISA 宽码导入期断言</td><td>5 行</td><td>永久防撞车</td></tr><tr><td><strong>P2</strong></td><td><code>spec/</code> 补除法/溢出语义声明</td><td>30 分钟</td><td>跨语言移植不踩坑</td></tr><tr><td><strong>P2</strong></td><td>攻击面测试 + fuzz 工具</td><td>半天</td><td>持续保障</td></tr><tr><td><strong>P3</strong></td><td>中英术语对照表</td><td>1 小时</td><td>读代码更顺</td></tr></tbody></table>
+<hr></article></section><section class="chapter" id="ch6"><h2>六、一句话总结（B 教授执笔）</h2><article class="card" id="ch6-0"><h3>六、一句话总结（B 教授执笔）</h3><blockquote><p>汉界的代码像<strong>一座自己设计、自己施工的房子</strong>：结构扎实（461 项测试）、 门窗装得讲究（边界检查与校验），但<strong>门口缺一块写着"第几号房间"的门牌</strong>（错误信息缺位置）， 而且<strong>楼梯没有扶手</strong>（递归无深度限制）——平时走得稳，一旦有人故意在楼梯上跑，就会摔下去。</p>
+<p>三处小修（扶手、门牌、电梯限位），就能让这座房子从"自己住"变成"可以迎客"。</p></blockquote>
+<hr>
+<blockquote><p><strong>A 教授的补充</strong>：本报告所有断言均可验证——递归崩溃可复现、错误信息计数可扫描、宽码冲突可用断言检出。 <strong>C 冠军的补充</strong>：修复后请重跑本报告第三节的 8 个攻击用例，确认全部变为"友好拒绝"。</p></blockquote></article></section></main>
+</div>
+<button id="top" title="回到顶部">↑</button>
+<script>
+(function () {
+  var q=document.getElementById('q'),cards=document.querySelectorAll('.card'),links=document.querySelectorAll('.sec-link');
+  q.addEventListener('input',function(){
+    var kw=this.value.trim().toLowerCase();
+    for(var i=0;i<cards.length;i++){var c=cards[i];var hit=kw===''||c.textContent.toLowerCase().indexOf(kw)>=0;c.classList.toggle('hidden',!hit);}
+    for(var j=0;j<links.length;j++){var t=document.querySelector(links[j].getAttribute('href'));if(t&&t.classList.contains('hidden'))links[j].classList.add('hidden');else links[j].classList.remove('hidden');}
+  });
+  document.getElementById('theme').addEventListener('click',function(){document.body.classList.toggle('dark');this.textContent=document.body.classList.contains('dark')?'浅色':'深色';});
+  var size=16,root=document.documentElement;
+  document.getElementById('fs-up').addEventListener('click',function(){size=Math.min(22,size+1);root.style.setProperty('--fs',size+'px');});
+  document.getElementById('fs-down').addEventListener('click',function(){size=Math.max(12,size-1);root.style.setProperty('--fs',size+'px');});
+  var top=document.getElementById('top');
+  window.addEventListener('scroll',function(){var h=document.documentElement.scrollHeight-window.innerHeight;document.getElementById('progress').style.width=(h>0?window.scrollY/h*100:0)+'%';top.style.display=window.scrollY>400?'block':'none';});
+  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});
+  window.onerror=function(m,u,l){var d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#8b1a1a;color:#fff;padding:8px;font:12px monospace;z-index:99';d.textContent='JS 错误（内容仍可读）: '+m+' @'+l;document.body.appendChild(d);};
+})();
+</script>
+</body>
+</html>
